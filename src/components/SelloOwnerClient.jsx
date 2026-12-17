@@ -5,7 +5,7 @@ import {
   Star, Gift, Plus, Minus, Lock, Search, RefreshCw, UserPlus,
   ShoppingBag, Tag, Power, MessageCircle, Flame, Bike, PackageCheck,
   Trash2, Copy, Check, Utensils, TrendingUp, QrCode, X, ExternalLink,
-  Volume2, VolumeX, Megaphone, Printer, Ban, Share2
+  Volume2, VolumeX, Megaphone, Printer, Ban, Share2, Camera, RotateCcw
 } from 'lucide-react';
 import { RESTAURANT, IMAGES, ALL_CATALOG, formatPEN } from '../data/restaurant';
 import QrBadge from './QrBadge';
@@ -49,7 +49,9 @@ export default function SelloOwnerClient() {
     soldOutIds: [],
     promoBannerActive: false,
     promoBannerText: '',
+    promoEndsAt: '',
     priceOverrides: {},
+    imageOverrides: {},
   });
 
   // Coupons state
@@ -167,6 +169,49 @@ export default function SelloOwnerClient() {
       }
       return { ...prev, priceOverrides: nextMap };
     });
+  };
+
+  const handleUploadDishPhoto = (dishId, dishName, file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const targetW = 640;
+        const targetH = 480;
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        // Center-crop to 4:3
+        const srcRatio = img.width / img.height;
+        const dstRatio = targetW / targetH;
+        let sx = 0, sy = 0, sw = img.width, sh = img.height;
+        if (srcRatio > dstRatio) {
+          sw = img.height * dstRatio;
+          sx = (img.width - sw) / 2;
+        } else {
+          sh = img.width / dstRatio;
+          sy = (img.height - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+        const compressed = canvas.toDataURL('image/jpeg', 0.78);
+        const nextImages = { ...(settings.imageOverrides || {}), [dishId]: compressed };
+        const nextSettings = { ...settings, imageOverrides: nextImages };
+        setSettings(nextSettings);
+        saveStoreSettings(nextSettings, `📷 Foto real de ${dishName} guardada en vivo`);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const resetDishPhoto = (dishId, dishName) => {
+    const nextImages = { ...(settings.imageOverrides || {}) };
+    delete nextImages[dishId];
+    const nextSettings = { ...settings, imageOverrides: nextImages };
+    setSettings(nextSettings);
+    saveStoreSettings(nextSettings, `Foto original de ${dishName} restaurada`);
   };
 
   const loadAll = async (pinToUse = savedPin) => {
@@ -788,6 +833,39 @@ export default function SelloOwnerClient() {
             </div>
           )}
 
+          {/* Top Customers Ranking from Neon */}
+          {salesSummary.topCustomers?.length > 0 && (
+            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#0A2239]/10 shadow-sm space-y-3">
+              <p className="text-xs font-black uppercase text-[#0A2239]">👑 Top Clientes (Los que más consumen)</p>
+              <div className="grid sm:grid-cols-2 gap-2">
+                {salesSummary.topCustomers.slice(0, 6).map((c, idx) => {
+                  const waNum = c.phone ? (c.phone.length === 9 ? `51${c.phone}` : c.phone) : '';
+                  const msg = `¡Hola ${c.name}! 🦀👑 Gracias por ser uno de nuestros clientes top en Cevichería Bebé Cangrejo. ¡Te esperamos pronto con ceviche fresquito!`;
+                  return (
+                    <div key={`${c.name}-${idx}`} className="p-3 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-black text-xs text-[#0A2239] truncate">#{idx + 1} {c.name}</p>
+                        <p className="text-[11px] font-bold text-[#64748B]">
+                          {c.ordersCount} pedido(s) · <span className="text-[#16A34A]">{formatPEN(c.totalSpent)}</span>
+                        </p>
+                      </div>
+                      {waNum && (
+                        <a
+                          href={`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1.5 rounded-xl bg-[#0A2239] hover:bg-[#16A34A] text-white text-[10px] font-extrabold shrink-0"
+                        >
+                          🎁 Saludar WA
+                        </a>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="grid lg:grid-cols-12 gap-5">
             <div className="lg:col-span-7 space-y-4">
               {/* Quick register */}
@@ -819,6 +897,7 @@ export default function SelloOwnerClient() {
                         <div>
                           <p className="font-black text-sm text-[#0A2239]">{cli.name}</p>
                           <p className="text-xs text-[#64748B]">{cli.phone} · Cód: <strong>{cli.code}</strong> · Canjes: {cli.redeemed_count || 0}</p>
+                          {cli.last_prize && <p className="text-[11px] font-black text-[#16A34A] mt-0.5">🎁 Ruleta: {cli.last_prize}</p>}
                         </div>
                         <span className={`px-2.5 py-1 rounded-full text-xs font-black ${st >= MAX_STAMPS ? 'bg-[#16A34A] text-white' : 'bg-[#FEF3C7] text-[#B45309]'}`}>
                           {st}/{MAX_STAMPS} ⭐
@@ -923,9 +1002,32 @@ export default function SelloOwnerClient() {
               <input
                 value={settings.promoBannerText}
                 onChange={(e) => setSettings((p) => ({ ...p, promoBannerText: e.target.value }))}
-                placeholder="Ej: ¡Solo hoy usa el cupón MARTES5 y lleva S/ 5 menos!"
+                placeholder="Ej: ¡Solo por 2 horas: Leche de Tigre a S/ 10!"
                 className="w-full h-10 px-3 rounded-xl border border-[#0A2239]/15 bg-[#FFFBF5] text-xs font-bold"
               />
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-black uppercase text-[#64748B] mr-1">⏱️ Reloj:</span>
+                {[
+                  { label: 'Sin reloj', hrs: 0 },
+                  { label: '+1 hora', hrs: 1 },
+                  { label: '+2 horas', hrs: 2 },
+                  { label: '+4 horas', hrs: 4 },
+                ].map((opt) => (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => {
+                      const iso = opt.hrs > 0 ? new Date(Date.now() + opt.hrs * 3600000).toISOString() : '';
+                      const next = { ...settings, promoBannerActive: opt.hrs > 0 ? true : settings.promoBannerActive, promoEndsAt: iso };
+                      setSettings(next);
+                      saveStoreSettings(next, opt.hrs > 0 ? `⏱️ Promo Relámpago activada por ${opt.hrs}h` : 'Reloj de promo quitado');
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-[#FFF3E8] hover:bg-[#F59E0B] hover:text-[#06182B] text-[#B45309] text-[10px] font-black cursor-pointer transition-colors"
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -948,36 +1050,66 @@ export default function SelloOwnerClient() {
               {ALL_CATALOG.map((item) => {
                 const out = settings.soldOutIds.includes(item.id);
                 const livePrice = settings.priceOverrides?.[item.id] ?? item.price;
+                const liveImg = settings.imageOverrides?.[item.id] || item.image;
+                const hasCustomImg = Boolean(settings.imageOverrides?.[item.id]);
                 return (
                   <div
                     key={item.id}
-                    className={`p-3 rounded-2xl border flex items-center justify-between gap-2 transition-all ${out ? 'bg-[#FEF2F2] border-[#FECACA]' : 'bg-[#FFFBF5] border-[#0A2239]/10'}`}
+                    className={`p-3 rounded-2xl border space-y-2 transition-all ${out ? 'bg-[#FEF2F2] border-[#FECACA]' : 'bg-[#FFFBF5] border-[#0A2239]/10'}`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <img src={item.image} alt={item.name} className={`w-10 h-10 rounded-xl object-cover shrink-0 ${out ? 'grayscale opacity-60' : ''}`} />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-extrabold text-xs text-[#0A2239] truncate">{item.name}</p>
-                        <div className="flex items-center gap-1 mt-1">
-                          <span className="text-[11px] font-black text-[#64748B]">S/</span>
-                          <input
-                            type="number"
-                            step="0.5"
-                            min="1"
-                            value={livePrice}
-                            onChange={(e) => updatePriceOverride(item.id, e.target.value)}
-                            aria-label={`Precio de ${item.name}`}
-                            className="w-16 h-6 px-1.5 rounded-lg border border-[#0A2239]/20 bg-white text-xs font-black text-[#0A2239] tabular-nums"
-                          />
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <img src={liveImg} alt={item.name} className={`w-12 h-12 rounded-xl object-cover shrink-0 border border-[#0A2239]/10 ${out ? 'grayscale opacity-60' : ''}`} />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-extrabold text-xs text-[#0A2239] truncate">{item.name}</p>
+                          <div className="flex items-center gap-1 mt-1">
+                            <span className="text-[11px] font-black text-[#64748B]">S/</span>
+                            <input
+                              type="number"
+                              step="0.5"
+                              min="1"
+                              value={livePrice}
+                              onChange={(e) => updatePriceOverride(item.id, e.target.value)}
+                              aria-label={`Precio de ${item.name}`}
+                              className="w-16 h-6 px-1.5 rounded-lg border border-[#0A2239]/20 bg-white text-xs font-black text-[#0A2239] tabular-nums"
+                            />
+                          </div>
                         </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleSoldOut(item.id, item.name)}
+                        className={`px-2.5 py-1.5 rounded-full text-[10px] font-black shrink-0 cursor-pointer ${out ? 'bg-[#DC2626] text-white' : 'bg-[#DCFCE7] text-[#15803D]'}`}
+                      >
+                        {out ? 'AGOTADO' : 'DISPONIBLE'}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleSoldOut(item.id, item.name)}
-                      className={`px-2.5 py-1.5 rounded-full text-[10px] font-black shrink-0 cursor-pointer ${out ? 'bg-[#DC2626] text-white' : 'bg-[#DCFCE7] text-[#15803D]'}`}
-                    >
-                      {out ? 'AGOTADO' : 'DISPONIBLE'}
-                    </button>
+                    <div className="flex items-center gap-1.5 pt-1 border-t border-[#0A2239]/10">
+                      <label className="flex-1 py-1.5 px-2.5 rounded-xl bg-white hover:bg-[#FFF3E8] border border-[#0A2239]/15 text-[#0A2239] text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
+                        <Camera className="w-3.5 h-3.5 text-[#E65127]" />
+                        {hasCustomImg ? 'Cambiar foto real' : 'Subir foto real'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleUploadDishPhoto(item.id, item.name, f);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      {hasCustomImg && (
+                        <button
+                          type="button"
+                          onClick={() => resetDishPhoto(item.id, item.name)}
+                          title="Restaurar foto original"
+                          className="p-1.5 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#64748B] cursor-pointer"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}

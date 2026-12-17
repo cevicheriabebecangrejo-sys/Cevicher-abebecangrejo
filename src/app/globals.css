@@ -94,3 +94,81 @@ body {
 .tap-bounce:active {
   transform: scale(0.97);
 }
+
+@keyframes sheetUp {
+  from { opacity: 0; transform: translateY(36px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-sheet-up {
+  animation: sheetUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes confettiFall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(520px) rotate(540deg); opacity: 0; }
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -14px;
+  border-radius: 2px;
+  animation-name: confettiFall;
+  animation-timing-function: ease-in;
+  animation-iteration-count: 2;
+  animation-fill-mode: forwards;
+}
+
+/* Optional Ocean Night Mode */
+html[data-theme="night"] body {
+  background-color: #071728 !important;
+  color: #F1F5F9 !important;
+}
+
+html[data-theme="night"] header,
+html[data-theme="night"] nav.fixed {
+  background-color: rgba(7, 23, 40, 0.94) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+html[data-theme="night"] .bg-white,
+html[data-theme="night"] .bg-white\/95,
+html[data-theme="night"] .bg-white\/90,
+html[data-theme="night"] .bg-\[\#FFFBF5\],
+html[data-theme="night"] .bg-\[\#FFF9F2\],
+html[data-theme="night"] .bg-\[\#FFF5EB\],
+html[data-theme="night"] .bg-\[\#FFF3E8\],
+html[data-theme="night"] .bg-\[\#FFF3E6\] {
+  background-color: #0F243D !important;
+}
+
+html[data-theme="night"] .text-\[\#0A2239\] {
+  color: #F8FAFC !important;
+}
+
+html[data-theme="night"] .text-\[\#475569\],
+html[data-theme="night"] .text-\[\#64748B\] {
+  color: #CBD5E1 !important;
+}
+
+html[data-theme="night"] .border-\[\#0A2239\]\/10,
+html[data-theme="night"] .border-\[\#0A2239\]\/15 {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html[data-theme="night"] input,
+html[data-theme="night"] textarea,
+html[data-theme="night"] select {
+  background-color: #091B30 !important;
+  color: #F8FAFC !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}

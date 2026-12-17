@@ -52,6 +52,8 @@ export function AppProvider({ children }) {
   const [storeSettings, setStoreSettings] = useState(DEFAULT_STORE);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [lastOrderCode, setLastOrderCode] = useState('');
+  const [topDishIds, setTopDishIds] = useState([]);
+  const [darkMode, setDarkMode] = useState(false);
   const [submittingOrder, setSubmittingOrder] = useState(false);
 
   useEffect(() => {
@@ -68,6 +70,8 @@ export function AppProvider({ children }) {
       if (s !== null) setSoundEnabled(JSON.parse(s));
       const lo = localStorage.getItem('bc_last_order_code');
       if (lo) setLastOrderCode(lo);
+      const dm = localStorage.getItem('bc_next_dark');
+      if (dm === 'true') { setDarkMode(true); document.documentElement.setAttribute('data-theme', 'night'); }
 
       // Detect QR Table mode (?mesa=2)
       const params = new URLSearchParams(window.location.search);
@@ -81,7 +85,10 @@ export function AppProvider({ children }) {
     // Fetch live store settings (sold out dishes, manual closed, flash promo) from Neon
     fetch('/api/store/', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((d) => { if (d?.settings) setStoreSettings(d.settings); })
+      .then((d) => {
+        if (d?.settings) setStoreSettings(d.settings);
+        if (Array.isArray(d?.topDishIds)) setTopDishIds(d.topDishIds);
+      })
       .catch(() => {});
 
     if (typeof window !== 'undefined') {
@@ -125,6 +132,26 @@ export function AppProvider({ children }) {
   const isSoldOut = useCallback((dishId) => {
     return Array.isArray(storeSettings.soldOutIds) && storeSettings.soldOutIds.includes(dishId);
   }, [storeSettings.soldOutIds]);
+
+  const getDishImage = useCallback((item) => {
+    return storeSettings?.imageOverrides?.[item?.id] || item?.image || '';
+  }, [storeSettings?.imageOverrides]);
+
+  const isTopToday = useCallback((dishId) => {
+    return Array.isArray(topDishIds) && topDishIds.includes(dishId);
+  }, [topDishIds]);
+
+  const toggleDarkMode = useCallback(() => {
+    setDarkMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('bc_next_dark', String(next));
+        if (next) document.documentElement.setAttribute('data-theme', 'night');
+        else document.documentElement.removeAttribute('data-theme');
+      } catch {}
+      return next;
+    });
+  }, []);
 
   const toggleFavorite = (id) => {
     setFavorites((prev) => {
@@ -176,7 +203,7 @@ export function AppProvider({ children }) {
       if (ex) return prev.map((c) => (c.key === key ? { ...c, qty: c.qty + 1, customNote: customNote || c.customNote } : c));
       return [...prev, {
         key, id: item.id, name: item.name, variantId, variantLabel, spiceLabel, customNote,
-        price, qty: 1, image: item.image, freeChicha: Boolean(item.freeChicha), preOrderDays: item.preOrderDays || 0,
+        price, qty: 1, image: getDishImage(item), freeChicha: Boolean(item.freeChicha), preOrderDays: item.preOrderDays || 0,
       }];
     });
     playTone('pop', soundEnabled);
@@ -353,7 +380,7 @@ export function AppProvider({ children }) {
       toast, showToast, addToCart, updateQty, getQtyInCart, getVariantQtyInCart, getCartKey, getItemDetails,
       totalItems, subtotal, couponDiscount, finalTotal, appliedCoupon, setAppliedCoupon, applyCouponCode,
       freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode,
-      storeSettings, isSoldOut, triggerInstallApp,
+      storeSettings, isSoldOut, getDishImage, topDishIds, isTopToday, darkMode, toggleDarkMode, triggerInstallApp,
       canNativeInstall: Boolean(deferredInstallPrompt), isStandalone,
     }}>
       {children}

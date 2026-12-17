@@ -9,22 +9,28 @@ const DEFAULT_SETTINGS = {
   soldOutIds: [],
   promoBannerActive: false,
   promoBannerText: '',
+  promoEndsAt: '',
   priceOverrides: {},
+  imageOverrides: {},
 };
 
 function serializeRow(row) {
   if (!row) return DEFAULT_SETTINGS;
   let soldOutIds = [];
   let priceOverrides = {};
+  let imageOverrides = {};
   try { soldOutIds = JSON.parse(row.sold_out_ids || '[]'); } catch { soldOutIds = []; }
   try { priceOverrides = JSON.parse(row.price_overrides || '{}'); } catch { priceOverrides = {}; }
+  try { imageOverrides = JSON.parse(row.image_overrides || '{}'); } catch { imageOverrides = {}; }
   return {
     isClosedManual: Boolean(row.is_closed_manual),
     closedMessage: row.closed_message || DEFAULT_SETTINGS.closedMessage,
     soldOutIds: Array.isArray(soldOutIds) ? soldOutIds : [],
     promoBannerActive: Boolean(row.promo_banner_active),
     promoBannerText: row.promo_banner_text || '',
+    promoEndsAt: row.promo_ends_at || '',
     priceOverrides: priceOverrides && typeof priceOverrides === 'object' ? priceOverrides : {},
+    imageOverrides: imageOverrides && typeof imageOverrides === 'object' ? imageOverrides : {},
   };
 }
 
@@ -32,9 +38,35 @@ export async function GET() {
   try {
     const sql = await ensureAllTables();
     const rows = await sql`SELECT * FROM store_settings WHERE id = 1 LIMIT 1`;
-    return NextResponse.json({ settings: serializeRow(rows[0]) });
+    let topDishIds = [];
+    try {
+      const recent = await sql`
+        SELECT items_json, created_at
+        FROM orders
+        WHERE status != 'cancelado'
+          AND created_at >= NOW() - INTERVAL '36 hours'
+        ORDER BY created_at DESC
+        LIMIT 80
+      `;
+      const nowLima = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const counts = {};
+      for (const r of recent) {
+        const dLima = new Date(new Date(r.created_at).getTime() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        if (dLima !== nowLima) continue;
+        let items = [];
+        try { items = JSON.parse(r.items_json || '[]'); } catch {}
+        for (const it of items) {
+          if (it?.id) counts[it.id] = (counts[it.id] || 0) + Number(it.qty || 1);
+        }
+      }
+      topDishIds = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 2)
+        .map(([id]) => id);
+    } catch {}
+    return NextResponse.json({ settings: serializeRow(rows[0]), topDishIds });
   } catch {
-    return NextResponse.json({ settings: DEFAULT_SETTINGS });
+    return NextResponse.json({ settings: DEFAULT_SETTINGS, topDishIds: [] });
   }
 }
 
@@ -50,13 +82,23 @@ export async function POST(req) {
     const soldOutIds = Array.isArray(body.soldOutIds) ? body.soldOutIds.map(String) : [];
     const promoBannerActive = Boolean(body.promoBannerActive);
     const promoBannerText = String(body.promoBannerText || '').slice(0, 180);
+    const promoEndsAt = String(body.promoEndsAt || '').slice(0, 40);
 
-    const rawOverrides = body.priceOverrides && typeof body.priceOverrides === 'object' ? body.priceOverrides : {};
-    const cleanOverrides = {};
-    for (const [k, v] of Object.entries(rawOverrides)) {
+    const rawPrices = body.priceOverrides && typeof body.priceOverrides === 'object' ? body.priceOverrides : {};
+    const cleanPrices = {};
+    for (const [k, v] of Object.entries(rawPrices)) {
       const n = Number(v);
       if (Number.isFinite(n) && n > 0 && n < 1000) {
-        cleanOverrides[String(k)] = Math.round(n * 100) / 100;
+        cleanPrices[String(k)] = Math.round(n * 100) / 100;
+      }
+    }
+
+    const rawImages = body.imageOverrides && typeof body.imageOverrides === 'object' ? body.imageOverrides : {};
+    const cleanImages = {};
+    for (const [k, v] of Object.entries(rawImages)) {
+      const s = String(v || '').trim();
+      if ((s.startsWith('data:image/') || s.startsWith('https://')) && s.length < 220000) {
+        cleanImages[String(k)] = s;
       }
     }
 
@@ -67,7 +109,9 @@ export async function POST(req) {
           sold_out_ids = ${JSON.stringify(soldOutIds)},
           promo_banner_active = ${promoBannerActive},
           promo_banner_text = ${promoBannerText},
-          price_overrides = ${JSON.stringify(cleanOverrides)},
+          promo_ends_at = ${promoEndsAt},
+          price_overrides = ${JSON.stringify(cleanPrices)},
+          image_overrides = ${JSON.stringify(cleanImages)},
           updated_at = NOW()
       WHERE id = 1
       RETURNING *

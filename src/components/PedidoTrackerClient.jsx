@@ -221,6 +221,32 @@ export default function PedidoTrackerClient() {
             </div>
           )}
 
+          {/* Smart Post-Delivery Satisfaction Filter */}
+          {order.status === 'entregado' && (
+            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#FFF7ED] to-[#FEF3C7] border border-[#F59E0B]/40 text-center space-y-3">
+              <p className="text-sm font-black text-[#0A2239]">¿Qué tal estuvo tu pedido hoy?</p>
+              <p className="text-xs text-[#64748B]">Tu opinión nos ayuda a mejorar cada plato.</p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <a
+                  href={RESTAURANT.reviewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2.5 px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-sm"
+                >
+                  😍 ¡Excelente! (5 ⭐)
+                </a>
+                <a
+                  href={`https://wa.me/${RESTAURANT.whatsappNumber}?text=${encodeURIComponent(`Hola Bebé Cangrejo, sobre mi pedido #${order.orderCode} quería comentarles algo para mejorar:`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#0A2239] hover:text-white text-[#0A2239] border border-[#0A2239]/15 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  😐 Algo por mejorar
+                </a>
+              </div>
+            </div>
+          )}
+
           <div className="bg-[#FFFBF5] rounded-2xl p-4 border border-[#0A2239]/10 space-y-2">
             <p className="text-xs font-black uppercase text-[#64748B]">Detalle de platos</p>
             {order.items.map((it, i) => (

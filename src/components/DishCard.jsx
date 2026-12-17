@@ -10,7 +10,7 @@ export default function DishCard({ item }) {
   const {
     selectedVariants, setSelectedVariants, addToCart, updateQty,
     getQtyInCart, getVariantQtyInCart, getCartKey, getItemDetails, soundEnabled,
-    favorites, toggleFavorite, setQuickViewItem, isSoldOut,
+    favorites, toggleFavorite, setQuickViewItem, isSoldOut, getDishImage, isTopToday,
   } = useApp();
 
   const vId = selectedVariants[item.id] || (item.variants?.[0]?.id ?? null);
@@ -19,12 +19,13 @@ export default function DishCard({ item }) {
   const variantQty = item.variants?.length ? getVariantQtyInCart(item, vId) : totalDishQty;
   const isFav = favorites.includes(item.id);
   const soldOut = isSoldOut(item.id);
+  const topToday = isTopToday(item.id);
 
   return (
     <article className={`group bg-white rounded-3xl overflow-hidden border border-[#0A2239]/10 shadow-[0_10px_30px_rgba(10,34,57,0.06)] transition-all duration-300 flex flex-col ${soldOut ? 'opacity-80' : 'hover:shadow-[0_22px_48px_rgba(10,34,57,0.14)] hover:-translate-y-1'}`}>
       <div className="relative aspect-[4/3] overflow-hidden bg-[#0A2239]/5">
         <img
-          src={item.image}
+          src={getDishImage(item)}
           alt={item.name}
           onClick={() => { if (!soldOut) { playTone('click', soundEnabled); setQuickViewItem(item); } }}
           className={`w-full h-full object-cover transition-transform duration-500 ${soldOut ? 'grayscale' : 'group-hover:scale-105 cursor-pointer'}`}
@@ -32,15 +33,26 @@ export default function DishCard({ item }) {
         />
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#06182B]/70 via-[#06182B]/20 to-transparent pointer-events-none" />
 
-        {soldOut ? (
-          <span className="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-black shadow-md bg-[#DC2626] text-white">
-            Agotado por hoy
-          </span>
-        ) : item.badge ? (
-          <span className={`absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-extrabold shadow-md backdrop-blur-md ${item.freeChicha ? 'bg-[#16A34A] text-white' : 'bg-[#0A2239]/90 text-white'}`}>
-            {item.badge}
-          </span>
-        ) : null}
+        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 max-w-[75%]">
+          {soldOut ? (
+            <span className="px-3 py-1 rounded-full text-xs font-black shadow-md bg-[#DC2626] text-white">
+              Agotado por hoy
+            </span>
+          ) : (
+            <>
+              {item.badge && (
+                <span className={`px-3 py-1 rounded-full text-xs font-extrabold shadow-md backdrop-blur-md ${item.freeChicha ? 'bg-[#16A34A] text-white' : 'bg-[#0A2239]/90 text-white'}`}>
+                  {item.badge}
+                </span>
+              )}
+              {topToday && (
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-black shadow-md bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] text-[#06182B]">
+                  🔥 Top Hoy
+                </span>
+              )}
+            </>
+          )}
+        </div>
 
         <button
           type="button"
@@ -95,7 +107,7 @@ export default function DishCard({ item }) {
                     type="button"
                     disabled={soldOut}
                     onClick={() => { setSelectedVariants((p) => ({ ...p, [item.id]: v.id })); playTone('click', soundEnabled); }}
-                    className={`relative min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${active ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-sm' : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15 hover:border-[#E65127]'}`}
+                    className={`relative min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${active ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-sm' : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15 hover:border-[#E65127]'}`}
                   >
                     <span className="truncate">{v.label}</span>
                     {vCount > 0 && (

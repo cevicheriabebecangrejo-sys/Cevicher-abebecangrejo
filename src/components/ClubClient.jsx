@@ -8,9 +8,10 @@ import { RESTAURANT, IMAGES } from '../data/restaurant';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sounds';
 import QrBadge from './QrBadge';
+import RuletaVipModal from './RuletaVipModal';
 
 const MAX_STAMPS = 6;
-const REWARD_TEXT = '1 Dúo con Pota + Chicha GRATIS, o S/ 15 de descuento en otro plato o Ronda';
+const REWARD_TEXT = '1 giro en la Ruleta VIP (Platos gratis, S/ 10 de descuento y hasta S/ 100 en consumo)';
 
 export default function ClubClient() {
   const { soundEnabled, showToast } = useApp();
@@ -23,6 +24,7 @@ export default function ClubClient() {
   const [formRefName, setFormRefName] = useState('');
   const [formErr, setFormErr] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
+  const [wheelOpen, setWheelOpen] = useState(false);
 
   const syncFromCloud = useCallback(async (phone, silent = false) => {
     if (!phone) return;
@@ -41,6 +43,7 @@ export default function ClubClient() {
             referralsCount: Number(data.member.referrals_count || 0),
             invitedBy: data.member.invited_by || null,
             invitedByName: data.member.invited_by_name || null,
+            lastPrize: data.member.last_prize || '',
           };
           setMember(normalized);
           try { localStorage.setItem('bc_club_member', JSON.stringify(normalized)); } catch {}
@@ -104,6 +107,7 @@ export default function ClubClient() {
         referralsCount: Number(data.member.referrals_count || 0),
         invitedBy: data.member.invited_by || null,
         invitedByName: data.member.invited_by_name || null,
+        lastPrize: data.member.last_prize || '',
       };
       setMember(normalized);
       try { localStorage.setItem('bc_club_member', JSON.stringify(normalized)); } catch {}
@@ -159,11 +163,26 @@ export default function ClubClient() {
             <Award className="w-3.5 h-3.5" /> Club Bebé Cangrejo · Tarjeta Digital de Sellos
           </span>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight mb-3">
-            Junta 6 sellos y lleva <span className="text-[#FCD34D]">Dúo con Pota + Chicha GRATIS o S/ 15 dscto.</span>
+            Junta 6 sellos y gira la <span className="text-[#FCD34D]">Ruleta VIP (Platos GRATIS, S/ 10 y hasta S/ 100)</span>
           </h1>
           <p className="text-sm sm:text-base text-white/80 leading-relaxed">
             Activa tu tarjeta en 10 segundos solo con tu nombre y celular. Tus sellos se actualizan en tiempo real en la nube tras cada compra y ganas <strong>+2 sellos extra</strong> por cada amigo que invites.
           </p>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() => { playTone('pop', soundEnabled); setWheelOpen(true); }}
+              className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#E65127] hover:opacity-95 text-[#06182B] font-black text-xs sm:text-sm shadow-lg flex items-center gap-1.5 cursor-pointer"
+            >
+              <Gift className="w-4 h-4" />
+              {member && member.stamps >= MAX_STAMPS ? '🎡 ¡GIRAR MI RULETA VIP AHORA!' : '🎡 Ver premios de la Ruleta VIP'}
+            </button>
+            {member?.lastPrize && (
+              <span className="px-3.5 py-2.5 rounded-2xl bg-white/10 border border-[#FCD34D]/40 text-[#FCD34D] text-xs font-extrabold">
+                🎁 Último premio: {member.lastPrize}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -203,7 +222,7 @@ export default function ClubClient() {
             {[
               { step: '01', title: 'Activa tu tarjeta en 10 segundos', desc: 'Solo pones tu nombre y celular. Se genera tu QR personal y tu código de 4 dígitos.' },
               { step: '02', title: 'Suma 1 sello por cada compra', desc: 'Nuestro equipo marca tu sello desde caja y al instante aparece dorado en tu teléfono.' },
-              { step: '03', title: 'Al 6to sello: Dúo con Pota + Chicha GRATIS o S/ 15 dscto.', desc: 'Además, cada amigo que pida usando tu código te regala +2 sellos extra.' },
+              { step: '03', title: 'Al 6to sello: ¡Giras la Ruleta VIP y ganas al instante!', desc: 'Además, cada amigo que pida usando tu código te regala +2 sellos extra.' },
             ].map((s) => (
               <div key={s.step} className="bg-white rounded-3xl p-5 border border-[#0A2239]/10 shadow-sm flex gap-4 items-start">
                 <span className="w-11 h-11 rounded-2xl bg-[#0A2239] text-[#FCD34D] font-black text-sm flex items-center justify-center shrink-0">{s.step}</span>
@@ -315,6 +334,29 @@ export default function ClubClient() {
             </button>
           </div>
         </div>
+      )}
+
+      {wheelOpen && (
+        <RuletaVipModal
+          member={member}
+          soundEnabled={soundEnabled}
+          onClose={() => setWheelOpen(false)}
+          onMemberUpdated={(updated) => {
+            const normalized = {
+              name: updated.name,
+              phone: updated.phone,
+              code: updated.code,
+              stamps: Number(updated.stamps || 0),
+              redeemedCount: Number(updated.redeemed_count || 0),
+              referralsCount: Number(updated.referrals_count || 0),
+              invitedBy: updated.invited_by || null,
+              invitedByName: updated.invited_by_name || null,
+              lastPrize: updated.last_prize || '',
+            };
+            setMember(normalized);
+            try { localStorage.setItem('bc_club_member', JSON.stringify(normalized)); } catch {}
+          }}
+        />
       )}
     </div>
   );

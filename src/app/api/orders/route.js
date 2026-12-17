@@ -111,6 +111,29 @@ export async function GET(req) {
       .slice(0, 5)
       .map(([name, qty]) => ({ name, qty }));
 
+    // Aggregate Top 10 Customers across all valid orders in Neon
+    let topCustomers = [];
+    try {
+      const tcRows = await sql`
+        SELECT
+          MAX(customer_name) AS name,
+          customer_phone AS phone,
+          COUNT(*)::int AS orders_count,
+          COALESCE(SUM(total), 0)::numeric(10,2) AS total_spent
+        FROM orders
+        WHERE status != 'cancelado'
+        GROUP BY COALESCE(NULLIF(customer_phone, ''), LOWER(customer_name)), customer_phone
+        ORDER BY total_spent DESC
+        LIMIT 10
+      `;
+      topCustomers = tcRows.map((c) => ({
+        name: c.name || 'Cliente',
+        phone: c.phone || '',
+        ordersCount: Number(c.orders_count || 0),
+        totalSpent: Number(c.total_spent || 0),
+      }));
+    } catch {}
+
     return NextResponse.json({
       orders: formatted,
       summary: {
@@ -119,6 +142,7 @@ export async function GET(req) {
         todayCount,
         byPayment,
         topDishes,
+        topCustomers,
       },
     });
   } catch (e) {

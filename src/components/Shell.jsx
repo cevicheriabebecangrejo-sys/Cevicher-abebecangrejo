@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   ShoppingBag, Volume2, VolumeX, Download, MessageCircle, Home, UtensilsCrossed,
   Flame, Phone, X, Plus, Minus, Send, CheckCircle2, Sparkles, Clock, MapPin,
-  Star, Users, ChevronRight, Heart, ExternalLink, Smartphone, Tag, PackageCheck, Utensils
+  Star, Users, ChevronRight, Heart, ExternalLink, Smartphone, Tag, PackageCheck, Utensils, Moon, Sun
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { RESTAURANT, IMAGES, ALL_CATALOG, ASSISTANT_TOPICS, SPICE_LEVELS, formatPEN } from '../data/restaurant';
@@ -25,6 +25,33 @@ const NAV = [
 
 export default function Shell({ children }) {
   const pathname = usePathname() || '/';
+  const [promoCountdown, setPromoCountdown] = useState('');
+  const [promoExpired, setPromoExpired] = useState(false);
+
+  useEffect(() => {
+    const ends = storeSettings?.promoEndsAt;
+    if (!ends) {
+      setPromoCountdown('');
+      setPromoExpired(false);
+      return;
+    }
+    const tick = () => {
+      const diff = new Date(ends).getTime() - Date.now();
+      if (Number.isNaN(diff) || diff <= 0) {
+        setPromoCountdown('');
+        setPromoExpired(true);
+        return;
+      }
+      setPromoExpired(false);
+      const hrs = Math.floor(diff / 3600000);
+      const mins = Math.floor((diff % 3600000) / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+      setPromoCountdown(`${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [storeSettings?.promoEndsAt]);
   const router = useRouter();
   const {
     cart, setCart, customer, setCustomer, orderHistory, soundEnabled, setSoundEnabled,
@@ -35,6 +62,7 @@ export default function Shell({ children }) {
     appliedCoupon, setAppliedCoupon, applyCouponCode,
     freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode,
     storeSettings, favorites, toggleFavorite, triggerInstallApp, canNativeInstall, isStandalone, showToast,
+    darkMode, toggleDarkMode, getDishImage, getItemDetails,
   } = useApp();
 
   const [openStatus, setOpenStatus] = useState({ isOpen: true, label: 'Abierto hoy · 9:00 a. m. – 9:00 p. m.' });
@@ -386,9 +414,14 @@ export default function Shell({ children }) {
           🕒 {storeSettings.closedMessage}
         </div>
       )}
-      {!storeSettings.isClosedManual && storeSettings.promoBannerActive && storeSettings.promoBannerText && (
-        <div className="bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#F59E0B] text-[#06182B] text-xs sm:text-sm font-black py-2 px-4 text-center">
-          🔥 {storeSettings.promoBannerText}
+      {!storeSettings.isClosedManual && storeSettings.promoBannerActive && storeSettings.promoBannerText && !promoExpired && (
+        <div className="bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#F59E0B] text-[#06182B] text-xs sm:text-sm font-black py-2 px-4 text-center flex flex-wrap items-center justify-center gap-2">
+          <span>🔥 {storeSettings.promoBannerText}</span>
+          {promoCountdown && (
+            <span className="px-2 py-0.5 rounded-lg bg-[#06182B] text-[#FCD34D] text-[11px] font-black tabular-nums">
+              ⏱️ {promoCountdown}
+            </span>
+          )}
         </div>
       )}
       {customer.deliveryType === 'mesa' && customer.tableNumber && (
@@ -427,6 +460,15 @@ export default function Shell({ children }) {
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => { toggleDarkMode(); playTone('click', soundEnabled); }}
+              title={darkMode ? 'Cambiar a modo claro' : 'Activar modo noche marino'}
+              aria-label={darkMode ? 'Modo claro' : 'Modo noche marino'}
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-[#0A2239]/15 flex items-center justify-center hover:border-[#E65127] transition-colors cursor-pointer shrink-0"
+            >
+              {darkMode ? <Sun className="w-4 h-4 text-[#F59E0B]" /> : <Moon className="w-4 h-4 text-[#0A2239]" />}
+            </button>
             <button
               type="button"
               onClick={() => { const next = !soundEnabled; setSoundEnabled(next); if (next) playTone('pop', true); }}
@@ -509,7 +551,7 @@ export default function Shell({ children }) {
                 </div>
               </div>
               <p className="text-sm text-white/75 max-w-md leading-relaxed mb-5">
-                Ceviches, dúos, tríos y rondas marinas preparados al instante por el chef {RESTAURANT.chefName}. Delivery rápido de {RESTAURANT.deliveryRange}.
+                Ceviches, dúos, tríos y rondas marinas preparados al instante por el chef {RESTAURANT.chefName} Delivery rápido de {RESTAURANT.deliveryRange}.
               </p>
               <div className="flex flex-wrap gap-2.5">
                 <a
@@ -759,13 +801,16 @@ export default function Shell({ children }) {
         </div>
       )}
 
-      {/* QUICK-VIEW DISH CUSTOMIZER MODAL */}
+      {/* QUICK-VIEW DISH CUSTOMIZER BOTTOM SHEET */}
       {quickViewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="absolute inset-0 bg-[#06182B]/70 backdrop-blur-sm" onClick={() => setQuickViewItem(null)} />
-          <div className="relative w-full max-w-lg bg-white rounded-[28px] overflow-hidden shadow-2xl border border-[#0A2239]/10 animate-pop-in max-h-[92vh] overflow-y-auto">
+          <div className="relative w-full max-w-lg bg-white rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl border-t sm:border border-[#0A2239]/10 animate-sheet-up sm:animate-pop-in max-h-[90vh] overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+            <div className="sm:hidden flex justify-center pt-2.5 pb-1.5 bg-white sticky top-0 z-10">
+              <span className="w-11 h-1.5 rounded-full bg-[#0A2239]/20" />
+            </div>
             <div className="relative aspect-[16/10] bg-[#0A2239]/10">
-              <img src={quickViewItem.image} alt={quickViewItem.name} className="w-full h-full object-cover" />
+              <img src={getDishImage(quickViewItem)} alt={quickViewItem.name} className="w-full h-full object-cover" />
               <button
                 type="button"
                 onClick={() => setQuickViewItem(null)}
@@ -787,7 +832,7 @@ export default function Shell({ children }) {
               <div className="flex items-start justify-between gap-3 mb-2">
                 <h3 className="font-black text-xl sm:text-2xl text-[#0A2239]">{quickViewItem.name}</h3>
                 <span className="font-black text-xl sm:text-2xl text-[#E65127] tabular-nums shrink-0">
-                  {formatPEN(quickViewItem.variants?.find((v) => v.id === qvVariant)?.price ?? quickViewItem.price)}
+                  {formatPEN(getItemDetails(quickViewItem, qvVariant).price)}
                 </span>
               </div>
               <p className="text-sm text-[#475569] leading-relaxed mb-5">{quickViewItem.description}</p>
@@ -846,7 +891,7 @@ export default function Shell({ children }) {
                 }}
                 className="w-full min-h-[52px] rounded-2xl bg-gradient-to-r from-[#E65127] to-[#D9431A] hover:from-[#cf451f] hover:to-[#b83714] text-white font-black text-base flex items-center justify-center gap-2 shadow-xl shadow-[#E65127]/25 cursor-pointer"
               >
-                <Plus className="w-5 h-5" /> Agregar al pedido · {formatPEN(quickViewItem.variants?.find((v) => v.id === qvVariant)?.price ?? quickViewItem.price)}
+                <Plus className="w-5 h-5" /> Agregar al pedido · {formatPEN(getItemDetails(quickViewItem, qvVariant).price)}
               </button>
             </div>
           </div>
@@ -996,37 +1041,42 @@ export default function Shell({ children }) {
                     {couponMsg && !appliedCoupon && <p className="text-[11px] font-bold text-[#DC2626]">{couponMsg}</p>}
                   </div>
 
-                  {/* Smart Cart Upsell */}
-                  {!cart.some((c) => c.id === 'chicha-morada') && (
-                    <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#FFF7ED] to-[#FEF3C7] border border-[#F59E0B]/30 space-y-2">
-                      <p className="text-xs font-black text-[#0A2239]">¿Completas tu pedido con algo heladito o crocante?</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => { const ch = ALL_CATALOG.find((x) => x.id === 'chicha-morada'); if (ch) addToCart(ch, 'personal'); }}
-                          className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#0A2239] hover:text-white border border-[#0A2239]/15 text-[11px] font-extrabold cursor-pointer transition-colors"
-                        >
-                          + Chicha Personal (S/ 2)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { const ch = ALL_CATALOG.find((x) => x.id === 'chicha-morada'); if (ch) addToCart(ch, 'jarra-1l'); }}
-                          className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#0A2239] hover:text-white border border-[#0A2239]/15 text-[11px] font-extrabold cursor-pointer transition-colors"
-                        >
-                          + Jarra Chicha 1L (S/ 10)
-                        </button>
-                        {!cart.some((c) => c.id === 'chicharron-pota') && (
-                          <button
-                            type="button"
-                            onClick={() => { const cp = ALL_CATALOG.find((x) => x.id === 'chicharron-pota'); if (cp) addToCart(cp); }}
-                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#0A2239] hover:text-white border border-[#0A2239]/15 text-[11px] font-extrabold cursor-pointer transition-colors"
-                          >
-                            + Chicharrón de Pota (S/ 15)
-                          </button>
-                        )}
+                  {/* Context-Aware Smart Cart Upsell */}
+                  {(() => {
+                    const hasChicha = cart.some((c) => c.id === 'chicha-morada');
+                    const hasChicharron = cart.some((c) => c.id === 'chicharron-pota');
+                    const hasLeche = cart.some((c) => c.id === 'leche-de-tigre');
+                    const suggestions = [];
+                    if (totalItems >= 2) {
+                      if (!hasChicha) suggestions.push({ id: 'chicha-morada', vId: 'jarra-1l', label: '+ Jarra Chicha 1L (S/ 10)' });
+                      if (!hasChicharron) suggestions.push({ id: 'chicharron-pota', vId: null, label: '+ Chicharrón de Pota (S/ 15)' });
+                      if (!hasLeche) suggestions.push({ id: 'leche-de-tigre', vId: null, label: '+ Leche de Tigre (S/ 12)' });
+                    } else {
+                      if (!hasChicha) suggestions.push({ id: 'chicha-morada', vId: 'personal', label: '+ Chicha Personal (S/ 2)' });
+                      if (!hasLeche) suggestions.push({ id: 'leche-de-tigre', vId: null, label: '+ Leche de Tigre (S/ 12)' });
+                      if (!hasChicharron) suggestions.push({ id: 'chicharron-pota', vId: null, label: '+ Chicharrón de Pota (S/ 15)' });
+                    }
+                    if (!suggestions.length) return null;
+                    return (
+                      <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#FFF7ED] to-[#FEF3C7] border border-[#F59E0B]/30 space-y-2">
+                        <p className="text-xs font-black text-[#0A2239]">
+                          {totalItems >= 2 ? '🔥 Ideal para compartir en tu pedido:' : '🍋 ¿Completas tu plato con algo heladito o crocante?'}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {suggestions.slice(0, 3).map((s) => (
+                            <button
+                              key={`${s.id}-${s.vId || 'base'}`}
+                              type="button"
+                              onClick={() => { const item = ALL_CATALOG.find((x) => x.id === s.id); if (item) addToCart(item, s.vId); }}
+                              className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#0A2239] hover:text-white border border-[#0A2239]/15 text-[11px] font-extrabold cursor-pointer transition-colors"
+                            >
+                              {s.label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
 
                   <div className="bg-white p-4 rounded-2xl border border-[#0A2239]/10 space-y-3.5 shadow-sm">
                     <p className="font-black text-sm text-[#0A2239]">¿Cómo recibes tu pedido?</p>

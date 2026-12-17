@@ -11,6 +11,7 @@ import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sounds';
 import DishCard from './DishCard';
 import ReviewWidget from './ReviewWidget';
+import StoriesBar from './StoriesBar';
 import { Crab3D, Gift3D, Star3D, Scooter3D, Card3D } from './Icons3D';
 
 export default function HomeClient() {
@@ -378,12 +379,12 @@ export default function HomeClient() {
           </div>
           <div className="grid md:grid-cols-3 gap-4 sm:gap-5">
             {REVIEWS.map((r) => (
-              <div key={r.id} className="bg-white rounded-3xl p-5 sm:p-6 border border-[#0A2239]/10 shadow-sm hover:shadow-lg transition-shadow">
+              <div key={r.id} className="bg-white rounded-3xl p-5 sm:p-6 border border-[#0A2239]/10 shadow-sm hover:shadow-lg transition-shadow flex flex-col">
                 <div className="flex items-center gap-1 text-[#F59E0B] mb-3">
                   {[...Array(r.rating)].map((_, idx) => <Star key={idx} className="w-4 h-4 fill-current" />)}
                 </div>
                 <p className="text-base font-medium text-[#0A2239] mb-4">“{r.text}”</p>
-                <div className="flex items-center justify-between text-xs text-[#64748B]">
+                <div className="mt-auto pt-2 flex items-center justify-between text-xs text-[#64748B]">
                   <span className="font-extrabold text-[#0A2239]">{r.author}</span>
                   <span>{r.source} ✓</span>
                 </div>

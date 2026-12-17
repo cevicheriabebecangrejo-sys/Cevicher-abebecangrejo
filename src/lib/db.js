@@ -28,10 +28,14 @@ export async function ensureAllTables() {
         referrals_count INTEGER NOT NULL DEFAULT 0,
         invited_by TEXT,
         invited_by_name TEXT,
+        last_prize TEXT NOT NULL DEFAULT '',
+        last_prize_at TIMESTAMPTZ,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+    await sql`ALTER TABLE club_members ADD COLUMN IF NOT EXISTS last_prize TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE club_members ADD COLUMN IF NOT EXISTS last_prize_at TIMESTAMPTZ`;
     await sql`
       CREATE TABLE IF NOT EXISTS orders (
         id SERIAL PRIMARY KEY,
@@ -64,12 +68,20 @@ export async function ensureAllTables() {
         sold_out_ids TEXT NOT NULL DEFAULT '[]',
         promo_banner_active BOOLEAN NOT NULL DEFAULT FALSE,
         promo_banner_text TEXT NOT NULL DEFAULT '',
+        promo_ends_at TEXT NOT NULL DEFAULT '',
         price_overrides TEXT NOT NULL DEFAULT '{}',
+        image_overrides TEXT NOT NULL DEFAULT '{}',
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
     await sql`
       ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS price_overrides TEXT NOT NULL DEFAULT '{}'
+    `;
+    await sql`
+      ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS image_overrides TEXT NOT NULL DEFAULT '{}'
+    `;
+    await sql`
+      ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS promo_ends_at TEXT NOT NULL DEFAULT ''
     `;
     await sql`
       INSERT INTO store_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING
