@@ -106,6 +106,19 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       canvas.width = 1080;
       canvas.height = 1920;
       const ctx = canvas.getContext('2d');
+      const drawRoundRect = (x, y, w, h, r) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      };
 
       // Deep ocean gradient background
       const bg = ctx.createLinearGradient(0, 0, 0, 1920);
@@ -139,8 +152,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
       ctx.strokeStyle = '#FCD34D';
       ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(170, 170, 740, 78, 39);
+      drawRoundRect(170, 170, 740, 78, 39);
       ctx.fill();
       ctx.stroke();
 
@@ -161,8 +173,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       ctx.fillStyle = 'rgba(6, 24, 43, 0.9)';
       ctx.strokeStyle = '#F59E0B';
       ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.roundRect(100, 590, 880, 680, 52);
+      drawRoundRect(100, 590, 880, 680, 52);
       ctx.fill();
       ctx.stroke();
 
@@ -193,8 +204,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
 
       // Winner info pill
       ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.beginPath();
-      ctx.roundRect(170, 1050, 740, 140, 28);
+      drawRoundRect(170, 1050, 740, 140, 28);
       ctx.fill();
 
       ctx.fillStyle = '#CBD5E1';
@@ -206,8 +216,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
 
       // Bottom CTA
       ctx.fillStyle = '#E65127';
-      ctx.beginPath();
-      ctx.roundRect(160, 1420, 760, 110, 55);
+      drawRoundRect(160, 1420, 760, 110, 55);
       ctx.fill();
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '900 36px sans-serif';

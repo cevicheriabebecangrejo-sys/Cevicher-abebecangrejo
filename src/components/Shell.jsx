@@ -25,6 +25,19 @@ const NAV = [
 
 export default function Shell({ children }) {
   const pathname = usePathname() || '/';
+  const router = useRouter();
+  const {
+    cart, setCart, customer, setCustomer, orderHistory, soundEnabled, setSoundEnabled,
+    isCartOpen, setIsCartOpen, isAssistantOpen, setIsAssistantOpen,
+    isInstallOpen, setIsInstallOpen, isReviewOpen, setIsReviewOpen,
+    quickViewItem, setQuickViewItem, lightboxItem, setLightboxItem,
+    toast, addToCart, updateQty, totalItems, subtotal, couponDiscount, finalTotal,
+    appliedCoupon, setAppliedCoupon, applyCouponCode,
+    freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode,
+    storeSettings, favorites, toggleFavorite, triggerInstallApp, canNativeInstall, isStandalone, showToast,
+    darkMode, toggleDarkMode, getDishImage, getItemDetails,
+  } = useApp();
+
   const [promoCountdown, setPromoCountdown] = useState('');
   const [promoExpired, setPromoExpired] = useState(false);
 
@@ -52,18 +65,6 @@ export default function Shell({ children }) {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [storeSettings?.promoEndsAt]);
-  const router = useRouter();
-  const {
-    cart, setCart, customer, setCustomer, orderHistory, soundEnabled, setSoundEnabled,
-    isCartOpen, setIsCartOpen, isAssistantOpen, setIsAssistantOpen,
-    isInstallOpen, setIsInstallOpen, isReviewOpen, setIsReviewOpen,
-    quickViewItem, setQuickViewItem, lightboxItem, setLightboxItem,
-    toast, addToCart, updateQty, totalItems, subtotal, couponDiscount, finalTotal,
-    appliedCoupon, setAppliedCoupon, applyCouponCode,
-    freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode,
-    storeSettings, favorites, toggleFavorite, triggerInstallApp, canNativeInstall, isStandalone, showToast,
-    darkMode, toggleDarkMode, getDishImage, getItemDetails,
-  } = useApp();
 
   const [openStatus, setOpenStatus] = useState({ isOpen: true, label: 'Abierto hoy · 9:00 a. m. – 9:00 p. m.' });
   const [formErr, setFormErr] = useState(null);
