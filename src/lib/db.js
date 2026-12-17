@@ -64,8 +64,12 @@ export async function ensureAllTables() {
         sold_out_ids TEXT NOT NULL DEFAULT '[]',
         promo_banner_active BOOLEAN NOT NULL DEFAULT FALSE,
         promo_banner_text TEXT NOT NULL DEFAULT '',
+        price_overrides TEXT NOT NULL DEFAULT '{}',
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
+    `;
+    await sql`
+      ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS price_overrides TEXT NOT NULL DEFAULT '{}'
     `;
     await sql`
       INSERT INTO store_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING

@@ -9,18 +9,22 @@ const DEFAULT_SETTINGS = {
   soldOutIds: [],
   promoBannerActive: false,
   promoBannerText: '',
+  priceOverrides: {},
 };
 
 function serializeRow(row) {
   if (!row) return DEFAULT_SETTINGS;
   let soldOutIds = [];
+  let priceOverrides = {};
   try { soldOutIds = JSON.parse(row.sold_out_ids || '[]'); } catch { soldOutIds = []; }
+  try { priceOverrides = JSON.parse(row.price_overrides || '{}'); } catch { priceOverrides = {}; }
   return {
     isClosedManual: Boolean(row.is_closed_manual),
     closedMessage: row.closed_message || DEFAULT_SETTINGS.closedMessage,
     soldOutIds: Array.isArray(soldOutIds) ? soldOutIds : [],
     promoBannerActive: Boolean(row.promo_banner_active),
     promoBannerText: row.promo_banner_text || '',
+    priceOverrides: priceOverrides && typeof priceOverrides === 'object' ? priceOverrides : {},
   };
 }
 
@@ -47,6 +51,15 @@ export async function POST(req) {
     const promoBannerActive = Boolean(body.promoBannerActive);
     const promoBannerText = String(body.promoBannerText || '').slice(0, 180);
 
+    const rawOverrides = body.priceOverrides && typeof body.priceOverrides === 'object' ? body.priceOverrides : {};
+    const cleanOverrides = {};
+    for (const [k, v] of Object.entries(rawOverrides)) {
+      const n = Number(v);
+      if (Number.isFinite(n) && n > 0 && n < 1000) {
+        cleanOverrides[String(k)] = Math.round(n * 100) / 100;
+      }
+    }
+
     const rows = await sql`
       UPDATE store_settings
       SET is_closed_manual = ${isClosedManual},
@@ -54,6 +67,7 @@ export async function POST(req) {
           sold_out_ids = ${JSON.stringify(soldOutIds)},
           promo_banner_active = ${promoBannerActive},
           promo_banner_text = ${promoBannerText},
+          price_overrides = ${JSON.stringify(cleanOverrides)},
           updated_at = NOW()
       WHERE id = 1
       RETURNING *

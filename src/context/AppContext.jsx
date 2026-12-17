@@ -143,11 +143,21 @@ export function AppProvider({ children }) {
   };
 
   const getItemDetails = (item, vId) => {
+    const liveOverride = storeSettings?.priceOverrides?.[item.id];
+    const hasOverride = Number.isFinite(Number(liveOverride)) && Number(liveOverride) > 0;
     if (item.variants?.length) {
       const ch = item.variants.find((v) => v.id === vId) || item.variants[0];
-      return { variantId: ch.id, variantLabel: ch.cartLabel || ch.label, price: ch.price };
+      return {
+        variantId: ch.id,
+        variantLabel: ch.cartLabel || ch.label,
+        price: hasOverride ? Number(liveOverride) : ch.price,
+      };
     }
-    return { variantId: null, variantLabel: null, price: item.price };
+    return {
+      variantId: null,
+      variantLabel: null,
+      price: hasOverride ? Number(liveOverride) : item.price,
+    };
   };
 
   const addToCart = (item, explicitVariantId = null, spiceLabel = '', customNote = '') => {
@@ -309,6 +319,11 @@ export function AppProvider({ children }) {
     if (orderCode) lines.push('', `🔎 *Seguimiento en vivo:* ${origin}/pedido/?codigo=${orderCode}`);
 
     setSubmittingOrder(false);
+    setCart([]);
+    setAppliedCoupon(null);
+    setIsCartOpen(false);
+    try { localStorage.removeItem('bc_next_cart'); } catch {}
+    showToast(orderCode ? `¡Pedido #${orderCode} registrado!` : '¡Pedido enviado por WhatsApp!');
     window.open(`https://wa.me/${RESTAURANT.whatsappNumber}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
     return null;
   };

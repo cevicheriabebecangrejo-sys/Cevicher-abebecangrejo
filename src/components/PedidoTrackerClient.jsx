@@ -1,11 +1,14 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Search, RefreshCw, CheckCircle2, Flame, Bike, PackageCheck, MessageCircle, Clock, ArrowLeft } from 'lucide-react';
+import {
+  Search, CheckCircle2, Flame, Bike, PackageCheck, Clock,
+  RefreshCw, MessageCircle, ArrowLeft, Volume2, VolumeX, Play
+} from 'lucide-react';
 import { RESTAURANT, formatPEN } from '../data/restaurant';
-import { playTone } from '../utils/sounds';
+import { announceCustomerStatus, isVoiceSupported, stopVoice } from '../utils/voice';
 
 const STEPS = [
   { id: 'recibido', label: 'Recibido', sub: 'Confirmado en caja', icon: CheckCircle2 },
@@ -16,83 +19,131 @@ const STEPS = [
 
 export default function PedidoTrackerClient() {
   const searchParams = useSearchParams();
-  const [codeInput, setCodeInput] = useState('');
+  const initialCode = (searchParams.get('codigo') || '').toUpperCase();
+  const [code, setCode] = useState(initialCode);
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState('');
+  const [error, setError] = useState('');
+  const [voiceOn, setVoiceOn] = useState(false);
+  const lastAnnouncedStatusRef = useRef('');
 
-  const fetchOrder = useCallback(async (rawCode) => {
-    const clean = String(rawCode || '').trim().toUpperCase();
+  const fetchOrder = async (targetCode, { silent = false } = {}) => {
+    const clean = String(targetCode || '').trim().toUpperCase();
     if (!clean) return;
-    setLoading(true);
-    setErr('');
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const res = await fetch(`/api/orders/?code=${encodeURIComponent(clean)}`, { cache: 'no-store' });
       const data = await res.json();
-      if (!res.ok) {
-        setOrder(null);
-        setErr(data.error || 'No encontramos ese código de pedido.');
+      if (!res.ok || !data.order) {
+        if (!silent) {
+          setOrder(null);
+          setError(data.error || 'No encontramos ese código de pedido.');
+        }
       } else {
-        setOrder(data.order);
-        playTone('pop', true);
+        setOrder((prev) => {
+          const next = data.order;
+          if (voiceOn && prev && prev.status !== next.status && lastAnnouncedStatusRef.current !== next.status) {
+            lastAnnouncedStatusRef.current = next.status;
+            announceCustomerStatus(next);
+          }
+          return next;
+        });
       }
     } catch {
-      setErr('No se pudo consultar el estado ahora. Intenta de nuevo.');
+      if (!silent) setError('No pudimos consultar el estado ahora. Intenta de nuevo.');
     }
-    setLoading(false);
-  }, []);
+    if (!silent) setLoading(false);
+  };
 
   useEffect(() => {
-    const fromUrl = searchParams.get('codigo') || searchParams.get('code') || '';
-    let initial = fromUrl;
-    if (!initial) {
-      try { initial = localStorage.getItem('bc_last_order_code') || ''; } catch {}
+    let startCode = initialCode;
+    if (!startCode && typeof window !== 'undefined') {
+      try { startCode = localStorage.getItem('bc_last_order_code') || ''; } catch {}
     }
-    if (initial) {
-      setCodeInput(initial.toUpperCase());
-      fetchOrder(initial);
+    if (startCode) {
+      setCode(startCode);
+      fetchOrder(startCode);
     }
-  }, [searchParams, fetchOrder]);
+  }, [initialCode]);
 
-  const currentIdx = order ? STEPS.findIndex((s) => s.id === order.status) : -1;
+  // Auto-refresh every 12 seconds while the order is active
+  useEffect(() => {
+    if (!order?.orderCode || order.status === 'entregado' || order.status === 'cancelado') return;
+    const id = setInterval(() => {
+      fetchOrder(order.orderCode, { silent: true });
+    }, 12000);
+    return () => clearInterval(id);
+  }, [order?.orderCode, order?.status, voiceOn]);
+
+  useEffect(() => () => stopVoice(), []);
+
+  const toggleVoice = () => {
+    if (!isVoiceSupported()) return;
+    const next = !voiceOn;
+    setVoiceOn(next);
+    if (next && order) {
+      lastAnnouncedStatusRef.current = order.status;
+      announceCustomerStatus(order);
+    } else {
+      stopVoice();
+    }
+  };
+
+  const currentIdx = order ? Math.max(0, STEPS.findIndex((s) => s.id === order.status)) : -1;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8 sm:py-12 space-y-6">
-      <div className="bg-gradient-to-br from-[#06182B] to-[#11355A] text-white rounded-[28px] p-6 sm:p-8 shadow-xl">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-white/75 hover:text-[#FCD34D] mb-3">
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
+      <div className="bg-gradient-to-br from-[#06182B] via-[#0B2542] to-[#12385E] text-white rounded-[28px] p-6 sm:p-8 shadow-xl space-y-4">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-white/75 hover:text-[#FCD34D]">
           <ArrowLeft className="w-3.5 h-3.5" /> Volver al inicio
         </Link>
-        <h1 className="text-2xl sm:text-4xl font-black mb-2">Seguimiento de tu Pedido</h1>
-        <p className="text-sm text-white/80 mb-5">Ingresa tu código (ej. <strong>BC-104A</strong>) para ver en vivo si ya está en cocina o en camino.</p>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Seguimiento de tu Pedido</h1>
+          <p className="text-xs sm:text-sm text-white/80 mt-1">
+            Ingresa tu código (ej. BC-104A) para ver en vivo si ya está en cocina o en camino.
+          </p>
+        </div>
 
         <form
-          onSubmit={(e) => { e.preventDefault(); fetchOrder(codeInput); }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            fetchOrder(code);
+          }}
           className="flex gap-2"
         >
           <input
-            value={codeInput}
-            onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+            type="text"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="Ej: BC-104A"
-            className="flex-1 h-12 px-4 rounded-2xl bg-white text-[#0A2239] font-black text-sm tracking-wider uppercase focus:outline-none"
+            className="flex-1 h-12 px-4 rounded-2xl bg-white text-[#0A2239] font-black uppercase tracking-wider text-sm outline-none"
           />
           <button
             type="submit"
             disabled={loading}
-            className="px-5 h-12 rounded-2xl bg-[#E65127] hover:bg-[#cf451f] text-white font-black text-sm flex items-center gap-2 cursor-pointer shrink-0"
+            className="px-5 h-12 rounded-2xl bg-[#E65127] hover:bg-[#cf451f] text-white font-black text-sm flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <Search className="w-4 h-4" /> Buscar
           </button>
         </form>
-        {err && <p className="mt-3 text-xs font-bold text-[#FCA5A5]">{err}</p>}
       </div>
 
+      {error && (
+        <div className="p-4 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-sm font-bold text-center">
+          {error}
+        </div>
+      )}
+
       {order && (
-        <div className="bg-white rounded-[28px] p-5 sm:p-7 border border-[#0A2239]/10 shadow-lg space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#0A2239]/10 pb-4">
+        <div className="bg-white rounded-[28px] p-5 sm:p-7 border border-[#0A2239]/10 shadow-lg space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#0A2239]/10">
             <div>
-              <span className="text-[11px] font-black uppercase tracking-wider text-[#E65127]">Código de pedido</span>
-              <h2 className="text-2xl font-black text-[#0A2239]">#{order.orderCode}</h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs font-bold text-[#64748B] uppercase">Código de pedido</p>
+              <h2 className="text-2xl font-black text-[#0A2239] tracking-tight">#{order.orderCode}</h2>
+              <p className="text-xs text-[#475569] mt-0.5">
                 Cliente: <strong>{order.customerName}</strong> ·{' '}
                 {order.deliveryType === 'mesa'
                   ? `Mesa ${order.tableNumber}`
@@ -101,13 +152,42 @@ export default function PedidoTrackerClient() {
                     : 'Delivery'}
               </p>
             </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleVoice}
+                className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition-all ${
+                  voiceOn
+                    ? 'bg-[#E65127] text-white shadow-md'
+                    : 'bg-[#FFF3E8] hover:bg-[#FFE4CE] text-[#E65127]'
+                }`}
+              >
+                {voiceOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                {voiceOn ? 'Voz: ON' : 'Avisos con voz'}
+              </button>
+              <button
+                type="button"
+                onClick={() => fetchOrder(order.orderCode)}
+                className="px-3 py-2 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0A2239] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Actualizar
+              </button>
+            </div>
+          </div>
+
+          {/* One-tap Listen to current status banner */}
+          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10">
+            <p className="text-[11px] sm:text-xs font-bold text-[#475569]">
+              {voiceOn
+                ? '🔊 Te avisaremos con voz automáticamente cuando cambie de estado (actualiza cada 12 s).'
+                : '🎧 Activa los avisos con voz o escucha tu estado actual con un toque.'}
+            </p>
             <button
               type="button"
-              onClick={() => fetchOrder(order.orderCode)}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A2239]/5 hover:bg-[#0A2239]/10 text-xs font-extrabold text-[#0A2239] cursor-pointer"
+              onClick={() => announceCustomerStatus(order)}
+              className="px-3 py-1.5 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white text-[11px] font-black flex items-center gap-1 shrink-0 cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Actualizar
+              <Play className="w-3 h-3 fill-current" /> Escuchar
             </button>
           </div>
 
@@ -144,22 +224,22 @@ export default function PedidoTrackerClient() {
           <div className="bg-[#FFFBF5] rounded-2xl p-4 border border-[#0A2239]/10 space-y-2">
             <p className="text-xs font-black uppercase text-[#64748B]">Detalle de platos</p>
             {order.items.map((it, i) => (
-              <div key={i} className="flex justify-between text-sm">
+              <div key={i} className="flex justify-between items-start gap-3 text-sm">
                 <span className="font-bold text-[#0A2239]">
                   {it.qty}x {it.name} {it.variantLabel ? `(${it.variantLabel})` : ''}
                 </span>
-                <span className="font-black text-[#E65127] tabular-nums">{formatPEN(it.price * it.qty)}</span>
+                <span className="font-black text-[#E65127] tabular-nums whitespace-nowrap shrink-0">{formatPEN(it.price * it.qty)}</span>
               </div>
             ))}
             {order.discount > 0 && (
               <div className="flex justify-between text-xs font-bold text-[#16A34A] pt-1 border-t border-[#0A2239]/10">
                 <span>Cupón {order.couponCode}</span>
-                <span>- {formatPEN(order.discount)}</span>
+                <span className="whitespace-nowrap shrink-0">- {formatPEN(order.discount)}</span>
               </div>
             )}
             <div className="flex justify-between text-base font-black text-[#0A2239] pt-2 border-t border-[#0A2239]/10">
               <span>Total ({order.paymentMethod})</span>
-              <span className="tabular-nums">{formatPEN(order.total)}</span>
+              <span className="tabular-nums whitespace-nowrap shrink-0">{formatPEN(order.total)}</span>
             </div>
           </div>
 

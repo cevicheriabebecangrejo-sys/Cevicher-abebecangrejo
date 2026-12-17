@@ -1,14 +1,16 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Star, Gift, Plus, Minus, Lock, Search, RefreshCw, UserPlus,
   ShoppingBag, Tag, Power, MessageCircle, Flame, Bike, PackageCheck,
-  Trash2, Copy, Check, Utensils, TrendingUp
+  Trash2, Copy, Check, Utensils, TrendingUp, QrCode, X, ExternalLink,
+  Volume2, VolumeX, Megaphone, Printer, Ban, Share2
 } from 'lucide-react';
 import { RESTAURANT, IMAGES, ALL_CATALOG, formatPEN } from '../data/restaurant';
 import QrBadge from './QrBadge';
 import { playTone } from '../utils/sounds';
+import { announceNewOrder, announceOrderReady, speakText, isVoiceSupported, stopVoice } from '../utils/voice';
 
 const MAX_STAMPS = 6;
 
@@ -47,6 +49,7 @@ export default function SelloOwnerClient() {
     soldOutIds: [],
     promoBannerActive: false,
     promoBannerText: '',
+    priceOverrides: {},
   });
 
   // Coupons state
@@ -56,10 +59,114 @@ export default function SelloOwnerClient() {
   const [cpMin, setCpMin] = useState('20');
   const [cpMax, setCpMax] = useState('30');
   const [copiedMesa, setCopiedMesa] = useState(null);
+  const [qrMesaModal, setQrMesaModal] = useState(null);
+  const [speakerMode, setSpeakerMode] = useState(false);
+  const [orderFilter, setOrderFilter] = useState('activos');
+  const [ticketOrder, setTicketOrder] = useState(null);
+  const knownOrderCodesRef = useRef(new Set());
+  const firstOrdersLoadRef = useRef(true);
 
   const flashOk = (msg) => {
     setOkMsg(msg);
     setTimeout(() => setOkMsg((c) => (c === msg ? '' : c)), 2500);
+  };
+
+  // Auto-poll Neon every 15s when unlocked so new orders chime & speak automatically on Bluetooth speaker
+  useEffect(() => {
+    if (!unlocked || !savedPin) return;
+    const pollOrders = async () => {
+      try {
+        const res = await fetch(`/api/orders/?pin=${encodeURIComponent(savedPin)}`, { cache: 'no-store' });
+        const d = await res.json();
+        if (!res.ok || !Array.isArray(d.orders)) return;
+        const incoming = d.orders;
+        if (firstOrdersLoadRef.current) {
+          incoming.forEach((o) => knownOrderCodesRef.current.add(o.orderCode));
+          firstOrdersLoadRef.current = false;
+        } else {
+          const brandNew = incoming.filter((o) => !knownOrderCodesRef.current.has(o.orderCode) && o.status !== 'cancelado');
+          if (brandNew.length > 0) {
+            brandNew.forEach((o) => knownOrderCodesRef.current.add(o.orderCode));
+            if (speakerMode) {
+              announceNewOrder(brandNew[0]);
+            } else {
+              playTone('chime', true);
+            }
+            flashOk(`🔔 ¡Nuevo pedido #${brandNew[0].orderCode} de ${brandNew[0].customerName}!`);
+          }
+        }
+        setOrders(incoming);
+        if (d.summary) setSalesSummary(d.summary);
+      } catch {}
+    };
+    const timer = setInterval(pollOrders, 15000);
+    return () => clearInterval(timer);
+  }, [unlocked, savedPin, speakerMode]);
+
+  useEffect(() => () => stopVoice(), []);
+
+  const toggleSpeakerMode = () => {
+    if (!isVoiceSupported()) {
+      setErr('Tu navegador no soporta voz automática.');
+      return;
+    }
+    const next = !speakerMode;
+    setSpeakerMode(next);
+    if (next) {
+      playTone('chime', true);
+      speakText('Voz en vivo activada para Cevichería Bebé Cangrejo. Anunciaré cada pedido nuevo por el parlante.');
+      flashOk('🔊 Parlante con voz en vivo ACTIVADO');
+    } else {
+      stopVoice();
+      flashOk('Voz en vivo desactivada');
+    }
+  };
+
+  const sendDailyClosingWhatsApp = () => {
+    const payLines = Object.entries(salesSummary.byPayment || {}).map(([pm, amt]) => `• ${pm}: ${formatPEN(amt)}`);
+    const topLines = (salesSummary.topDishes || []).map((d) => `• ${d.qty}x ${d.name}`);
+    const lines = [
+      `📊 *CIERRE DEL DÍA — CEVICHERÍA BEBÉ CANGREJO*`,
+      `📅 Fecha: ${salesSummary.todayStr || new Date().toLocaleDateString('es-PE')}`,
+      `💰 *Total vendido hoy:* ${formatPEN(salesSummary.todaySales)}`,
+      `🧾 *Pedidos válidos:* ${salesSummary.todayCount}`,
+      '',
+      '💳 *Por método de pago:*',
+      ...(payLines.length ? payLines : ['• Sin ventas hoy']),
+      '',
+      '🔥 *Platos más pedidos:*',
+      ...(topLines.length ? topLines : ['• Sin platos hoy']),
+    ];
+    window.open(`https://wa.me/${RESTAURANT.whatsappNumber}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const copyKitchenTicket = (ord) => {
+    const lines = [
+      `🧾 COMANDA #${ord.orderCode}`,
+      ord.deliveryType === 'mesa'
+        ? `🪑 MESA ${ord.tableNumber}`
+        : ord.deliveryType === 'pickup'
+          ? `🏪 RECOJO: ${ord.customerName}`
+          : `🛵 DELIVERY: ${ord.customerName} (${ord.address})`,
+      ...ord.items.map((it) => `• ${it.qty}x ${it.name}${it.variantLabel ? ` (${it.variantLabel})` : ''}${it.spiceLabel ? ` · ${it.spiceLabel}` : ''}`),
+      ord.notes ? `📝 NOTA: ${ord.notes}` : '',
+      `💳 ${ord.paymentMethod} — ${formatPEN(ord.total)}`,
+    ].filter(Boolean);
+    navigator.clipboard?.writeText(lines.join('\n')).catch(() => {});
+    playTone('chime', true);
+    flashOk(`Comanda #${ord.orderCode} copiada para cocina`);
+  };
+
+  const updatePriceOverride = (dishId, rawVal) => {
+    setSettings((prev) => {
+      const nextMap = { ...(prev.priceOverrides || {}) };
+      if (rawVal === '' || Number(rawVal) <= 0) {
+        delete nextMap[dishId];
+      } else {
+        nextMap[dishId] = Number(rawVal);
+      }
+      return { ...prev, priceOverrides: nextMap };
+    });
   };
 
   const loadAll = async (pinToUse = savedPin) => {
@@ -220,29 +327,21 @@ export default function SelloOwnerClient() {
     window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
   };
 
-  // Store settings actions
-  const toggleSoldOut = (dishId) => {
-    setSettings((prev) => {
-      const exists = prev.soldOutIds.includes(dishId);
-      const next = exists ? prev.soldOutIds.filter((x) => x !== dishId) : [...prev.soldOutIds, dishId];
-      return { ...prev, soldOutIds: next };
-    });
-    playTone('click', true);
-  };
-
-  const saveStoreSettings = async () => {
+  // Store settings actions (supports instant auto-save!)
+  const saveStoreSettings = async (overrideSettings = null, customMsg = null) => {
+    const payload = overrideSettings || settings;
     setBusy(true);
     try {
       const res = await fetch('/api/store/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: savedPin, ...settings }),
+        body: JSON.stringify({ pin: savedPin, ...payload }),
       });
       const data = await res.json();
       if (res.ok && data.settings) {
         setSettings(data.settings);
         playTone('chime', true);
-        flashOk('Cambios guardados en vivo en toda la web');
+        flashOk(customMsg || 'Cambios guardados en vivo en toda la web');
       } else {
         setErr(data.error || 'No se pudo guardar.');
       }
@@ -250,6 +349,18 @@ export default function SelloOwnerClient() {
       setErr('Error guardando configuración.');
     }
     setBusy(false);
+  };
+
+  const toggleSoldOut = (dishId, dishName = '') => {
+    const exists = settings.soldOutIds.includes(dishId);
+    const nextIds = exists ? settings.soldOutIds.filter((x) => x !== dishId) : [...settings.soldOutIds, dishId];
+    const nextSettings = { ...settings, soldOutIds: nextIds };
+    setSettings(nextSettings);
+    playTone('click', true);
+    saveStoreSettings(
+      nextSettings,
+      exists ? `${dishName || 'Plato'} vuelto a DISPONIBLE` : `${dishName || 'Plato'} marcado como AGOTADO hoy`
+    );
   };
 
   // Coupon actions
@@ -363,14 +474,28 @@ export default function SelloOwnerClient() {
           <span className="text-[10px] font-black uppercase tracking-wider text-[#4ADE80]">● Neon Postgres en vivo</span>
           <h1 className="text-xl sm:text-2xl font-black">Control Total · Bebé Cangrejo</h1>
         </div>
-        <button
-          type="button"
-          onClick={() => loadAll()}
-          disabled={busy}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-extrabold cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} /> Actualizar todo
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleSpeakerMode}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer transition-all ${
+              speakerMode
+                ? 'bg-[#E65127] text-white shadow-lg ring-2 ring-[#FCD34D]/60'
+                : 'bg-white/15 hover:bg-white/25 text-white'
+            }`}
+          >
+            {speakerMode ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            {speakerMode ? 'Parlante Voz: ON' : 'Activar Voz Parlante'}
+          </button>
+          <button
+            type="button"
+            onClick={() => loadAll()}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-extrabold cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} /> Actualizar
+          </button>
+        </div>
       </div>
 
       {err && <div className="p-3 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-xs font-bold text-[#B91C1C]">{err}</div>}
@@ -417,7 +542,16 @@ export default function SelloOwnerClient() {
               <p className="text-2xl font-black text-[#0A2239] tabular-nums">{salesSummary.todayCount}</p>
             </div>
             <div className="bg-white rounded-2xl p-4 border border-[#0A2239]/10 shadow-sm col-span-2">
-              <p className="text-[11px] font-bold text-[#64748B] mb-1.5 flex items-center gap-1"><TrendingUp className="w-3.5 h-3.5 text-[#E65127]" /> Caja por método hoy</p>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <p className="text-[11px] font-bold text-[#64748B] flex items-center gap-1"><TrendingUp className="w-3.5 h-3.5 text-[#E65127]" /> Caja por método hoy</p>
+                <button
+                  type="button"
+                  onClick={sendDailyClosingWhatsApp}
+                  className="px-2.5 py-1 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-[10px] font-black flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                >
+                  <Share2 className="w-3 h-3" /> Cierre WA
+                </button>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {Object.keys(salesSummary.byPayment || {}).length === 0 ? (
                   <span className="text-xs text-[#94A3B8]">Aún sin ventas registradas hoy</span>
@@ -445,15 +579,48 @@ export default function SelloOwnerClient() {
             </div>
           )}
 
+          {/* Order Filter Pills */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              {[
+                { id: 'activos', label: `Activos (${orders.filter((o) => !['entregado', 'cancelado'].includes(o.status)).length})` },
+                { id: 'entregado', label: `Entregados (${orders.filter((o) => o.status === 'entregado').length})` },
+                { id: 'todos', label: `Todos (${orders.length})` },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setOrderFilter(f.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-all ${
+                    orderFilter === f.id
+                      ? 'bg-[#E65127] text-white shadow-sm'
+                      : 'bg-white text-[#0A2239] border border-[#0A2239]/15'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-[11px] font-bold text-[#64748B]">Auto-actualiza cada 15 s</span>
+          </div>
+
           {/* Orders Feed */}
           <div className="space-y-3">
-            {orders.length === 0 ? (
-              <div className="bg-white rounded-3xl p-8 text-center border border-[#0A2239]/10">
-                <p className="font-black text-base text-[#0A2239] mb-1">Todavía no hay pedidos registrados</p>
-                <p className="text-xs text-[#64748B]">Apenas un cliente toque "Enviar Pedido por WhatsApp", aparecerá aquí al instante.</p>
-              </div>
-            ) : (
-              orders.map((ord) => {
+            {(() => {
+              const visibleOrders = orders.filter((o) => {
+                if (orderFilter === 'activos') return !['entregado', 'cancelado'].includes(o.status);
+                if (orderFilter === 'entregado') return o.status === 'entregado';
+                return true;
+              });
+              if (visibleOrders.length === 0) {
+                return (
+                  <div className="bg-white rounded-3xl p-8 text-center border border-[#0A2239]/10">
+                    <p className="font-black text-base text-[#0A2239] mb-1">No hay pedidos en esta vista</p>
+                    <p className="text-xs text-[#64748B]">Apenas entre un pedido nuevo aparecerá aquí y sonará automáticamente.</p>
+                  </div>
+                );
+              }
+              return visibleOrders.map((ord) => {
                 const st = STATUS_META[ord.status] || STATUS_META.recibido;
                 return (
                   <div key={ord.orderCode} className="bg-white rounded-3xl p-4 sm:p-5 border border-[#0A2239]/10 shadow-sm space-y-3">
@@ -491,7 +658,7 @@ export default function SelloOwnerClient() {
                           <span className="font-bold text-[#0A2239]">
                             {it.qty}× {it.name} {it.variantLabel ? `(${it.variantLabel})` : ''} {it.spiceLabel ? `· ${it.spiceLabel}` : ''}
                           </span>
-                          <span className="font-black tabular-nums">{formatPEN(it.price * it.qty)}</span>
+                          <span className="font-black tabular-nums whitespace-nowrap shrink-0">{formatPEN(it.price * it.qty)}</span>
                         </div>
                       ))}
                       {ord.notes && <p className="text-[11px] text-[#B45309] font-bold pt-1">📝 {ord.notes}</p>}
@@ -499,14 +666,38 @@ export default function SelloOwnerClient() {
 
                     {/* 1-Tap Status & Action Buttons */}
                     <div className="flex flex-wrap gap-1.5">
-                      <button type="button" onClick={() => updateOrderStatus(ord.orderCode, 'preparando')} className="px-3 py-2 rounded-xl bg-[#FFEDD5] hover:bg-[#FED7AA] text-[#C2410C] text-xs font-extrabold flex items-center gap-1 cursor-pointer">
-                        <Flame className="w-3.5 h-3.5" /> En cocina
+                      <button
+                        type="button"
+                        onClick={() => updateOrderStatus(ord.orderCode, 'preparando')}
+                        className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1 cursor-pointer transition-all ${
+                          ord.status === 'preparando'
+                            ? 'bg-[#EA580C] text-white shadow-md ring-2 ring-[#EA580C]/30'
+                            : 'bg-[#FFEDD5] hover:bg-[#FED7AA] text-[#C2410C]'
+                        }`}
+                      >
+                        <Flame className="w-3.5 h-3.5" /> {ord.status === 'preparando' ? '✓ En cocina' : 'En cocina'}
                       </button>
-                      <button type="button" onClick={() => updateOrderStatus(ord.orderCode, 'en_camino')} className="px-3 py-2 rounded-xl bg-[#DBEAFE] hover:bg-[#BFDBFE] text-[#1D4ED8] text-xs font-extrabold flex items-center gap-1 cursor-pointer">
-                        <Bike className="w-3.5 h-3.5" /> En camino
+                      <button
+                        type="button"
+                        onClick={() => updateOrderStatus(ord.orderCode, 'en_camino')}
+                        className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1 cursor-pointer transition-all ${
+                          ord.status === 'en_camino'
+                            ? 'bg-[#1D4ED8] text-white shadow-md ring-2 ring-[#1D4ED8]/30'
+                            : 'bg-[#DBEAFE] hover:bg-[#BFDBFE] text-[#1D4ED8]'
+                        }`}
+                      >
+                        <Bike className="w-3.5 h-3.5" /> {ord.status === 'en_camino' ? '✓ En camino' : 'En camino'}
                       </button>
-                      <button type="button" onClick={() => updateOrderStatus(ord.orderCode, 'entregado')} className="px-3 py-2 rounded-xl bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#15803D] text-xs font-extrabold flex items-center gap-1 cursor-pointer">
-                        <PackageCheck className="w-3.5 h-3.5" /> Entregado
+                      <button
+                        type="button"
+                        onClick={() => updateOrderStatus(ord.orderCode, 'entregado')}
+                        className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1 cursor-pointer transition-all ${
+                          ord.status === 'entregado'
+                            ? 'bg-[#15803D] text-white shadow-md ring-2 ring-[#15803D]/30'
+                            : 'bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#15803D]'
+                        }`}
+                      >
+                        <PackageCheck className="w-3.5 h-3.5" /> {ord.status === 'entregado' ? '✓ Entregado' : 'Entregado'}
                       </button>
                       {ord.customerPhone && (
                         <button type="button" onClick={() => openOrderWhatsApp(ord)} className="px-3 py-2 rounded-xl bg-[#16A34A] text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer">
@@ -525,11 +716,41 @@ export default function SelloOwnerClient() {
                       ) : (
                         <span className="px-3 py-2 rounded-xl bg-[#F0FDF4] text-[#16A34A] text-xs font-extrabold">✓ Sellado</span>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          announceOrderReady(ord);
+                          flashOk(`📣 Anunciando pedido #${ord.orderCode} por parlante`);
+                        }}
+                        className="px-3 py-2 rounded-xl bg-[#F3E8FF] hover:bg-[#E9D5FF] text-[#7E22CE] text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                      >
+                        <Megaphone className="w-3.5 h-3.5" /> Anunciar listo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTicketOrder(ord)}
+                        className="px-3 py-2 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0A2239] text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5" /> Ticket
+                      </button>
+                      {ord.status !== 'cancelado' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm(`¿Anular el pedido #${ord.orderCode}? Se descontará de la Caja del Día.`)) {
+                              updateOrderStatus(ord.orderCode, 'cancelado');
+                            }
+                          }}
+                          className="px-2.5 py-2 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Ban className="w-3.5 h-3.5" /> Anular
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
-              })
-            )}
+              });
+            })()}
           </div>
         </div>
       )}
@@ -712,11 +933,11 @@ export default function SelloOwnerClient() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-black text-base text-[#0A2239]">Disponibilidad de Platos (Agotado hoy)</h2>
-                <p className="text-xs text-[#64748B]">Toca cualquier plato para marcarlo como agotado o disponible</p>
+                <p className="text-xs text-[#64748B]">Toca cualquier plato: se guarda al instante en tu carta en vivo</p>
               </div>
               <button
                 type="button"
-                onClick={saveStoreSettings}
+                onClick={() => saveStoreSettings()}
                 disabled={busy}
                 className="px-5 py-2.5 rounded-2xl bg-[#E65127] hover:bg-[#cf451f] text-white font-black text-xs shadow cursor-pointer"
               >
@@ -726,24 +947,38 @@ export default function SelloOwnerClient() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {ALL_CATALOG.map((item) => {
                 const out = settings.soldOutIds.includes(item.id);
+                const livePrice = settings.priceOverrides?.[item.id] ?? item.price;
                 return (
-                  <button
+                  <div
                     key={item.id}
-                    type="button"
-                    onClick={() => toggleSoldOut(item.id)}
-                    className={`p-3 rounded-2xl border flex items-center justify-between gap-2 text-left cursor-pointer transition-all ${out ? 'bg-[#FEF2F2] border-[#FECACA]' : 'bg-[#FFFBF5] border-[#0A2239]/10'}`}
+                    className={`p-3 rounded-2xl border flex items-center justify-between gap-2 transition-all ${out ? 'bg-[#FEF2F2] border-[#FECACA]' : 'bg-[#FFFBF5] border-[#0A2239]/10'}`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <img src={item.image} alt={item.name} className={`w-10 h-10 rounded-xl object-cover shrink-0 ${out ? 'grayscale opacity-60' : ''}`} />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="font-extrabold text-xs text-[#0A2239] truncate">{item.name}</p>
-                        <p className="text-[11px] font-bold text-[#64748B]">{formatPEN(item.price)}</p>
+                        <div className="flex items-center gap-1 mt-1">
+                          <span className="text-[11px] font-black text-[#64748B]">S/</span>
+                          <input
+                            type="number"
+                            step="0.5"
+                            min="1"
+                            value={livePrice}
+                            onChange={(e) => updatePriceOverride(item.id, e.target.value)}
+                            aria-label={`Precio de ${item.name}`}
+                            className="w-16 h-6 px-1.5 rounded-lg border border-[#0A2239]/20 bg-white text-xs font-black text-[#0A2239] tabular-nums"
+                          />
+                        </div>
                       </div>
                     </div>
-                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-black shrink-0 ${out ? 'bg-[#DC2626] text-white' : 'bg-[#DCFCE7] text-[#15803D]'}`}>
+                    <button
+                      type="button"
+                      onClick={() => toggleSoldOut(item.id, item.name)}
+                      className={`px-2.5 py-1.5 rounded-full text-[10px] font-black shrink-0 cursor-pointer ${out ? 'bg-[#DC2626] text-white' : 'bg-[#DCFCE7] text-[#15803D]'}`}
+                    >
                       {out ? 'AGOTADO' : 'DISPONIBLE'}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -811,27 +1046,153 @@ export default function SelloOwnerClient() {
               </h2>
               <p className="text-xs text-[#64748B] mt-0.5">Convierte estos enlaces en QR para tus mesas: el cliente pide sin esperar mozo y sin llenar dirección.</p>
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
                 <div key={num} className="p-3 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10 flex items-center justify-between gap-2">
-                  <div>
-                    <p className="font-black text-sm text-[#0A2239]">Mesa {num}</p>
-                    <p className="text-[10px] font-bold text-[#64748B]">/?mesa={num}</p>
+                  <div className="min-w-0">
+                    <p className="font-black text-sm text-[#0A2239] whitespace-nowrap">Mesa {num}</p>
+                    <p className="text-[11px] font-bold text-[#64748B] whitespace-nowrap">/?mesa={num}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => copyMesaLink(num)}
-                    className="px-2.5 py-1.5 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white text-[11px] font-extrabold flex items-center gap-1 cursor-pointer"
-                  >
-                    {copiedMesa === num ? <Check className="w-3.5 h-3.5 text-[#4ADE80]" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copiedMesa === num ? 'Listo' : 'Copiar'}
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setQrMesaModal(num)}
+                      className="px-2.5 py-1.5 rounded-xl bg-[#FFF3E8] hover:bg-[#FFE4CE] text-[#E65127] text-[11px] font-extrabold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <QrCode className="w-3.5 h-3.5" /> Ver QR
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyMesaLink(num)}
+                      className="px-2.5 py-1.5 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white text-[11px] font-extrabold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      {copiedMesa === num ? <Check className="w-3.5 h-3.5 text-[#4ADE80]" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedMesa === num ? 'Listo' : 'Copiar'}
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
         </div>
       )}
+      {/* Kitchen Ticket / Comanda Modal */}
+      {ticketOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-[#06182B]/75 backdrop-blur-sm" onClick={() => setTicketOrder(null)} />
+          <div className="relative w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-[#0A2239]/15 space-y-4 animate-pop-in">
+            <button
+              type="button"
+              onClick={() => setTicketOrder(null)}
+              className="absolute top-4 right-4 w-8 h-8 rounded-xl bg-[#F1F5F9] text-[#0A2239] flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div className="text-center border-b border-dashed border-[#0A2239]/25 pb-3">
+              <p className="text-[10px] font-black uppercase tracking-widest text-[#E65127]">COMANDA DE COCINA</p>
+              <h3 className="text-xl font-black text-[#0A2239]">Cevichería Bebé Cangrejo</h3>
+              <p className="text-sm font-black text-[#0A2239] mt-1">Pedido #{ticketOrder.orderCode}</p>
+              <p className="text-[11px] font-bold text-[#64748B]">
+                {new Date(ticketOrder.createdAt).toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+              </p>
+            </div>
+            <div className="text-xs space-y-1 border-b border-dashed border-[#0A2239]/25 pb-3">
+              <p><strong>Cliente:</strong> {ticketOrder.customerName} {ticketOrder.customerPhone ? `(${ticketOrder.customerPhone})` : ''}</p>
+              <p>
+                <strong>Entrega:</strong>{' '}
+                {ticketOrder.deliveryType === 'mesa'
+                  ? `MESA ${ticketOrder.tableNumber}`
+                  : ticketOrder.deliveryType === 'pickup'
+                    ? 'Recojo en tienda'
+                    : `Delivery: ${ticketOrder.address}${ticketOrder.reference ? ` (${ticketOrder.reference})` : ''}`}
+              </p>
+              <p><strong>Pago:</strong> {ticketOrder.paymentMethod}</p>
+            </div>
+            <div className="space-y-1.5 text-xs border-b border-dashed border-[#0A2239]/25 pb-3">
+              {ticketOrder.items.map((it, i) => (
+                <div key={i} className="flex justify-between gap-2">
+                  <span className="font-extrabold text-[#0A2239]">
+                    {it.qty}× {it.name} {it.variantLabel ? `(${it.variantLabel})` : ''} {it.spiceLabel ? `· ${it.spiceLabel}` : ''}
+                  </span>
+                  <span className="font-black whitespace-nowrap shrink-0">{formatPEN(it.price * it.qty)}</span>
+                </div>
+              ))}
+              {ticketOrder.notes && (
+                <p className="mt-2 p-2 rounded-xl bg-[#FEF3C7] text-[#B45309] font-extrabold text-[11px]">
+                  📝 {ticketOrder.notes}
+                </p>
+              )}
+            </div>
+            <div className="flex justify-between items-center text-base font-black text-[#0A2239]">
+              <span>TOTAL</span>
+              <span className="text-[#E65127]">{formatPEN(ticketOrder.total)}</span>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => copyKitchenTicket(ticketOrder)}
+                className="flex-1 py-2.5 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5" /> Copiar Cocina
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="flex-1 py-2.5 rounded-xl bg-[#E65127] hover:bg-[#cf451f] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" /> Imprimir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Scannable QR Modal for Tables */}
+      {qrMesaModal && (() => {
+        const origin = typeof window !== 'undefined' ? window.location.origin : 'https://bebecangrejo-web.vercel.app';
+        const mesaUrl = `${origin}/?mesa=${qrMesaModal}`;
+        const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&color=0A2239&bgcolor=FFFFFF&data=${encodeURIComponent(mesaUrl)}`;
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-[#06182B]/75 backdrop-blur-sm" onClick={() => setQrMesaModal(null)} />
+            <div className="relative w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-[#0A2239]/15 text-center space-y-4 animate-pop-in">
+              <button
+                type="button"
+                onClick={() => setQrMesaModal(null)}
+                className="absolute top-4 right-4 w-8 h-8 rounded-xl bg-[#F1F5F9] text-[#0A2239] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <div>
+                <p className="text-[11px] font-black uppercase tracking-wider text-[#E65127]">Cevichería Bebé Cangrejo</p>
+                <h3 className="text-2xl font-black text-[#0A2239]">QR — Mesa {qrMesaModal}</h3>
+                <p className="text-xs text-[#64748B] mt-1">Imprímelo o guárdalo para pegar en tu mesa</p>
+              </div>
+              <div className="inline-block p-3 rounded-2xl bg-[#FFFBF5] border-2 border-[#0A2239]/15">
+                <img src={qrImgUrl} alt={`QR Mesa ${qrMesaModal}`} className="w-56 h-56 mx-auto rounded-xl" />
+              </div>
+              <p className="text-[11px] font-bold text-[#64748B] break-all">{mesaUrl}</p>
+              <div className="flex gap-2">
+                <a
+                  href={qrImgUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 py-2.5 rounded-xl bg-[#E65127] hover:bg-[#cf451f] text-white text-xs font-black flex items-center justify-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> Abrir / Guardar QR
+                </a>
+                <button
+                  type="button"
+                  onClick={() => copyMesaLink(qrMesaModal)}
+                  className="px-4 py-2.5 rounded-xl bg-[#0A2239] text-white text-xs font-black cursor-pointer"
+                >
+                  {copiedMesa === qrMesaModal ? '¡Copiado!' : 'Copiar'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

@@ -141,7 +141,7 @@ export default function HomeClient() {
         </div>
 
         {/* Animated Infinite Ribbon (Fixed real JSX icons) */}
-        <div className="bg-[#E65127] py-2.5 overflow-hidden border-t border-white/15">
+        <div className="bg-[#E65127] py-3 overflow-hidden border-t border-white/15">
           <div className="animate-marquee flex items-center gap-8 text-xs sm:text-sm font-black text-white whitespace-nowrap">
             {[...marqueeItems, ...marqueeItems].map((item, idx) => (
               <span key={idx} className="inline-flex items-center gap-2">
@@ -154,7 +154,7 @@ export default function HomeClient() {
       </section>
 
       {/* LUXURY EXPERIENCE TRUST STRIP */}
-      <section className="max-w-7xl mx-auto px-4 -mt-5 relative z-20">
+      <section className="max-w-7xl mx-auto px-4 mt-5 sm:mt-6 relative z-20">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {[
             { title: 'Pesca Fresca del Día', sub: 'Preparado al instante', accent: 'from-[#0A2239] to-[#12385E]' },

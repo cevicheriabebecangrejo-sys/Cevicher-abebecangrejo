@@ -59,7 +59,7 @@ export default function Shell({ children }) {
   const [chatMsgs, setChatMsgs] = useState([
     {
       from: 'bot',
-      text: '¡Hola! Soy el Cangrejito Chef 🦀✨ Presiona cualquier duda al costado o pregúntame por cualquier plato (Leche de Tigre, Ceviche, Dúos, Tríos, Rondas, etc.).',
+      text: '¡Hola! Soy el Cangrejito Chef 🦀✨ Presiona cualquier duda rápida o pregúntame por cualquier plato (Leche de Tigre, Ceviche, Dúos, Tríos, Rondas, etc.).',
       action: { type: 'add', dishId: 'trio-pescado', label: '+ Probar Trío con Pescado (S/ 28)' },
     },
   ]);
@@ -529,6 +529,40 @@ export default function Shell({ children }) {
                   <MessageCircle className="w-4 h-4" /> WhatsApp {RESTAURANT.phoneDisplay}
                 </a>
               </div>
+
+              {/* Official Social Media Row */}
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <a
+                  href={RESTAURANT.socials.tiktok}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="TikTok Cevichería Bebé Cangrejo"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-black text-white text-xs font-extrabold border border-white/15 transition-all"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+                  TikTok
+                </a>
+                <a
+                  href={RESTAURANT.socials.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram Cevichería Bebé Cangrejo"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-gradient-to-r hover:from-[#E1306C] hover:to-[#F77737] text-white text-xs font-extrabold border border-white/15 transition-all"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                  Instagram
+                </a>
+                <a
+                  href={RESTAURANT.socials.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook Cevichería Bebé Cangrejo"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-[#1877F2] text-white text-xs font-extrabold border border-white/15 transition-all"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                  Facebook
+                </a>
+              </div>
             </div>
 
             <div>
@@ -550,25 +584,26 @@ export default function Shell({ children }) {
             </div>
           </div>
           <div className="border-t border-white/10 py-4 px-4 text-center text-xs text-white/50">
-            © {new Date().getFullYear()} {RESTAURANT.name} · Todos los derechos reservados · Hecho con cariño marino{' '}
-            <Link href="/sello/" title="Acceso privado" className="inline-block ml-2 opacity-40 hover:opacity-100 transition-opacity"><Lock3D className="w-4 h-4" /></Link>
+            © {new Date().getFullYear()} {RESTAURANT.name} · Todos los derechos reservados · Hecho con cariño marino
           </div>
         </footer>
       </div>
 
-      {/* Compact Non-Intrusive Floating Cangrejito Chef Button */}
-      <button
-        type="button"
-        onClick={() => { playTone('pop', soundEnabled); setIsAssistantOpen(true); }}
-        aria-label="Abrir asistente Cangrejito Chef"
-        className="fixed bottom-20 lg:bottom-5 right-3 sm:right-4 z-30 group flex items-center gap-2 p-1.5 lg:pl-1.5 lg:pr-3.5 lg:py-1.5 rounded-full bg-[#0A2239]/95 hover:bg-[#E65127] text-white shadow-xl border-2 border-white/25 transition-all cursor-pointer"
-      >
-        <img src={IMAGES.mascot} alt="Cangrejito Chef" className="w-10 h-10 rounded-full object-cover ring-2 ring-[#FCD34D]" />
-        <div className="hidden lg:block text-left">
-          <span className="block text-[10px] text-[#FCD34D] font-bold leading-none">Asistente</span>
-          <span className="block text-xs font-black leading-tight whitespace-nowrap">Cangrejito Chef</span>
-        </div>
-      </button>
+      {/* Compact Non-Intrusive Floating Cangrejito Chef Button (hidden in owner panel /sello/) */}
+      {!pathname.startsWith('/caja-bc-2026') && !pathname.startsWith('/sello') && !isCartOpen && !isAssistantOpen && (
+        <button
+          type="button"
+          onClick={() => { playTone('pop', soundEnabled); setIsAssistantOpen(true); }}
+          aria-label="Abrir asistente Cangrejito Chef"
+          className="fixed bottom-20 lg:bottom-5 right-3 sm:right-4 z-30 group flex items-center gap-2 p-1 lg:pl-1.5 lg:pr-3.5 lg:py-1.5 rounded-full bg-[#0A2239]/95 hover:bg-[#E65127] text-white shadow-xl border-2 border-white/25 transition-all cursor-pointer"
+        >
+          <img src={IMAGES.mascot} alt="Cangrejito Chef" className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover ring-2 ring-[#FCD34D]" />
+          <div className="hidden lg:block text-left">
+            <span className="block text-[10px] text-[#FCD34D] font-bold leading-none">Asistente</span>
+            <span className="block text-xs font-black leading-tight whitespace-nowrap">Cangrejito Chef</span>
+          </div>
+        </button>
+      )}
 
       {/* Native Mobile 5-Tab Bottom Bar */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#0A2239]/10 px-2 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 shadow-[0_-8px_24px_rgba(10,34,57,0.08)]">
@@ -611,7 +646,7 @@ export default function Shell({ children }) {
                   <h3 className="font-black text-sm sm:text-lg flex items-center gap-2">
                     Cangrejito Chef <span className="px-2 py-0.5 rounded-full bg-[#16A34A] text-[10px] font-extrabold">En línea</span>
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-white/75 truncate">Toca una duda al costado o pregúntame por cualquier plato</p>
+                  <p className="text-[11px] sm:text-xs text-white/75 truncate">Toca una duda rápida o pregúntame por cualquier plato</p>
                 </div>
               </div>
               <button
@@ -623,15 +658,15 @@ export default function Shell({ children }) {
               </button>
             </div>
 
-            <div className="flex-1 min-h-0 grid grid-cols-[132px_1fr] sm:grid-cols-[240px_1fr]">
-              <aside className="bg-[#FFF9F2] border-r border-[#0A2239]/10 flex flex-col min-h-0">
-                <div className="px-2.5 sm:px-3 py-2.5 sm:py-3 border-b border-[#0A2239]/10 bg-[#FFF3E6]">
-                  <p className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-[#E65127] flex items-center gap-1">
+            <div className="flex-1 min-h-0 flex flex-col sm:grid sm:grid-cols-[240px_1fr]">
+              <aside className="bg-[#FFF9F2] border-b sm:border-b-0 sm:border-r border-[#0A2239]/10 flex flex-col shrink-0 sm:min-h-0">
+                <div className="px-3.5 sm:px-3 py-2 sm:py-3 border-b border-[#0A2239]/10 bg-[#FFF3E6]">
+                  <p className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-[#E65127] flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 shrink-0" /> Presiona tu duda
                   </p>
                   <p className="hidden sm:block text-[11px] text-[#64748B] mt-0.5">Respuesta instantánea en 1 toque</p>
                 </div>
-                <div className="flex-1 overflow-y-auto p-1.5 sm:p-2 space-y-1.5">
+                <div className="flex sm:flex-col sm:flex-1 overflow-x-auto sm:overflow-y-auto px-3 py-2 sm:p-2 gap-2 sm:gap-1.5 no-scrollbar">
                   {ASSISTANT_TOPICS.map((topic) => {
                     const active = activeTopicId === topic.id;
                     return (
@@ -639,7 +674,7 @@ export default function Shell({ children }) {
                         key={topic.id}
                         type="button"
                         onClick={() => selectTopic(topic)}
-                        className={`w-full text-left px-2 sm:px-3 py-2 sm:py-2.5 rounded-2xl border text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
+                        className={`shrink-0 sm:shrink sm:w-full text-left px-3 py-2 sm:py-2.5 rounded-2xl border text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-1.5 whitespace-nowrap sm:whitespace-normal ${
                           active
                             ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-md'
                             : 'bg-white text-[#0A2239] border-[#0A2239]/10 hover:border-[#E65127] hover:bg-[#FFF5EE]'
