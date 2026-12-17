@@ -5,12 +5,15 @@
 html {
   scroll-behavior: smooth;
   font-size: 16px;
+  overflow-x: hidden;
 }
 
 body {
   background-color: #FFFBF5;
   color: #0A2239;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .tabular-nums {
@@ -59,7 +62,6 @@ body {
   animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Custom sleek scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

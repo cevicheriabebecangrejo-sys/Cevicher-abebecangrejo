@@ -6,13 +6,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   ShoppingBag, Volume2, VolumeX, Download, MessageCircle, Home, UtensilsCrossed,
   Flame, Phone, X, Plus, Minus, Send, CheckCircle2, Sparkles, Clock, MapPin,
-  Star, Users, ChevronRight, Heart, ExternalLink
+  Star, Users, ChevronRight, Heart, ExternalLink, Smartphone, Tag, PackageCheck, Utensils
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { RESTAURANT, IMAGES, ALL_CATALOG, ASSISTANT_TOPICS, SPICE_LEVELS, formatPEN } from '../data/restaurant';
 import { playTone, getOpenStatusLima } from '../utils/sounds';
 import ReviewWidget from './ReviewWidget';
-import { Crab3D, Gift3D, Star3D, Scooter3D, Store3D, Lock3D, TopicIcon3D } from './Icons3D';
+import { Crab3D, Gift3D, Scooter3D, Store3D, Lock3D, TopicIcon3D } from './Icons3D';
 
 const NAV = [
   { href: '/', label: 'Inicio', icon: Home },
@@ -31,33 +31,48 @@ export default function Shell({ children }) {
     isCartOpen, setIsCartOpen, isAssistantOpen, setIsAssistantOpen,
     isInstallOpen, setIsInstallOpen, isReviewOpen, setIsReviewOpen,
     quickViewItem, setQuickViewItem, lightboxItem, setLightboxItem,
-    toast, addToCart, updateQty, totalItems, subtotal, freeChichas, hasCausa, sendWhatsAppOrder,
-    favorites, toggleFavorite, triggerInstallApp, showToast,
+    toast, addToCart, updateQty, totalItems, subtotal, couponDiscount, finalTotal,
+    appliedCoupon, setAppliedCoupon, applyCouponCode,
+    freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode,
+    storeSettings, favorites, toggleFavorite, triggerInstallApp, canNativeInstall, isStandalone, showToast,
   } = useApp();
 
   const [openStatus, setOpenStatus] = useState({ isOpen: true, label: 'Abierto hoy · 9:00 a. m. – 9:00 p. m.' });
-  const [formErr, setFormErr] = useState('');
+  const [formErr, setFormErr] = useState(null);
   const [orderSentSuccess, setOrderSentSuccess] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
+  const [hideInstallBanner, setHideInstallBanner] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [couponMsg, setCouponMsg] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
 
-  // QuickView state
+  const nameInputRef = useRef(null);
+  const addressInputRef = useRef(null);
+  const causaDateRef = useRef(null);
+
   const [qvVariant, setQvVariant] = useState(null);
   const [qvSpice, setQvSpice] = useState('Picante suave');
   const [qvNote, setQvNote] = useState('');
 
-  // Side-by-side Cangrejito Chef Assistant state
   const [chatInput, setChatInput] = useState('');
   const [activeTopicId, setActiveTopicId] = useState('promos');
   const [chatMsgs, setChatMsgs] = useState([
     {
       from: 'bot',
-      text: '¡Hola! Soy el Cangrejito Chef 🦀✨ Presiona cualquier duda en la lista del costado o escríbeme aquí abajo.',
+      text: '¡Hola! Soy el Cangrejito Chef 🦀✨ Presiona cualquier duda al costado o pregúntame por cualquier plato (Leche de Tigre, Ceviche, Dúos, Tríos, Rondas, etc.).',
       action: { type: 'add', dishId: 'trio-pescado', label: '+ Probar Trío con Pescado (S/ 28)' },
     },
   ]);
   const chatEndRef = useRef(null);
 
-  useEffect(() => { setOpenStatus(getOpenStatusLima()); }, []);
+  useEffect(() => {
+    setOpenStatus(getOpenStatusLima());
+    try {
+      if (sessionStorage.getItem('bc_hide_install_banner') === '1') {
+        setHideInstallBanner(true);
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     if (quickViewItem) {
@@ -70,6 +85,11 @@ export default function Shell({ children }) {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatMsgs, isAssistantOpen]);
+
+  const dismissInstallBanner = () => {
+    setHideInstallBanner(true);
+    try { sessionStorage.setItem('bc_hide_install_banner', '1'); } catch {}
+  };
 
   const captureGps = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -100,7 +120,7 @@ export default function Shell({ children }) {
     playTone('pop', soundEnabled);
     if (act.type === 'add') {
       const d = ALL_CATALOG.find((x) => x.id === act.dishId);
-      if (d) addToCart(d);
+      if (d) addToCart(d, act.variantId || null);
     } else if (act.type === 'navigate') {
       setIsAssistantOpen(false);
       router.push(act.href);
@@ -129,16 +149,155 @@ export default function Shell({ children }) {
     const q = raw.trim();
     if (!q) return;
     playTone('click', soundEnabled);
-    const l = q.toLowerCase();
+    const l = q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    if (l.includes('leche') || l.includes('tigre')) {
+      setChatMsgs((prev) => [
+        ...prev,
+        { from: 'user', text: q },
+        {
+          from: 'bot',
+          text: '¡Sí tenemos Leche de Tigre bien fresquita y cremosa! Viene con cancha crocante y chifles: Clásica a S/ 12.00 y Grande a S/ 15.00.',
+          action: { type: 'add', dishId: 'leche-tigre', variantId: 'clasica-12', label: '+ Leche de Tigre Clásica (S/ 12)' },
+          secondaryAction: { type: 'add', dishId: 'leche-tigre', variantId: 'grande-15', label: '+ Grande (S/ 15)' },
+        },
+      ]);
+      setChatInput('');
+      return;
+    }
+    if (l.includes('mixto')) {
+      setChatMsgs((prev) => [
+        ...prev,
+        { from: 'user', text: q },
+        {
+          from: 'bot',
+          text: '¡Claro! Nuestro Ceviche Mixto (pescado + pota + chicharrón de pota crocante y chifles) está a S/ 18.00.',
+          action: { type: 'add', dishId: 'ceviche-mixto', label: '+ Agregar Ceviche Mixto (S/ 18)' },
+        },
+      ]);
+      setChatInput('');
+      return;
+    }
+    if (l.includes('chicharron')) {
+      setChatMsgs((prev) => [
+        ...prev,
+        { from: 'user', text: q },
+        {
+          from: 'bot',
+          text: '¡Sí! El Chicharrón de Pota bien crocante viene con yuca frita, una porción de ceviche y mayonesa de la casa a S/ 15.00.',
+          action: { type: 'add', dishId: 'chicharron-pota', label: '+ Agregar Chicharrón de Pota (S/ 15)' },
+        },
+      ]);
+      setChatInput('');
+      return;
+    }
+    if (l.includes('chaufa')) {
+      setChatMsgs((prev) => [
+        ...prev,
+        { from: 'user', text: q },
+        {
+          from: 'bot',
+          text: 'Nuestro Arroz Chaufa de Mariscos salteado al wok está a S/ 20.00, y también puedes elegirlo dentro de cualquier Dúo o Trío con Chicha GRATIS.',
+          action: { type: 'add', dishId: 'chaufa-mariscos', label: '+ Chaufa de Mariscos (S/ 20)' },
+          secondaryAction: { type: 'navigate', href: '/promociones/', label: 'Ver Dúos y Tríos' },
+        },
+      ]);
+      setChatInput('');
+      return;
+    }
+    if (l.includes('arroz')) {
+      setChatMsgs((prev) => [
+        ...prev,
+        { from: 'user', text: q },
+        {
+          from: 'bot',
+          text: 'Tenemos Arroz con Mariscos al pisco (S/ 20.00) y Arroz Chaufa de Mariscos (S/ 20.00). ¡También vienen en Dúos y Tríos con Chicha GRATIS!',
+          action: { type: 'add', dishId: 'arroz-mariscos', label: '+ Arroz con Mariscos (S/ 20)' },
+          secondaryAction: { type: 'add', dishId: 'chaufa-mariscos', label: '+ Chaufa de Mariscos (S/ 20)' },
+        },
+      ]);
+      setChatInput('');
+      return;
+    }
+    if (l.includes('ceviche') && l.includes('pota')) {
+      setChatMsgs((prev) => [
+        ...prev,
+        { from: 'user', text: q },
+        {
+          from: 'bot',
+          text: 'El Ceviche de Pota tierna con camote, choclo y cancha está a S/ 12.00. Si quieres más contundente, el Dúo con Pota + Chicha GRATIS sale S/ 20.00.',
+          action: { type: 'add', dishId: 'ceviche-pota', label: '+ Ceviche de Pota (S/ 12)' },
+          secondaryAction: { type: 'add', dishId: 'duo-pota', label: '+ Dúo con Pota (S/ 20)' },
+        },
+      ]);
+      setChatInput('');
+      return;
+    }
+    if (l.includes('ceviche') || l.includes('pescado')) {
+      setChatMsgs((prev) => [
+        ...prev,
+        { from: 'user', text: q },
+        {
+          from: 'bot',
+          text: 'Tenemos Ceviche de Pescado fresco del día (S/ 18), Ceviche de Pota (S/ 12) y Ceviche Mixto con chicharrón (S/ 18).',
+          action: { type: 'add', dishId: 'ceviche-pescado', label: '+ Ceviche de Pescado (S/ 18)' },
+          secondaryAction: { type: 'navigate', href: '/carta/', label: 'Ver toda la carta' },
+        },
+      ]);
+      setChatInput('');
+      return;
+    }
+    if (l.includes('chicha') || l.includes('bebida') || l.includes('tomar')) {
+      setChatMsgs((prev) => [
+        ...prev,
+        { from: 'user', text: q },
+        {
+          from: 'bot',
+          text: 'Nuestra Chicha Morada Casera bien helada cuesta S/ 2.00 (Personal) o S/ 10.00 (Jarra 1L). Además, ¡va GRATIS con cada Dúo o Trío!',
+          action: { type: 'add', dishId: 'chicha-morada', variantId: 'personal', label: '+ Chicha Personal (S/ 2)' },
+          secondaryAction: { type: 'add', dishId: 'chicha-morada', variantId: 'jarra-1l', label: '+ Jarra 1L (S/ 10)' },
+        },
+      ]);
+      setChatInput('');
+      return;
+    }
+    if (l.includes('club') || l.includes('sello') || l.includes('vip') || l.includes('gratis') || l.includes('premio')) {
+      setChatMsgs((prev) => [
+        ...prev,
+        { from: 'user', text: q },
+        {
+          from: 'bot',
+          text: 'Con el Club VIP de Sellos juntas 6 sellos (1 por pedido) y te llevas 1 Dúo con Pota + Chicha GRATIS o S/ 15 de descuento. Además ganas +2 sellos por cada amigo referido.',
+          action: { type: 'navigate', href: '/club/', label: 'Activar mi Tarjeta VIP' },
+        },
+      ]);
+      setChatInput('');
+      return;
+    }
+    if (l.includes('seguimiento') || l.includes('donde va') || l.includes('estado') || l.includes('codigo')) {
+      setChatMsgs((prev) => [
+        ...prev,
+        { from: 'user', text: q },
+        {
+          from: 'bot',
+          text: 'Puedes ver en tiempo real si tu pedido ya está en cocina o en camino ingresando tu código en nuestra pantalla de seguimiento.',
+          action: { type: 'navigate', href: '/pedido/', label: 'Seguir mi pedido' },
+        },
+      ]);
+      setChatInput('');
+      return;
+    }
+
     let matched = null;
-    if (l.includes('promo') || l.includes('chicha') || l.includes('duo') || l.includes('dúo') || l.includes('trio') || l.includes('trío')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'promos');
+    if (l.includes('promo') || l.includes('duo') || l.includes('trio') || l.includes('combo')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'promos');
     else if (l.includes('horario') || l.includes('hora') || l.includes('abierto')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'horario');
-    else if (l.includes('delivery') || l.includes('envio') || l.includes('envío') || l.includes('zona')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'delivery');
-    else if (l.includes('donde') || l.includes('dónde') || l.includes('direccion') || l.includes('dirección') || l.includes('mapa')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'ubicacion');
+    else if (l.includes('delivery') || l.includes('envio') || l.includes('zona')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'delivery');
+    else if (l.includes('donde') || l.includes('direccion') || l.includes('mapa') || l.includes('llegar')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'ubicacion');
     else if (l.includes('yape') || l.includes('plin') || l.includes('pago')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'pagos');
     else if (l.includes('causa') || l.includes('encargo')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'causa');
     else if (l.includes('ronda') || l.includes('familia') || l.includes('compartir')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'familiar');
-    else if (l.includes('reseña') || l.includes('estrella') || l.includes('google') || l.includes('opinion')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'resena');
+    else if (l.includes('resena') || l.includes('estrella') || l.includes('google') || l.includes('opinion')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'resena');
+    else if (l.includes('carta') || l.includes('menu') || l.includes('precio')) matched = ASSISTANT_TOPICS.find((t) => t.id === 'favoritos');
 
     if (matched) {
       setActiveTopicId(matched.id);
@@ -149,111 +308,198 @@ export default function Shell({ children }) {
         { from: 'user', text: q },
         {
           from: 'bot',
-          text: '¡Buena pregunta! Te recomiendo el Ceviche de Pescado (S/ 18) o el Trío con Pescado (S/ 28 con Chicha GRATIS). También puedes presionar cualquiera de las dudas del costado.',
-          action: { type: 'add', dishId: 'ceviche-pescado', label: '+ Agregar Ceviche de Pescado (S/ 18)' },
+          text: '¡Buena pregunta! Tenemos ceviches desde S/ 12, Dúos (S/ 20–23), Tríos con Chicha GRATIS (S/ 25–28) y Rondas Marinas (S/ 50). Toca abajo para ver toda la carta o elige una duda al costado.',
+          action: { type: 'navigate', href: '/carta/', label: 'Ver toda la carta' },
+          secondaryAction: { type: 'add', dishId: 'ceviche-pescado', label: '+ Ceviche de Pescado (S/ 18)' },
         },
       ]);
     }
     setChatInput('');
   };
 
+  const handleApplyCoupon = async () => {
+    setCouponBusy(true);
+    setCouponMsg('');
+    const res = await applyCouponCode(couponInput);
+    setCouponMsg(res.message || '');
+    if (res.valid) setCouponInput('');
+    setCouponBusy(false);
+  };
+
+  const handleCheckoutSubmit = async () => {
+    const err = await sendWhatsAppOrder();
+    setFormErr(err);
+    if (!err) {
+      setOrderSentSuccess(true);
+      return;
+    }
+    if (err.field === 'name' && nameInputRef.current) {
+      nameInputRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      nameInputRef.current.focus();
+    } else if (err.field === 'address' && addressInputRef.current) {
+      addressInputRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      addressInputRef.current.focus();
+    } else if (err.field === 'causaDate' && causaDateRef.current) {
+      causaDateRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      causaDateRef.current.focus();
+    }
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFBF5] text-[#0A2239] pb-20 lg:pb-0">
+    <div className="min-h-screen flex flex-col bg-[#FFFBF5] text-[#0A2239] pb-24 lg:pb-0 overflow-x-hidden">
       {/* Top Announcement Bar */}
-      <div className="bg-[#06182B] text-white text-xs font-bold py-2 px-4 border-b border-white/10">
+      <div className="bg-[#06182B] text-white text-[11px] sm:text-xs font-bold py-2 px-3 sm:px-4 border-b border-white/10">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${openStatus.isOpen ? 'bg-[#22C55E] animate-pulse' : 'bg-[#F59E0B]'}`} />
-              <span>{openStatus.label}</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${storeSettings.isClosedManual ? 'bg-[#EF4444]' : openStatus.isOpen ? 'bg-[#22C55E] animate-pulse' : 'bg-[#F59E0B]'}`} />
+              <span className="truncate">{storeSettings.isClosedManual ? 'Cerrado temporalmente hoy' : openStatus.label}</span>
             </span>
             <span className="hidden md:inline text-white/30">•</span>
-            <span className="hidden md:inline text-[#FCD34D]"><Gift3D className="w-4 h-4 mr-1" /> Chicha Morada GRATIS en todos los Dúos y Tríos</span>
+            <span className="hidden md:inline-flex items-center gap-1 text-[#FCD34D] whitespace-nowrap">
+              <Gift3D className="w-4 h-4 shrink-0" /> Chicha Morada GRATIS en Dúos y Tríos
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={() => { playTone('pop', soundEnabled); setIsReviewOpen(true); }}
-            className="inline-flex items-center gap-1.5 text-[#FCD34D] hover:text-white transition-colors cursor-pointer"
-          >
-            <Star className="w-3.5 h-3.5 fill-current" /> <span>Califícanos 5 <Star3D className="w-3.5 h-3.5" /> en Google</span>
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            {lastOrderCode && (
+              <Link
+                href={`/pedido/?codigo=${lastOrderCode}`}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#16A34A]/25 border border-[#4ADE80]/40 text-[#86EFAC] hover:text-white text-[10px] sm:text-[11px] font-extrabold whitespace-nowrap"
+              >
+                <PackageCheck className="w-3 h-3" /> Seguir #{lastOrderCode}
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => { playTone('pop', soundEnabled); setIsReviewOpen(true); }}
+              className="inline-flex items-center gap-1 text-[#FCD34D] hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Star className="w-3.5 h-3.5 fill-current" /> <span>5★ Google</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Sticky Glass Header */}
-      <header className="sticky top-0 z-40 bg-[#FFFBF5]/85 backdrop-blur-2xl border-b border-[#0A2239]/10 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 h-[74px] flex items-center justify-between gap-3">
-          <Link href="/" onClick={() => playTone('click', soundEnabled)} className="flex items-center gap-3 shrink-0 group">
-            <div className="relative">
-              <img src={IMAGES.mascot} alt={RESTAURANT.name} className="w-12 h-12 rounded-2xl object-cover ring-2 ring-[#E65127]/35 group-hover:ring-[#E65127] shadow-sm transition-all" />
-              <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-[#16A34A] border-2 border-[#FFFBF5]" />
+      {/* Live Neon Manual Closed or Flash Promo Banner */}
+      {storeSettings.isClosedManual && (
+        <div className="bg-[#FEF2F2] border-b border-[#FECACA] text-[#991B1B] text-xs sm:text-sm font-extrabold py-2.5 px-4 text-center">
+          🕒 {storeSettings.closedMessage}
+        </div>
+      )}
+      {!storeSettings.isClosedManual && storeSettings.promoBannerActive && storeSettings.promoBannerText && (
+        <div className="bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#F59E0B] text-[#06182B] text-xs sm:text-sm font-black py-2 px-4 text-center">
+          🔥 {storeSettings.promoBannerText}
+        </div>
+      )}
+      {customer.deliveryType === 'mesa' && customer.tableNumber && (
+        <div className="bg-[#16A34A] text-white text-xs font-extrabold py-1.5 px-4 text-center flex items-center justify-center gap-2">
+          <Utensils className="w-3.5 h-3.5" /> Modo Mesa en Local activo: <strong>Mesa {customer.tableNumber}</strong>
+        </div>
+      )}
+
+      {/* Sticky Glass Header — Zero Text Wrapping */}
+      <header className="sticky top-0 z-40 bg-[#FFFBF5]/90 backdrop-blur-2xl border-b border-[#0A2239]/10 shadow-sm">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 h-[68px] sm:h-[74px] flex items-center justify-between gap-2 sm:gap-3">
+          <Link href="/" onClick={() => playTone('click', soundEnabled)} className="flex items-center gap-2.5 sm:gap-3 shrink-0 group min-w-0">
+            <div className="relative shrink-0">
+              <img src={IMAGES.mascot} alt={RESTAURANT.name} className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl object-cover ring-2 ring-[#E65127]/35 group-hover:ring-[#E65127] shadow-sm transition-all" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#16A34A] border-2 border-[#FFFBF5]" />
             </div>
-            <div>
-              <span className="block font-black text-[17px] leading-tight text-[#0A2239]">{RESTAURANT.name}</span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#64748B]">
-                <MapPin className="w-3 h-3 text-[#E65127]" /> Jicamarca · Anexo 8 · 5.0
+            <div className="min-w-0">
+              <span className="block font-black text-[15px] sm:text-[17px] leading-tight text-[#0A2239] truncate">{RESTAURANT.shortName}</span>
+              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#64748B] whitespace-nowrap">
+                <MapPin className="w-3 h-3 text-[#E65127] shrink-0" /> Jicamarca · 5.0 ⭐
               </span>
             </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-1 bg-white p-1.5 rounded-2xl border border-[#0A2239]/10 shadow-sm">
+          <nav className="hidden lg:flex items-center gap-1 bg-white p-1.5 rounded-2xl border border-[#0A2239]/10 shadow-sm shrink-0">
             {NAV.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}
                 onClick={() => playTone('click', soundEnabled)}
-                className={`px-4 py-2 rounded-xl text-sm font-extrabold transition-all ${isActive(n.href) ? 'bg-[#0A2239] text-white shadow' : 'text-[#0A2239]/75 hover:bg-[#0A2239]/5 hover:text-[#0A2239]'}`}
+                className={`px-3.5 py-2 rounded-xl text-xs xl:text-sm font-extrabold whitespace-nowrap transition-all ${isActive(n.href) ? 'bg-[#0A2239] text-white shadow' : 'text-[#0A2239]/75 hover:bg-[#0A2239]/5 hover:text-[#0A2239]'}`}
               >
                 {n.label}
               </Link>
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => { const next = !soundEnabled; setSoundEnabled(next); if (next) playTone('pop', true); }}
               title={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'}
-              className="w-10 h-10 rounded-xl bg-white border border-[#0A2239]/15 flex items-center justify-center hover:border-[#E65127] transition-colors cursor-pointer"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-[#0A2239]/15 flex items-center justify-center hover:border-[#E65127] transition-colors cursor-pointer shrink-0"
             >
               {soundEnabled ? <Volume2 className="w-4 h-4 text-[#0A2239]" /> : <VolumeX className="w-4 h-4 text-[#94A3B8]" />}
             </button>
             <button
               type="button"
-              onClick={() => { playTone('click', soundEnabled); setIsAssistantOpen(true); }}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl bg-[#0A2239]/5 hover:bg-[#0A2239]/10 border border-[#0A2239]/10 text-xs font-extrabold text-[#0A2239] cursor-pointer"
-            >
-              <Crab3D className="w-4 h-4" /> Asistente
-            </button>
-            <button
-              type="button"
               onClick={() => { playTone('click', soundEnabled); triggerInstallApp(); }}
-              className="hidden xl:inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl bg-white border border-[#0A2239]/15 text-xs font-extrabold hover:border-[#E65127] cursor-pointer"
+              title="Instalar App en tu celular"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl bg-white border border-[#0A2239]/15 text-xs font-extrabold hover:border-[#E65127] cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Download className="w-3.5 h-3.5 text-[#E65127]" /> Instalar App
+              <Download className="w-3.5 h-3.5 text-[#E65127] shrink-0" />
+              <span className="hidden sm:inline">Instalar App</span>
             </button>
             <button
               type="button"
               onClick={() => { playTone('click', soundEnabled); setIsCartOpen(true); }}
-              className="inline-flex items-center gap-2 px-4 h-11 rounded-2xl bg-gradient-to-r from-[#E65127] to-[#D9431A] hover:from-[#cf451f] hover:to-[#b83714] text-white font-extrabold text-sm shadow-lg shadow-[#E65127]/25 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 h-10 sm:h-11 rounded-2xl bg-gradient-to-r from-[#E65127] to-[#D9431A] hover:from-[#cf451f] hover:to-[#b83714] text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-[#E65127]/25 transition-all cursor-pointer whitespace-nowrap shrink-0"
             >
-              <ShoppingBag className="w-4 h-4" />
-              <span className="hidden sm:inline">Pedido</span>
-              <span className="tabular-nums bg-white/20 px-2 py-0.5 rounded-lg text-xs">{formatPEN(subtotal)} ({totalItems})</span>
+              <ShoppingBag className="w-4 h-4 shrink-0" />
+              <span className="hidden md:inline">Pedido</span>
+              <span className="tabular-nums bg-white/20 px-2 py-0.5 rounded-lg text-[11px] sm:text-xs whitespace-nowrap">{formatPEN(finalTotal)} ({totalItems})</span>
             </button>
           </div>
         </div>
       </header>
 
+      {/* Fast 1-Tap Mobile PWA Install Smart Banner */}
+      {!isStandalone && !hideInstallBanner && (
+        <div className="lg:hidden bg-gradient-to-r from-[#0A2239] to-[#13385E] text-white px-3.5 py-2.5 border-b border-white/10">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                <Smartphone className="w-4 h-4 text-[#FCD34D]" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-black leading-tight truncate">Instala la App Bebé Cangrejo</p>
+                <p className="text-[10px] text-white/75 truncate">Pide más rápido y mira tus sellos sin navegador</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => { playTone('pop', soundEnabled); triggerInstallApp(); }}
+                className="px-3 py-1.5 rounded-xl bg-[#FCD34D] hover:bg-[#F59E0B] text-[#06182B] font-black text-xs cursor-pointer whitespace-nowrap"
+              >
+                {canNativeInstall ? 'Instalar ya' : 'Instalar'}
+              </button>
+              <button
+                type="button"
+                onClick={dismissInstallBanner}
+                aria-label="Cerrar aviso"
+                className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-white/70 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <main key={pathname} className="flex-1 animate-fade-in">{children}</main>
 
       {/* Ocean Wave Divider + Rich Footer */}
-      <div className="mt-16">
-        <svg viewBox="0 0 1440 70" className="w-full h-10 sm:h-14 block fill-[#06182B]" preserveAspectRatio="none">
+      <div className="mt-14 sm:mt-16">
+        <svg viewBox="0 0 1440 70" className="w-full h-9 sm:h-14 block fill-[#06182B]" preserveAspectRatio="none">
           <path d="M0,32 C240,80 480,-10 720,32 C960,74 1200,10 1440,36 L1440,70 L0,70 Z" />
         </svg>
-        <footer className="bg-[#06182B] text-white">
-          <div className="max-w-7xl mx-auto px-4 py-12 grid md:grid-cols-4 gap-8">
+        <footer className="bg-[#06182B] text-white pb-6 lg:pb-12">
+          <div className="max-w-7xl mx-auto px-4 py-10 sm:py-12 grid md:grid-cols-4 gap-8">
             <div className="md:col-span-2">
               <div className="flex items-center gap-3 mb-4">
                 <img src={IMAGES.mascot} alt={RESTAURANT.name} className="w-14 h-14 rounded-2xl object-cover ring-2 ring-[#E65127]/60" />
@@ -291,6 +537,7 @@ export default function Shell({ children }) {
                 {NAV.map((n) => (
                   <li key={n.href}><Link href={n.href} className="text-white/80 hover:text-[#FCD34D] transition-colors">{n.label}</Link></li>
                 ))}
+                <li><Link href="/pedido/" className="text-white/80 hover:text-[#FCD34D] transition-colors">Seguir mi pedido</Link></li>
                 <li><Link href="/privacidad/" className="text-white/80 hover:text-[#FCD34D] transition-colors">Privacidad</Link></li>
               </ul>
             </div>
@@ -302,28 +549,29 @@ export default function Shell({ children }) {
               <p className="text-xs font-bold text-[#4ADE80]">Delivery: {RESTAURANT.deliveryRange}</p>
             </div>
           </div>
-          <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">
+          <div className="border-t border-white/10 py-4 px-4 text-center text-xs text-white/50">
             © {new Date().getFullYear()} {RESTAURANT.name} · Todos los derechos reservados · Hecho con cariño marino{' '}
             <Link href="/sello/" title="Acceso privado" className="inline-block ml-2 opacity-40 hover:opacity-100 transition-opacity"><Lock3D className="w-4 h-4" /></Link>
           </div>
         </footer>
       </div>
 
-      {/* Floating Cangrejito Chef Button */}
+      {/* Compact Non-Intrusive Floating Cangrejito Chef Button */}
       <button
         type="button"
         onClick={() => { playTone('pop', soundEnabled); setIsAssistantOpen(true); }}
-        className="fixed bottom-20 lg:bottom-6 right-3 sm:right-5 z-40 group flex items-center gap-2.5 p-1.5 sm:pl-2 sm:pr-4 sm:py-2 rounded-full bg-[#0A2239] hover:bg-[#E65127] text-white shadow-2xl border-2 border-white/25 transition-all cursor-pointer"
+        aria-label="Abrir asistente Cangrejito Chef"
+        className="fixed bottom-20 lg:bottom-5 right-3 sm:right-4 z-30 group flex items-center gap-2 p-1.5 lg:pl-1.5 lg:pr-3.5 lg:py-1.5 rounded-full bg-[#0A2239]/95 hover:bg-[#E65127] text-white shadow-xl border-2 border-white/25 transition-all cursor-pointer"
       >
-        <img src={IMAGES.mascot} alt="Cangrejito Chef" className="w-11 h-11 rounded-full object-cover ring-2 ring-[#FCD34D]" />
-        <div className="hidden sm:block text-left">
-          <span className="block text-[11px] text-[#FCD34D] font-bold leading-none">¿Tienes dudas?</span>
-          <span className="block text-sm font-black leading-tight">Cangrejito Chef</span>
+        <img src={IMAGES.mascot} alt="Cangrejito Chef" className="w-10 h-10 rounded-full object-cover ring-2 ring-[#FCD34D]" />
+        <div className="hidden lg:block text-left">
+          <span className="block text-[10px] text-[#FCD34D] font-bold leading-none">Asistente</span>
+          <span className="block text-xs font-black leading-tight whitespace-nowrap">Cangrejito Chef</span>
         </div>
       </button>
 
       {/* Native Mobile 5-Tab Bottom Bar */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#0A2239]/10 px-2 py-1.5 grid grid-cols-5 gap-1 shadow-[0_-8px_24px_rgba(10,34,57,0.08)]">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#0A2239]/10 px-2 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 shadow-[0_-8px_24px_rgba(10,34,57,0.08)]">
         {[
           { href: '/', label: 'Inicio', icon: Home },
           { href: '/carta/', label: 'Carta', icon: UtensilsCrossed },
@@ -340,53 +588,50 @@ export default function Shell({ children }) {
         })}
         <button type="button" onClick={() => { playTone('click', soundEnabled); setIsCartOpen(true); }} className="relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-extrabold text-[#0A2239] bg-[#FFF3E8] cursor-pointer">
           <ShoppingBag className="w-5 h-5 mb-0.5 text-[#E65127]" />Pedido
-          {totalItems > 0 && <span className="absolute top-1 right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E65127] text-white text-[10px] font-black flex items-center justify-center">{totalItems}</span>}
+          {totalItems > 0 && <span className="absolute top-1 right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E65127] text-white text-[10px] font-black flex items-center justify-center">{totalItems}</span>}
         </button>
       </nav>
 
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#0A2239] text-white text-sm font-extrabold shadow-2xl flex items-center gap-2 border border-white/15 animate-pop-in">
-          <CheckCircle2 className="w-4 h-4 text-[#4ADE80]" /> {toast}
+        <div className="fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-4 sm:px-5 py-2.5 rounded-full bg-[#0A2239] text-white text-xs sm:text-sm font-extrabold shadow-2xl flex items-center gap-2 border border-white/15 animate-pop-in">
+          <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" /> <span className="truncate">{toast}</span>
         </div>
       )}
 
-      {/* SIDE-BY-SIDE CANGREJITO CHEF ASSISTANT MODAL ("al costado, no abajo") */}
+      {/* SIDE-BY-SIDE CANGREJITO CHEF ASSISTANT MODAL */}
       {isAssistantOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
           <div className="absolute inset-0 bg-[#06182B]/70 backdrop-blur-sm" onClick={() => setIsAssistantOpen(false)} />
-          <div className="relative w-full max-w-4xl h-[86vh] max-h-[680px] bg-white rounded-[28px] overflow-hidden shadow-2xl flex flex-col border border-[#0A2239]/15 animate-pop-in">
-            {/* Top Bar */}
-            <div className="bg-gradient-to-r from-[#06182B] via-[#0B2542] to-[#12385E] text-white px-5 py-4 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <img src={IMAGES.mascot} alt="Cangrejito Chef" className="w-12 h-12 rounded-2xl object-cover ring-2 ring-[#FCD34D]" />
-                <div>
-                  <h3 className="font-black text-base sm:text-lg flex items-center gap-2">
+          <div className="relative w-full max-w-4xl h-[86vh] max-h-[680px] bg-white rounded-[24px] sm:rounded-[28px] overflow-hidden shadow-2xl flex flex-col border border-[#0A2239]/15 animate-pop-in">
+            <div className="bg-gradient-to-r from-[#06182B] via-[#0B2542] to-[#12385E] text-white px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <img src={IMAGES.mascot} alt="Cangrejito Chef" className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl object-cover ring-2 ring-[#FCD34D] shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="font-black text-sm sm:text-lg flex items-center gap-2">
                     Cangrejito Chef <span className="px-2 py-0.5 rounded-full bg-[#16A34A] text-[10px] font-extrabold">En línea</span>
                   </h3>
-                  <p className="text-xs text-white/75">Asistente oficial · Toca una duda al costado o escribe tu consulta</p>
+                  <p className="text-[11px] sm:text-xs text-white/75 truncate">Toca una duda al costado o pregúntame por cualquier plato</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsAssistantOpen(false)}
-                className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* SPLIT 2-COLUMN BODY: Side Options ALWAYS on the side! */}
-            <div className="flex-1 min-h-0 grid grid-cols-[142px_1fr] sm:grid-cols-[240px_1fr]">
-              {/* LEFT SIDEBAR: "Presiona tu duda" */}
+            <div className="flex-1 min-h-0 grid grid-cols-[132px_1fr] sm:grid-cols-[240px_1fr]">
               <aside className="bg-[#FFF9F2] border-r border-[#0A2239]/10 flex flex-col min-h-0">
-                <div className="px-3 py-3 border-b border-[#0A2239]/10 bg-[#FFF3E6]">
-                  <p className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-[#E65127] flex items-center gap-1">
+                <div className="px-2.5 sm:px-3 py-2.5 sm:py-3 border-b border-[#0A2239]/10 bg-[#FFF3E6]">
+                  <p className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-[#E65127] flex items-center gap-1">
                     <Sparkles className="w-3.5 h-3.5 shrink-0" /> Presiona tu duda
                   </p>
                   <p className="hidden sm:block text-[11px] text-[#64748B] mt-0.5">Respuesta instantánea en 1 toque</p>
                 </div>
-                <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
+                <div className="flex-1 overflow-y-auto p-1.5 sm:p-2 space-y-1.5">
                   {ASSISTANT_TOPICS.map((topic) => {
                     const active = activeTopicId === topic.id;
                     return (
@@ -394,14 +639,14 @@ export default function Shell({ children }) {
                         key={topic.id}
                         type="button"
                         onClick={() => selectTopic(topic)}
-                        className={`w-full text-left px-2.5 sm:px-3 py-2.5 rounded-2xl border text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
+                        className={`w-full text-left px-2 sm:px-3 py-2 sm:py-2.5 rounded-2xl border text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
                           active
                             ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-md'
                             : 'bg-white text-[#0A2239] border-[#0A2239]/10 hover:border-[#E65127] hover:bg-[#FFF5EE]'
                         }`}
                       >
                         <span className="flex items-center gap-1.5 leading-tight">
-                          <TopicIcon3D id={topic.id} className="w-4 h-4" />
+                          <TopicIcon3D id={topic.id} className="w-4 h-4 shrink-0" />
                           <span>{topic.shortLabel}</span>
                         </span>
                         <ChevronRight className={`w-3.5 h-3.5 shrink-0 hidden sm:block ${active ? 'text-[#FCD34D]' : 'text-[#94A3B8]'}`} />
@@ -411,19 +656,18 @@ export default function Shell({ children }) {
                 </div>
               </aside>
 
-              {/* RIGHT MAIN COLUMN: Chat Conversation */}
               <div className="flex flex-col min-h-0 bg-gradient-to-b from-[#FFFFFF] to-[#FFFBF5]">
                 <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3.5">
                   {chatMsgs.map((m, i) => (
                     <div key={i} className={`flex ${m.from === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in`}>
-                      <div className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed shadow-sm ${
+                      <div className={`max-w-[94%] sm:max-w-[85%] rounded-2xl px-3.5 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm leading-relaxed shadow-sm ${
                         m.from === 'user'
                           ? 'bg-[#E65127] text-white font-bold rounded-br-sm'
                           : 'bg-white text-[#0A2239] border border-[#0A2239]/10 rounded-bl-sm'
                       }`}>
                         <p>{m.text}</p>
                         {(m.action || m.secondaryAction) && (
-                          <div className="mt-3 flex flex-wrap gap-2">
+                          <div className="mt-2.5 flex flex-wrap gap-2">
                             {m.action && (
                               <button
                                 type="button"
@@ -450,20 +694,26 @@ export default function Shell({ children }) {
                   <div ref={chatEndRef} />
                 </div>
 
-                {/* Chat Input */}
                 <form
                   onSubmit={(e) => { e.preventDefault(); replyBot(chatInput); }}
-                  className="p-3 sm:p-4 bg-white border-t border-[#0A2239]/10 flex gap-2 shrink-0"
+                  className="p-2.5 sm:p-4 bg-white border-t border-[#0A2239]/10 flex gap-2 shrink-0"
                 >
                   <input
+                    type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
-                    placeholder="O escribe tu pregunta aquí..."
-                    className="flex-1 h-11 px-4 rounded-xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm focus:outline-none focus:border-[#E65127]"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        replyBot(chatInput);
+                      }
+                    }}
+                    placeholder="Pregunta por Leche de Tigre, Dúos..."
+                    className="flex-1 min-w-0 h-11 px-3.5 sm:px-4 rounded-xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm focus:outline-none focus:border-[#E65127]"
                   />
                   <button
                     type="submit"
-                    className="px-4 h-11 rounded-xl bg-[#E65127] hover:bg-[#cf451f] text-white font-bold flex items-center gap-1.5 cursor-pointer shadow"
+                    className="px-3.5 sm:px-4 h-11 rounded-xl bg-[#E65127] hover:bg-[#cf451f] text-white font-bold flex items-center gap-1.5 cursor-pointer shadow shrink-0"
                   >
                     <Send className="w-4 h-4" /> <span className="hidden sm:inline text-sm">Enviar</span>
                   </button>
@@ -476,7 +726,7 @@ export default function Shell({ children }) {
 
       {/* QUICK-VIEW DISH CUSTOMIZER MODAL */}
       {quickViewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="absolute inset-0 bg-[#06182B]/70 backdrop-blur-sm" onClick={() => setQuickViewItem(null)} />
           <div className="relative w-full max-w-lg bg-white rounded-[28px] overflow-hidden shadow-2xl border border-[#0A2239]/10 animate-pop-in max-h-[92vh] overflow-y-auto">
             <div className="relative aspect-[16/10] bg-[#0A2239]/10">
@@ -498,10 +748,10 @@ export default function Shell({ children }) {
               </button>
             </div>
 
-            <div className="p-6">
+            <div className="p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3 mb-2">
-                <h3 className="font-black text-2xl text-[#0A2239]">{quickViewItem.name}</h3>
-                <span className="font-black text-2xl text-[#E65127] tabular-nums">
+                <h3 className="font-black text-xl sm:text-2xl text-[#0A2239]">{quickViewItem.name}</h3>
+                <span className="font-black text-xl sm:text-2xl text-[#E65127] tabular-nums shrink-0">
                   {formatPEN(quickViewItem.variants?.find((v) => v.id === qvVariant)?.price ?? quickViewItem.price)}
                 </span>
               </div>
@@ -626,7 +876,7 @@ export default function Shell({ children }) {
         <div className="fixed inset-0 z-50 flex justify-end">
           <div className="absolute inset-0 bg-[#06182B]/65 backdrop-blur-sm" onClick={() => setIsCartOpen(false)} />
           <aside className="relative w-full max-w-md bg-[#FFFBF5] h-full flex flex-col shadow-2xl animate-pop-in">
-            <div className="p-5 bg-[#0A2239] text-white flex items-center justify-between">
+            <div className="p-4 sm:p-5 bg-[#0A2239] text-white flex items-center justify-between">
               <div>
                 <h2 className="font-black text-lg">Tu Pedido ({totalItems})</h2>
                 <p className="text-xs text-white/70">Sin pagos online · Confirmas directo por WhatsApp</p>
@@ -634,7 +884,7 @@ export default function Shell({ children }) {
               <button type="button" onClick={() => setIsCartOpen(false)} className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"><X className="w-5 h-5" /></button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
               {!cart.length ? (
                 <div className="text-center py-10">
                   <img src={IMAGES.mascot} alt="Vacío" className="w-24 h-24 rounded-3xl mx-auto mb-3 object-cover shadow" />
@@ -666,7 +916,7 @@ export default function Shell({ children }) {
                         )}
                         <p className="font-black text-sm text-[#E65127] tabular-nums mt-0.5">{formatPEN(c.price * c.qty)}</p>
                       </div>
-                      <div className="flex items-center gap-1 bg-[#FFFBF5] border border-[#0A2239]/10 rounded-xl p-1">
+                      <div className="flex items-center gap-1 bg-[#FFFBF5] border border-[#0A2239]/10 rounded-xl p-1 shrink-0">
                         <button type="button" onClick={() => updateQty(c.key, -1)} className="w-7 h-7 rounded-lg hover:bg-white flex items-center justify-center cursor-pointer"><Minus className="w-3.5 h-3.5" /></button>
                         <span className="w-6 text-center text-xs font-black tabular-nums">{c.qty}</span>
                         <button type="button" onClick={() => updateQty(c.key, 1)} className="w-7 h-7 rounded-lg bg-[#E65127] text-white flex items-center justify-center cursor-pointer"><Plus className="w-3.5 h-3.5" /></button>
@@ -679,6 +929,37 @@ export default function Shell({ children }) {
                       🎁 ¡Promo aplicada! Incluye {freeChichas} Chicha(s) Morada(s) GRATIS.
                     </div>
                   )}
+
+                  {/* Neon Live Coupon Box */}
+                  <div className="bg-white p-3.5 rounded-2xl border border-[#0A2239]/10 space-y-2">
+                    <p className="text-xs font-black text-[#0A2239] flex items-center gap-1.5">
+                      <Tag className="w-3.5 h-3.5 text-[#E65127]" /> ¿Tienes un cupón de descuento?
+                    </p>
+                    {appliedCoupon ? (
+                      <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F0FDF4] border border-[#86EFAC] text-xs font-extrabold text-[#166534]">
+                        <span>Cupón {appliedCoupon.code} (-{formatPEN(couponDiscount)})</span>
+                        <button type="button" onClick={() => { setAppliedCoupon(null); setCouponMsg(''); }} className="text-[#DC2626] hover:underline cursor-pointer">Quitar</button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input
+                          value={couponInput}
+                          onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                          placeholder="Ej: JICAMARCA5"
+                          className="flex-1 h-10 px-3 rounded-xl border border-[#0A2239]/15 bg-[#FFFBF5] text-xs font-bold uppercase"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleApplyCoupon}
+                          disabled={couponBusy}
+                          className="px-3.5 h-10 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white text-xs font-extrabold cursor-pointer shrink-0"
+                        >
+                          {couponBusy ? '...' : 'Aplicar'}
+                        </button>
+                      </div>
+                    )}
+                    {couponMsg && !appliedCoupon && <p className="text-[11px] font-bold text-[#DC2626]">{couponMsg}</p>}
+                  </div>
 
                   {/* Smart Cart Upsell */}
                   {!cart.some((c) => c.id === 'chicha-morada') && (
@@ -714,25 +995,61 @@ export default function Shell({ children }) {
 
                   <div className="bg-white p-4 rounded-2xl border border-[#0A2239]/10 space-y-3.5 shadow-sm">
                     <p className="font-black text-sm text-[#0A2239]">¿Cómo recibes tu pedido?</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button type="button" onClick={() => setCustomer((p) => ({ ...p, deliveryType: 'delivery' }))} className={`py-2.5 px-2 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center justify-center gap-1.5 ${customer.deliveryType === 'delivery' ? 'bg-[#0A2239] text-white border-[#0A2239] shadow' : 'bg-[#FFFBF5] border-[#0A2239]/15'}`}>
-                        <Scooter3D className="w-5 h-5" /> Delivery (S/ 2–4)
+                    <div className={`grid ${customer.tableNumber ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
+                      <button type="button" onClick={() => setCustomer((p) => ({ ...p, deliveryType: 'delivery' }))} className={`py-2.5 px-2 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center justify-center gap-1 ${customer.deliveryType === 'delivery' ? 'bg-[#0A2239] text-white border-[#0A2239] shadow' : 'bg-[#FFFBF5] border-[#0A2239]/15'}`}>
+                        <Scooter3D className="w-4 h-4" /> Delivery
                       </button>
-                      <button type="button" onClick={() => setCustomer((p) => ({ ...p, deliveryType: 'pickup' }))} className={`py-2.5 px-2 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center justify-center gap-1.5 ${customer.deliveryType === 'pickup' ? 'bg-[#0A2239] text-white border-[#0A2239] shadow' : 'bg-[#FFFBF5] border-[#0A2239]/15'}`}>
-                        <Store3D className="w-5 h-5" /> Recojo (Gratis)
+                      <button type="button" onClick={() => setCustomer((p) => ({ ...p, deliveryType: 'pickup' }))} className={`py-2.5 px-2 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center justify-center gap-1 ${customer.deliveryType === 'pickup' ? 'bg-[#0A2239] text-white border-[#0A2239] shadow' : 'bg-[#FFFBF5] border-[#0A2239]/15'}`}>
+                        <Store3D className="w-4 h-4" /> Recojo
                       </button>
+                      {customer.tableNumber && (
+                        <button type="button" onClick={() => setCustomer((p) => ({ ...p, deliveryType: 'mesa' }))} className={`py-2.5 px-2 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center justify-center gap-1 ${customer.deliveryType === 'mesa' ? 'bg-[#16A34A] text-white border-[#16A34A] shadow' : 'bg-[#FFFBF5] border-[#0A2239]/15'}`}>
+                          <Utensils className="w-3.5 h-3.5" /> Mesa {customer.tableNumber}
+                        </button>
+                      )}
                     </div>
 
-                    <div>
-                      <label className="block text-[11px] font-extrabold uppercase text-[#64748B] mb-1">Tu nombre completo *</label>
-                      <input value={customer.name} onChange={(e) => setCustomer((p) => ({ ...p, name: e.target.value }))} placeholder="Ej: Carlos Mendoza" className="w-full h-11 px-3.5 rounded-xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm" />
+                    <div className="grid sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-extrabold uppercase text-[#64748B] mb-1">Tu nombre *</label>
+                        <input
+                          ref={nameInputRef}
+                          value={customer.name}
+                          onChange={(e) => { setCustomer((p) => ({ ...p, name: e.target.value })); if (formErr?.field === 'name') setFormErr(null); }}
+                          placeholder="Ej: Carlos Mendoza"
+                          className={`w-full h-11 px-3.5 rounded-xl border bg-[#FFFBF5] text-sm ${formErr?.field === 'name' ? 'border-[#DC2626] ring-2 ring-[#DC2626]/20' : 'border-[#0A2239]/15'}`}
+                        />
+                        {formErr?.field === 'name' && <p className="text-xs font-bold text-[#DC2626] mt-1">{formErr.message}</p>}
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-extrabold uppercase text-[#64748B] mb-1">Celular (para sellos)</label>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          value={customer.phone}
+                          onChange={(e) => setCustomer((p) => ({ ...p, phone: e.target.value }))}
+                          placeholder="Ej: 987654321"
+                          className="w-full h-11 px-3.5 rounded-xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm"
+                        />
+                      </div>
                     </div>
 
-                    {customer.deliveryType === 'delivery' ? (
+                    {customer.deliveryType === 'mesa' && customer.tableNumber ? (
+                      <div className="p-3 rounded-xl bg-[#F0FDF4] border border-[#16A34A]/25 text-xs text-[#166534]">
+                        <p className="font-extrabold">🪑 Atención en Mesa {customer.tableNumber} (sin costo de envío).</p>
+                      </div>
+                    ) : customer.deliveryType === 'delivery' ? (
                       <div className="space-y-3">
                         <div>
                           <label className="block text-[11px] font-extrabold uppercase text-[#64748B] mb-1">Dirección exacta *</label>
-                          <input value={customer.address} onChange={(e) => setCustomer((p) => ({ ...p, address: e.target.value }))} placeholder="Mz., Lt., Calle o Sector (Anexo 8)" className="w-full h-11 px-3.5 rounded-xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm" />
+                          <input
+                            ref={addressInputRef}
+                            value={customer.address}
+                            onChange={(e) => { setCustomer((p) => ({ ...p, address: e.target.value })); if (formErr?.field === 'address') setFormErr(null); }}
+                            placeholder="Mz., Lt., Calle o Sector (Anexo 8)"
+                            className={`w-full h-11 px-3.5 rounded-xl border bg-[#FFFBF5] text-sm ${formErr?.field === 'address' ? 'border-[#DC2626] ring-2 ring-[#DC2626]/20' : 'border-[#0A2239]/15'}`}
+                          />
+                          {formErr?.field === 'address' && <p className="text-xs font-bold text-[#DC2626] mt-1">{formErr.message}</p>}
                           <button
                             type="button"
                             onClick={captureGps}
@@ -773,7 +1090,8 @@ export default function Shell({ children }) {
                     {hasCausa && (
                       <div>
                         <label className="block text-xs font-bold text-[#E65127] mb-1">Fecha de entrega para Causa Acevichada *</label>
-                        <input type="date" value={customer.causaDate} onChange={(e) => setCustomer((p) => ({ ...p, causaDate: e.target.value }))} className="w-full h-11 px-3.5 rounded-xl border border-[#E65127]/40 text-sm" />
+                        <input ref={causaDateRef} type="date" value={customer.causaDate} onChange={(e) => setCustomer((p) => ({ ...p, causaDate: e.target.value }))} className="w-full h-11 px-3.5 rounded-xl border border-[#E65127]/40 text-sm" />
+                        {formErr?.field === 'causaDate' && <p className="text-xs font-bold text-[#DC2626] mt-1">{formErr.message}</p>}
                       </div>
                     )}
 
@@ -801,20 +1119,32 @@ export default function Shell({ children }) {
                         ))}
                       </div>
                     </div>
-                    {formErr && <p className="text-xs font-bold text-[#DC2626]">{formErr}</p>}
                   </div>
 
                   {orderSentSuccess && (
-                    <div className="p-4 rounded-2xl bg-[#FFF7ED] border border-[#F59E0B]/40 text-center">
-                      <p className="text-xs font-extrabold text-[#0A2239] mb-2">¿Te encantó pedir aquí? ¡Apóyanos con 5 ⭐ en Google!</p>
-                      <a
-                        href={RESTAURANT.reviewUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F59E0B] text-[#06182B] font-black text-xs"
-                      >
-                        <Star className="w-3.5 h-3.5 fill-current" /> Dejar 5 ⭐ en Google Maps <ExternalLink className="w-3 h-3" />
-                      </a>
+                    <div className="p-4 rounded-2xl bg-[#F0FDF4] border border-[#86EFAC] text-center space-y-2.5">
+                      {lastOrderCode && (
+                        <>
+                          <p className="text-xs font-black text-[#166534]">✅ Pedido #{lastOrderCode} registrado en cocina</p>
+                          <Link
+                            href={`/pedido/?codigo=${lastOrderCode}`}
+                            onClick={() => setIsCartOpen(false)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0A2239] text-white font-black text-xs"
+                          >
+                            <PackageCheck className="w-4 h-4 text-[#4ADE80]" /> Ver seguimiento en vivo →
+                          </Link>
+                        </>
+                      )}
+                      <div className="pt-2 border-t border-[#16A34A]/20">
+                        <a
+                          href={RESTAURANT.reviewUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F59E0B] text-[#06182B] font-black text-xs"
+                        >
+                          <Star className="w-3.5 h-3.5 fill-current" /> Dejar 5 ⭐ en Google Maps <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
                     </div>
                   )}
                 </>
@@ -822,21 +1152,37 @@ export default function Shell({ children }) {
             </div>
 
             {cart.length > 0 && (
-              <div className="p-5 bg-white border-t border-[#0A2239]/10">
-                <div className="flex justify-between items-baseline mb-3">
-                  <span className="text-sm font-bold text-[#64748B]">Subtotal</span>
-                  <span className="font-black text-2xl text-[#0A2239] tabular-nums">{formatPEN(subtotal)}</span>
+              <div className="p-4 sm:p-5 bg-white border-t border-[#0A2239]/10 space-y-2.5">
+                <div className="space-y-1">
+                  {couponDiscount > 0 && (
+                    <div className="flex justify-between items-center text-xs font-extrabold text-[#16A34A]">
+                      <span>Descuento cupón ({appliedCoupon?.code})</span>
+                      <span>- {formatPEN(couponDiscount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between items-baseline">
+                    <span className="text-sm font-bold text-[#64748B]">Total platos</span>
+                    <span className="font-black text-2xl text-[#0A2239] tabular-nums">{formatPEN(finalTotal)}</span>
+                  </div>
+                  {customer.deliveryType === 'delivery' ? (
+                    <div className="flex justify-between items-center text-xs font-bold text-[#B45309]">
+                      <span>+ Delivery según zona</span>
+                      <span>S/ 2.00 – S/ 4.00</span>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between items-center text-xs font-bold text-[#15803D]">
+                      <span>{customer.deliveryType === 'mesa' ? `Mesa ${customer.tableNumber}` : 'Recojo en tienda'}</span>
+                      <span>GRATIS</span>
+                    </div>
+                  )}
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    const err = sendWhatsAppOrder();
-                    setFormErr(err);
-                    if (!err) setOrderSentSuccess(true);
-                  }}
-                  className="w-full min-h-[52px] rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-black text-base flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+                  disabled={submittingOrder}
+                  onClick={handleCheckoutSubmit}
+                  className="w-full min-h-[52px] rounded-2xl bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-70 text-white font-black text-base flex items-center justify-center gap-2 shadow-lg cursor-pointer"
                 >
-                  <MessageCircle className="w-5 h-5" /> Enviar Pedido por WhatsApp
+                  <MessageCircle className="w-5 h-5" /> {submittingOrder ? 'Registrando pedido...' : 'Enviar Pedido por WhatsApp'}
                 </button>
               </div>
             )}
@@ -850,13 +1196,25 @@ export default function Shell({ children }) {
           <div className="absolute inset-0 bg-[#06182B]/65 backdrop-blur-sm" onClick={() => setIsInstallOpen(false)} />
           <div className="relative w-full max-w-md bg-white rounded-[28px] p-6 shadow-2xl animate-pop-in">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-black text-xl">Instala nuestra App 📲</h3>
+              <div className="flex items-center gap-3">
+                <img src={IMAGES.mascot} alt={RESTAURANT.name} className="w-11 h-11 rounded-2xl object-cover ring-2 ring-[#E65127]/40" />
+                <div>
+                  <h3 className="font-black text-lg leading-tight">Instala nuestra App</h3>
+                  <p className="text-xs text-[#64748B]">Acceso directo en tu pantalla</p>
+                </div>
+              </div>
               <button type="button" onClick={() => setIsInstallOpen(false)} className="w-8 h-8 rounded-lg bg-[#0A2239]/5 flex items-center justify-center cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            <p className="text-sm text-[#475569] mb-4">Agrega <strong>{RESTAURANT.name}</strong> a tu pantalla de inicio y pide como app nativa sin ocupar espacio:</p>
-            <div className="space-y-3 text-sm mb-5">
-              <div className="p-3.5 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10"><strong>Android (Chrome):</strong> Toca los 3 puntos (⋮) arriba a la derecha → <em>Instalar aplicación</em>.</div>
-              <div className="p-3.5 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10"><strong>iPhone (Safari):</strong> Toca <em>Compartir</em> → <em>Agregar a inicio</em>.</div>
+            <p className="text-sm text-[#475569] mb-4">Agrega <strong>{RESTAURANT.name}</strong> a tu celular y entra en 1 toque sin ocupar memoria:</p>
+            <div className="space-y-2.5 text-sm mb-5">
+              <div className="p-3.5 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10">
+                <strong className="block text-[#0A2239] mb-0.5">Android (Chrome):</strong>
+                Toca los <strong>3 puntos (⋮)</strong> arriba a la derecha → <em>Agregar a la pantalla principal / Instalar app</em>.
+              </div>
+              <div className="p-3.5 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10">
+                <strong className="block text-[#0A2239] mb-0.5">iPhone (Safari):</strong>
+                Toca el botón <strong>Compartir (↑)</strong> abajo → <em>Agregar a inicio</em> → <em>Agregar</em>.
+              </div>
             </div>
             <button type="button" onClick={() => setIsInstallOpen(false)} className="w-full min-h-[46px] rounded-2xl bg-[#0A2239] text-white font-extrabold cursor-pointer">¡Entendido!</button>
           </div>

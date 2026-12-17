@@ -6,6 +6,14 @@ import { playTone, getTomorrowLimaISO } from '../utils/sounds';
 
 const AppContext = createContext(null);
 
+const DEFAULT_STORE = {
+  isClosedManual: false,
+  closedMessage: 'Volvemos pronto con pescado fresco del día.',
+  soldOutIds: [],
+  promoBannerActive: false,
+  promoBannerText: '',
+};
+
 export function AppProvider({ children }) {
   const [cart, setCart] = useState([]);
   const [favorites, setFavorites] = useState([]);
@@ -16,7 +24,9 @@ export function AppProvider({ children }) {
   });
   const [customer, setCustomer] = useState({
     name: '',
+    phone: '',
     deliveryType: 'delivery',
+    tableNumber: '',
     address: '',
     reference: '',
     gpsUrl: '',
@@ -36,6 +46,13 @@ export function AppProvider({ children }) {
   const [toast, setToast] = useState(null);
   const [hydrated, setHydrated] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+  const [isStandalone, setIsStandalone] = useState(false);
+
+  // Live Neon Pro states
+  const [storeSettings, setStoreSettings] = useState(DEFAULT_STORE);
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [lastOrderCode, setLastOrderCode] = useState('');
+  const [submittingOrder, setSubmittingOrder] = useState(false);
 
   useEffect(() => {
     try {
@@ -49,25 +66,49 @@ export function AppProvider({ children }) {
       if (h) setOrderHistory(JSON.parse(h));
       const s = localStorage.getItem('bc_next_sound');
       if (s !== null) setSoundEnabled(JSON.parse(s));
+      const lo = localStorage.getItem('bc_last_order_code');
+      if (lo) setLastOrderCode(lo);
+
+      // Detect QR Table mode (?mesa=2)
+      const params = new URLSearchParams(window.location.search);
+      const mesa = params.get('mesa');
+      if (mesa && /^[0-9A-Za-z-]{1,10}$/.test(mesa)) {
+        setCustomer((prev) => ({ ...prev, deliveryType: 'mesa', tableNumber: mesa }));
+      }
     } catch {}
     setHydrated(true);
+
+    // Fetch live store settings (sold out dishes, manual closed, flash promo) from Neon
+    fetch('/api/store/', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => { if (d?.settings) setStoreSettings(d.settings); })
+      .catch(() => {});
+
+    if (typeof window !== 'undefined') {
+      const standalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+      setIsStandalone(standalone);
+    }
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
-    const onBip = (e) => { e.preventDefault(); setDeferredInstallPrompt(e); };
-    window.addEventListener('beforeinstallprompt', onBip);
-    const triggerInstallApp = async () => {
-    if (deferredInstallPrompt) {
-      deferredInstallPrompt.prompt();
-      try { await deferredInstallPrompt.userChoice; } catch {}
-      setDeferredInstallPrompt(null);
-    } else {
-      setIsInstallOpen(true);
-    }
-  };
 
-  return () => window.removeEventListener('beforeinstallprompt', onBip);
+    const onBip = (e) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e);
+    };
+    const onInstalled = () => {
+      setIsStandalone(true);
+      setDeferredInstallPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', onBip);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBip);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
   }, []);
 
   useEffect(() => { if (hydrated) try { localStorage.setItem('bc_next_cart', JSON.stringify(cart)); } catch {} }, [cart, hydrated]);
@@ -80,6 +121,10 @@ export function AppProvider({ children }) {
     setToast(msg);
     setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2400);
   }, []);
+
+  const isSoldOut = useCallback((dishId) => {
+    return Array.isArray(storeSettings.soldOutIds) && storeSettings.soldOutIds.includes(dishId);
+  }, [storeSettings.soldOutIds]);
 
   const toggleFavorite = (id) => {
     setFavorites((prev) => {
@@ -100,13 +145,20 @@ export function AppProvider({ children }) {
   const getItemDetails = (item, vId) => {
     if (item.variants?.length) {
       const ch = item.variants.find((v) => v.id === vId) || item.variants[0];
-      return { variantId: ch.id, variantLabel: ch.label, price: ch.price };
+      return { variantId: ch.id, variantLabel: ch.cartLabel || ch.label, price: ch.price };
     }
     return { variantId: null, variantLabel: null, price: item.price };
   };
 
   const addToCart = (item, explicitVariantId = null, spiceLabel = '', customNote = '') => {
+    if (isSoldOut(item.id)) {
+      showToast(`${item.name} está agotado por hoy.`);
+      return;
+    }
     const vId = explicitVariantId || selectedVariants[item.id] || (item.variants?.[0]?.id ?? null);
+    if (explicitVariantId && item.variants?.length) {
+      setSelectedVariants((p) => ({ ...p, [item.id]: explicitVariantId }));
+    }
     const { variantId, variantLabel, price } = getItemDetails(item, vId);
     const key = getCartKey(item, variantId, spiceLabel);
     setCart((prev) => {
@@ -130,25 +182,104 @@ export function AppProvider({ children }) {
     return cart.filter((c) => c.id === item.id).reduce((a, c) => a + c.qty, 0);
   };
 
+  const getVariantQtyInCart = (item, vId) => {
+    if (!vId) return getQtyInCart(item);
+    return cart.filter((c) => c.id === item.id && c.variantId === vId).reduce((a, c) => a + c.qty, 0);
+  };
+
   const totalItems = useMemo(() => cart.reduce((a, c) => a + c.qty, 0), [cart]);
   const subtotal = useMemo(() => cart.reduce((a, c) => a + c.price * c.qty, 0), [cart]);
+  const couponDiscount = useMemo(() => {
+    if (!appliedCoupon) return 0;
+    if (subtotal < Number(appliedCoupon.minOrder || 0)) return 0;
+    return Math.min(subtotal, Number(appliedCoupon.discountAmount || 0));
+  }, [appliedCoupon, subtotal]);
+  const finalTotal = useMemo(() => Math.max(0, subtotal - couponDiscount), [subtotal, couponDiscount]);
   const freeChichas = useMemo(() => cart.reduce((a, c) => a + (c.freeChicha ? c.qty : 0), 0), [cart]);
   const hasCausa = useMemo(() => cart.some((c) => c.preOrderDays > 0), [cart]);
 
-  const sendWhatsAppOrder = () => {
-    if (!cart.length) return 'Tu pedido está vacío.';
-    if (!customer.name.trim()) return 'Escribe tu nombre completo.';
-    if (customer.deliveryType === 'delivery' && !customer.address.trim()) return 'Escribe tu dirección de entrega.';
-    if (hasCausa && !customer.causaDate) return 'Elige la fecha para tu Causa Acevichada.';
+  const applyCouponCode = async (rawCode) => {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) return { valid: false, message: 'Escribe un código de cupón.' };
+    try {
+      const res = await fetch(`/api/coupons/?code=${encodeURIComponent(code)}&subtotal=${subtotal}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (data.valid) {
+        setAppliedCoupon({ code: data.code, discountAmount: data.discountAmount, minOrder: data.minOrder || 0 });
+        playTone('chime', soundEnabled);
+        showToast(data.message);
+        return data;
+      }
+      return { valid: false, message: data.message || 'Cupón no válido.' };
+    } catch {
+      return { valid: false, message: 'No se pudo validar el cupón ahora.' };
+    }
+  };
+
+  const sendWhatsAppOrder = async () => {
+    if (!cart.length) return { field: 'cart', message: 'Tu pedido está vacío.' };
+    if (!customer.name.trim()) return { field: 'name', message: 'Escribe tu nombre completo.' };
+    if (customer.deliveryType === 'delivery' && !customer.address.trim()) return { field: 'address', message: 'Escribe tu dirección de entrega.' };
+    if (hasCausa && !customer.causaDate) return { field: 'causaDate', message: 'Elige la fecha para tu Causa Acevichada.' };
+
+    setSubmittingOrder(true);
     playTone('chime', soundEnabled);
 
+    // Get club phone if not typed
+    let clubMember = null;
+    try {
+      const mRaw = localStorage.getItem('bc_club_member');
+      if (mRaw) clubMember = JSON.parse(mRaw);
+    } catch {}
+    const effectivePhone = customer.phone.trim() || clubMember?.phone || '';
+
+    // Register order in Neon Postgres (with safe timeout so WhatsApp always opens smoothly)
+    let orderCode = '';
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      const res = await fetch('/api/orders/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          customerName: customer.name.trim(),
+          customerPhone: effectivePhone,
+          deliveryType: customer.deliveryType,
+          tableNumber: customer.tableNumber,
+          address: customer.address,
+          reference: customer.reference,
+          gpsUrl: customer.gpsUrl,
+          paymentMethod: customer.payment,
+          items: cart.map((c) => ({
+            id: c.id, name: c.name, variantLabel: c.variantLabel,
+            spiceLabel: c.spiceLabel, customNote: c.customNote,
+            price: c.price, qty: c.qty,
+          })),
+          subtotal,
+          couponCode: couponDiscount > 0 ? appliedCoupon?.code : '',
+          notes: customer.notes,
+        }),
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.orderCode) {
+          orderCode = data.orderCode;
+          setLastOrderCode(orderCode);
+          try { localStorage.setItem('bc_last_order_code', orderCode); } catch {}
+        }
+      }
+    } catch {}
+
     setOrderHistory((prev) => [
-      { id: Date.now(), date: new Date().toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }), items: cart, subtotal },
+      { id: Date.now(), date: new Date().toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }), items: cart, subtotal: finalTotal },
       ...prev,
     ].slice(0, 3));
 
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://bebecangrejo-web.vercel.app';
     const lines = [
-      '🦀 *NUEVO PEDIDO — CEVICHERÍA BEBÉ CANGREJO*',
+      `🦀 *NUEVO PEDIDO${orderCode ? ` #${orderCode}` : ''} — CEVICHERÍA BEBÉ CANGREJO*`,
       '',
       ...cart.map((c) => {
         const extras = [c.variantLabel, c.spiceLabel, c.customNote].filter(Boolean).join(' · ');
@@ -157,28 +288,40 @@ export function AppProvider({ children }) {
     ];
     if (freeChichas > 0) lines.push(`🎁 *PROMO:* Incluye ${freeChichas} Chicha(s) Morada(s) GRATIS`);
     lines.push('', `💰 *Subtotal:* ${formatPEN(subtotal)}`);
-    lines.push(customer.deliveryType === 'delivery' ? `🛵 *Delivery (S/ 2–4):* ${customer.address}${customer.reference ? ` (Ref: ${customer.reference})` : ''}` : '🏪 *Recojo en tienda:* Los Jazmines Mz. J5 (Gratis)');
-    if (customer.deliveryType === 'delivery' && customer.gpsUrl) lines.push(`📍 *Ubicación GPS:* ${customer.gpsUrl}`);
+    if (couponDiscount > 0 && appliedCoupon) {
+      lines.push(`🎟️ *Cupón ${appliedCoupon.code}:* -${formatPEN(couponDiscount)}`);
+      lines.push(`✅ *Total platos:* ${formatPEN(finalTotal)}`);
+    }
+    if (customer.deliveryType === 'mesa' && customer.tableNumber) {
+      lines.push(`🪑 *Pedido en local:* Mesa ${customer.tableNumber}`);
+    } else if (customer.deliveryType === 'delivery') {
+      lines.push(`🛵 *Delivery (S/ 2–4 según zona):* ${customer.address}${customer.reference ? ` (Ref: ${customer.reference})` : ''}`);
+      if (customer.gpsUrl) lines.push(`📍 *Ubicación GPS:* ${customer.gpsUrl}`);
+    } else {
+      lines.push('🏪 *Recojo en tienda:* Los Jazmines Mz. J5 (Gratis)');
+    }
     lines.push(`👤 *Cliente:* ${customer.name}`, `💳 *Pago:* ${customer.payment}`);
+    if (effectivePhone) lines.push(`📱 *Celular:* ${effectivePhone}`);
     if (hasCausa && customer.causaDate) lines.push(`📅 *Reserva Causa:* ${customer.causaDate}`);
     if (customer.notes.trim()) lines.push(`📝 *Notas:* ${customer.notes.trim()}`);
-    try {
-      const mRaw = localStorage.getItem('bc_club_member');
-      if (mRaw) {
-        const m = JSON.parse(mRaw);
-        if (m?.code) lines.push('', `🦀 *Club Sellos:* Código ${m.code} (Cel: ${m.phone})`);
-        if (m?.invitedBy) lines.push(`🤝 *Vino referido por código:* ${m.invitedBy}${m.invitedByName ? ` (${m.invitedByName})` : ''}`);
-      }
-    } catch {}
+    if (clubMember?.code) lines.push('', `🦀 *Club Sellos:* Código ${clubMember.code} (Cel: ${clubMember.phone})`);
+    if (clubMember?.invitedBy) lines.push(`🤝 *Vino referido por código:* ${clubMember.invitedBy}${clubMember.invitedByName ? ` (${clubMember.invitedByName})` : ''}`);
+    if (orderCode) lines.push('', `🔎 *Seguimiento en vivo:* ${origin}/pedido/?codigo=${orderCode}`);
 
+    setSubmittingOrder(false);
     window.open(`https://wa.me/${RESTAURANT.whatsappNumber}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
-    return '';
+    return null;
   };
 
   const triggerInstallApp = async () => {
     if (deferredInstallPrompt) {
       deferredInstallPrompt.prompt();
-      try { await deferredInstallPrompt.userChoice; } catch {}
+      try {
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice?.outcome === 'accepted') {
+          showToast('¡App instalada en tu celular! 🦀📲');
+        }
+      } catch {}
       setDeferredInstallPrompt(null);
     } else {
       setIsInstallOpen(true);
@@ -192,8 +335,11 @@ export function AppProvider({ children }) {
       isCartOpen, setIsCartOpen, isAssistantOpen, setIsAssistantOpen,
       isInstallOpen, setIsInstallOpen, isReviewOpen, setIsReviewOpen,
       quickViewItem, setQuickViewItem, lightboxItem, setLightboxItem,
-      toast, showToast, addToCart, updateQty, getQtyInCart, getCartKey, getItemDetails,
-      totalItems, subtotal, freeChichas, hasCausa, sendWhatsAppOrder, triggerInstallApp, canNativeInstall: Boolean(deferredInstallPrompt),
+      toast, showToast, addToCart, updateQty, getQtyInCart, getVariantQtyInCart, getCartKey, getItemDetails,
+      totalItems, subtotal, couponDiscount, finalTotal, appliedCoupon, setAppliedCoupon, applyCouponCode,
+      freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode,
+      storeSettings, isSoldOut, triggerInstallApp,
+      canNativeInstall: Boolean(deferredInstallPrompt), isStandalone,
     }}>
       {children}
     </AppContext.Provider>

@@ -9,16 +9,16 @@ export const metadata = {
 
 export default function ContactoPage() {
   return (
-    <div className="max-w-7xl mx-auto px-4 py-10 space-y-12">
-      <div className="bg-gradient-to-br from-[#06182B] to-[#11355A] text-white rounded-[32px] p-8 sm:p-10 shadow-xl">
+    <div className="max-w-7xl mx-auto px-4 py-8 sm:py-10 space-y-10 sm:space-y-12">
+      <div className="bg-gradient-to-br from-[#06182B] to-[#11355A] text-white rounded-[28px] sm:rounded-[32px] p-6 sm:p-10 shadow-xl">
         <span className="text-xs font-extrabold uppercase tracking-wider text-[#FCD34D]">Atención directa</span>
         <h1 className="text-3xl sm:text-5xl font-black mt-1 mb-3">Contacto, Horario y Ubicación</h1>
-        <p className="text-white/80 max-w-2xl">
+        <p className="text-sm sm:text-base text-white/80 max-w-2xl">
           Pide por WhatsApp o visítanos en San Antonio de Jicamarca, Anexo 8. Delivery local de {RESTAURANT.deliveryRange} y recojo en tienda gratis.
         </p>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6">
+      <div className="grid md:grid-cols-3 gap-5 sm:gap-6">
         <div className="bg-white rounded-3xl p-6 border border-[#0A2239]/10 shadow-sm">
           <p className="text-xs font-black uppercase text-[#E65127] mb-2">WhatsApp Pedidos</p>
           <p className="text-2xl font-black mb-2">{RESTAURANT.phoneDisplay}</p>
@@ -44,21 +44,21 @@ export default function ContactoPage() {
         </div>
       </div>
 
-
-      {/* Embedded Interactive Google Map */}
-      <div className="bg-white rounded-[32px] p-4 sm:p-5 border border-[#0A2239]/10 shadow-sm space-y-3">
+      {/* Embedded Interactive Google Map with Verified CID Pin */}
+      <div className="bg-white rounded-[28px] sm:rounded-[32px] p-4 sm:p-5 border border-[#0A2239]/10 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
           <h2 className="font-black text-xl text-[#0A2239]">Cómo llegar en el mapa</h2>
           <a href={RESTAURANT.mapsUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-extrabold text-[#E65127] hover:underline">
             Abrir ruta en Google Maps →
           </a>
         </div>
-        <div className="rounded-2xl overflow-hidden border border-[#0A2239]/10 h-[320px] bg-[#FFFBF5]">
+        <div className="rounded-2xl overflow-hidden border border-[#0A2239]/10 h-[320px] sm:h-[360px] bg-[#FFFBF5]">
           <iframe
             title="Mapa Cevichería Bebé Cangrejo"
-            src="https://maps.google.com/maps?q=Los%20Jazmines%20Mz.%20J5,%20San%20Antonio%20de%20Jicamarca,%20Lurigancho-Chosica,%20Lima&t=&z=16&ie=UTF8&iwloc=&output=embed"
+            src={RESTAURANT.mapsEmbedUrl}
             className="w-full h-full border-0"
             loading="lazy"
+            allowFullScreen
             referrerPolicy="no-referrer-when-downgrade"
           />
         </div>

@@ -6,8 +6,21 @@ import { RESTAURANT, PROMOS, MENU_ITEMS, REVIEWS, FAQS } from '../data/restauran
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['500', '600', '700', '800'] });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : 'https://bebecangrejo-web.vercel.app');
+
+export const viewport = {
+  themeColor: '#06182B',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
 export const metadata = {
-  metadataBase: new URL('https://www.cevicheriabebecangrejo.com'),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'Cevichería Bebé Cangrejo | Ceviche, Dúos y Tríos en Jicamarca, Anexo 8',
     template: '%s | Cevichería Bebé Cangrejo',
@@ -15,21 +28,40 @@ export const metadata = {
   description: 'Cevichería peruana familiar en San Antonio de Jicamarca, Anexo 8. Ceviches frescos del día, Dúos y Tríos con Chicha Morada GRATIS, Rondas Marinas y delivery S/ 2–4.',
   keywords: ['cevichería jicamarca', 'ceviche anexo 8', 'cevichería bebé cangrejo', 'delivery ceviche lurigancho chosica', 'ronda marina jicamarca'],
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/icon-192.png', apple: '/icon-192.png' },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Bebé Cangrejo',
+  },
+  icons: {
+    icon: [
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+  },
   openGraph: {
     type: 'website',
     locale: 'es_PE',
-    url: 'https://www.cevicheriabebecangrejo.com',
+    url: SITE_URL,
     siteName: 'Cevichería Bebé Cangrejo',
-    title: 'Cevichería Bebé Cangrejo | Ceviche Fresco y Chicha Gratis en Jicamarca',
-    description: 'Pide Dúos, Tríos con Chicha Morada GRATIS y Rondas Marinas directo por WhatsApp. 5.0 estrellas en Google Maps.',
-    images: [{ url: '/images/hero-ceviche.jpg', width: 1200, height: 900, alt: 'Ceviche de Pescado - Cevichería Bebé Cangrejo' }],
+    title: 'Cevichería Bebé Cangrejo | Ceviches, Dúos y Tríos con Chicha GRATIS',
+    description: 'Pide Dúos (S/ 20–23), Tríos con Chicha Morada GRATIS (S/ 25–28) y Rondas Marinas por WhatsApp. Delivery S/ 2–4 en Jicamarca Anexo 8 · 5.0 ⭐ en Google Maps.',
+    images: [
+      {
+        url: '/og-portada.jpg',
+        width: 1200,
+        height: 630,
+        type: 'image/jpeg',
+        alt: 'Cevichería Bebé Cangrejo — Ceviches frescos, Dúos, Tríos y Rondas Marinas en Jicamarca',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cevichería Bebé Cangrejo | Jicamarca, Anexo 8',
-    description: 'Ceviches frescos, Dúos y Tríos con Chicha GRATIS y delivery S/ 2–4.',
-    images: ['/images/hero-ceviche.jpg'],
+    title: 'Cevichería Bebé Cangrejo | Ceviche Fresco y Chicha Gratis en Jicamarca',
+    description: 'Ceviches frescos, Dúos y Tríos con Chicha GRATIS y delivery S/ 2–4 en Jicamarca, Anexo 8.',
+    images: ['/og-portada.jpg'],
   },
 };
 
@@ -39,8 +71,8 @@ const jsonLd = {
     {
       '@type': 'Restaurant',
       name: RESTAURANT.name,
-      image: 'https://www.cevicheriabebecangrejo.com/images/hero-ceviche.jpg',
-      url: 'https://www.cevicheriabebecangrejo.com',
+      image: `${SITE_URL}/og-portada.jpg`,
+      url: SITE_URL,
       telephone: `+${RESTAURANT.whatsappNumber}`,
       servesCuisine: ['Peruana', 'Mariscos', 'Cevichería'],
       priceRange: 'S/ 12 - S/ 50',
@@ -109,6 +141,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="es-PE">
       <head>
+        <meta property="og:image:secure_url" content={`${SITE_URL}/og-portada.jpg`} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body className={jakarta.className}>

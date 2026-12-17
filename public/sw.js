@@ -1,15 +1,19 @@
-const CACHE_NAME = 'bebe-cangrejo-v2';
+const CACHE_NAME = 'bebe-cangrejo-v4';
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',
   '/icon-192.png',
-  '/images/hero-ceviche.jpg',
+  '/icon-512.png',
+  '/og-portada.jpg',
+  '/images/ceviche-pescado.jpg',
+  '/images/ceviche-pota.jpg',
   '/images/mascot-chef.jpg',
   '/images/ronda-marina.jpg',
-  '/images/arroz-mariscos.jpg',
-  '/images/leche-causa.jpg',
-  '/images/chicharron-chicha.jpg',
-  '/images/portada.jpg'
+  '/images/ronda-marina-2.jpg',
+  '/images/duo-marino.jpg',
+  '/images/duo-pescado.jpg',
+  '/images/trio-marino.jpg',
+  '/images/trio-pescado.jpg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -28,6 +32,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  // Never cache live Neon Postgres API requests
+  if (url.pathname.startsWith('/api/')) return;
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)
