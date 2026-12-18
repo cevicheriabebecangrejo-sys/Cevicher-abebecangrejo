@@ -436,8 +436,13 @@ export default function Shell({ children }) {
                 type="button"
                 onClick={() => {
                   setCustomer((p) => ({ ...p, scheduledSlot: p.scheduledSlot || 'Sábado · 1:00 p. m.' }));
-                  setIsCartOpen(true);
                   playTone('pop', soundEnabled);
+                  if (cart.length > 0) {
+                    setIsCartOpen(true);
+                  } else {
+                    showToast('📅 Elige tus platos para reservar tu pedido del fin de semana');
+                    router.push('/carta/');
+                  }
                 }}
                 className="px-2.5 py-0.5 rounded-full bg-[#E65127] hover:bg-[#cf451f] text-white text-[10px] sm:text-[11px] font-black whitespace-nowrap cursor-pointer shrink-0"
               >
@@ -1136,6 +1141,22 @@ export default function Shell({ children }) {
                   <img src={IMAGES.mascot} alt="Vacío" className="w-24 h-24 rounded-3xl mx-auto mb-3 object-cover shadow" />
                   <p className="font-black text-lg mb-1">Tu pedido está vacío</p>
                   <p className="text-sm text-[#64748B] mb-5">Agrega tus platos favoritos o un Dúo/Trío con Chicha GRATIS.</p>
+                  <div className="flex flex-col sm:flex-row gap-2.5 justify-center mb-5">
+                    <Link
+                      href="/carta/"
+                      onClick={() => { setIsCartOpen(false); playTone('click', soundEnabled); }}
+                      className="px-4 py-2.5 rounded-xl bg-[#E65127] hover:bg-[#cf451f] text-white text-xs font-black shadow"
+                    >
+                      🍽️ Ver la Carta
+                    </Link>
+                    <Link
+                      href="/promociones/"
+                      onClick={() => { setIsCartOpen(false); playTone('click', soundEnabled); }}
+                      className="px-4 py-2.5 rounded-xl bg-[#0A2239] hover:bg-[#13385C] text-white text-xs font-black shadow"
+                    >
+                      🎁 Ver Promos
+                    </Link>
+                  </div>
                   {orderHistory.length > 0 && (
                     <div className="text-left bg-white p-4 rounded-2xl border border-[#0A2239]/10">
                       <p className="text-xs font-extrabold uppercase text-[#64748B] mb-2">Repetir último pedido</p>
@@ -1377,35 +1398,86 @@ export default function Shell({ children }) {
                       </div>
                     )}
 
-                    <div>
-                      <label className="block text-[11px] font-extrabold uppercase text-[#64748B] mb-1">
-                        📅 ¿Para cuándo lo quieres? {!openStatus.isOpen && <span className="text-[#E65127]">(Preventa Finde)</span>}
-                      </label>
-                      <div className="flex flex-wrap gap-1.5">
-                        {[
-                          { val: '', label: openStatus.isOpen ? '⚡ Ahora mismo' : 'Próximo turno' },
-                          { val: 'Sábado · 12:00 p. m.', label: 'Sáb 12 p.m.' },
-                          { val: 'Sábado · 1:00 p. m.', label: 'Sáb 1 p.m.' },
-                          { val: 'Sábado · 2:00 p. m.', label: 'Sáb 2 p.m.' },
-                          { val: 'Domingo · 12:00 p. m.', label: 'Dom 12 p.m.' },
-                          { val: 'Domingo · 1:00 p. m.', label: 'Dom 1 p.m.' },
-                          { val: 'Domingo · 2:00 p. m.', label: 'Dom 2 p.m.' },
-                        ].map((sl) => (
-                          <button
-                            key={sl.label}
-                            type="button"
-                            onClick={() => { setCustomer((p) => ({ ...p, scheduledSlot: sl.val })); playTone('click', soundEnabled); }}
-                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border cursor-pointer transition-all ${
-                              (customer.scheduledSlot || '') === sl.val
-                                ? 'bg-[#0A2239] text-[#FCD34D] border-[#0A2239] shadow-sm'
-                                : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15 hover:border-[#E65127]'
-                            }`}
-                          >
-                            {sl.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                    {(() => {
+                      const rawSlot = customer.scheduledSlot || '';
+                      const isSat = rawSlot.startsWith('Sábado');
+                      const isSun = rawSlot.startsWith('Domingo');
+                      const activeDay = isSat ? 'Sábado' : isSun ? 'Domingo' : (openStatus.isOpen ? 'Ahora' : 'Sábado');
+                      const activeHour = rawSlot.includes('·') ? rawSlot.split('·')[1].trim() : '1:00 p. m.';
+                      const HOURS = [
+                        'Apenas abran (9:30 a. m.)',
+                        '10:00 a. m.',
+                        '11:00 a. m.',
+                        '12:00 p. m.',
+                        '1:00 p. m.',
+                        '2:00 p. m.',
+                        '3:00 p. m.',
+                        '4:00 p. m.',
+                        '5:00 p. m.',
+                      ];
+                      const pickDay = (day) => {
+                        playTone('click', soundEnabled);
+                        if (day === 'Ahora') {
+                          setCustomer((p) => ({ ...p, scheduledSlot: '' }));
+                        } else {
+                          setCustomer((p) => ({ ...p, scheduledSlot: `${day} · ${activeHour}` }));
+                        }
+                      };
+                      const pickHour = (hr) => {
+                        const d = activeDay === 'Domingo' ? 'Domingo' : 'Sábado';
+                        setCustomer((p) => ({ ...p, scheduledSlot: `${d} · ${hr}` }));
+                      };
+                      return (
+                        <div className="space-y-2">
+                          <label className="block text-[11px] font-extrabold uppercase text-[#64748B]">
+                            📅 ¿Para cuándo lo quieres? {!openStatus.isOpen && <span className="text-[#E65127]">(Reserva Finde)</span>}
+                          </label>
+                          <div className={`grid gap-1.5 ${openStatus.isOpen ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                            {openStatus.isOpen && (
+                              <button
+                                type="button"
+                                onClick={() => pickDay('Ahora')}
+                                className={`py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
+                                  activeDay === 'Ahora'
+                                    ? 'bg-[#0A2239] text-[#FCD34D] border-[#0A2239] shadow-sm'
+                                    : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15 hover:border-[#E65127]'
+                                }`}
+                              >
+                                ⚡ Ahora mismo
+                              </button>
+                            )}
+                            {['Sábado', 'Domingo'].map((day) => (
+                              <button
+                                key={day}
+                                type="button"
+                                onClick={() => pickDay(day)}
+                                className={`py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
+                                  activeDay === day
+                                    ? 'bg-[#0A2239] text-[#FCD34D] border-[#0A2239] shadow-sm'
+                                    : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15 hover:border-[#E65127]'
+                                }`}
+                              >
+                                📅 {day}
+                              </button>
+                            ))}
+                          </div>
+                          {activeDay !== 'Ahora' && (
+                            <select
+                              value={HOURS.includes(activeHour) ? activeHour : '1:00 p. m.'}
+                              onChange={(e) => pickHour(e.target.value)}
+                              aria-label="Hora aproximada de entrega o recojo"
+                              className="w-full h-10 px-3 rounded-xl border border-[#0A2239]/20 bg-[#FFFBF5] text-xs font-extrabold text-[#0A2239]"
+                            >
+                              {HOURS.map((hr) => (
+                                <option key={hr} value={hr}>
+                                  🕒 {activeDay} · {hr}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     <div>
                       <label className="block text-[11px] font-extrabold uppercase text-[#64748B] mb-1">Método de pago</label>

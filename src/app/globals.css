@@ -9,7 +9,7 @@ html {
 }
 
 body {
-  background-color: #FFFBF5;
+  background-color: #FAF7F2;
   color: #0A2239;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
@@ -204,6 +204,7 @@ html[data-theme="night"] header nav a.bg-\[\#0A2239\] {
   background-color: #E65127 !important;
   color: #FFFFFF !important;
 }
+html[data-theme="night"] .bg-\[\#FAF7F2\],
 html[data-theme="night"] .bg-\[\#FAF6F0\] {
   background-color: #132C4A !important;
 }

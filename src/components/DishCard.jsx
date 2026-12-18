@@ -23,7 +23,7 @@ export default function DishCard({ item }) {
   const stockLeft = getStockLeft(item.id);
 
   return (
-    <article className={`group bg-white rounded-3xl overflow-hidden border border-[#0A2239]/10 shadow-[0_10px_30px_rgba(10,34,57,0.06)] transition-all duration-300 flex flex-col ${soldOut ? 'opacity-80' : 'hover:shadow-[0_22px_48px_rgba(10,34,57,0.14)] hover:-translate-y-1'}`}>
+    <article className={`group bg-white rounded-[24px] overflow-hidden border border-[#0A2239]/12 shadow-[0_10px_30px_rgba(10,34,57,0.06)] transition-all duration-300 flex flex-col ${soldOut ? 'opacity-80' : 'hover:shadow-[0_22px_48px_rgba(10,34,57,0.14)] hover:-translate-y-1'}`}>
       <div className="relative aspect-[4/3] overflow-hidden bg-[#0A2239]/5">
         <img
           src={getDishImage(item)}
@@ -141,12 +141,12 @@ export default function DishCard({ item }) {
             <button
               type="button"
               onClick={() => addToCart(item, vId)}
-              className="flex-1 min-h-[46px] rounded-2xl bg-gradient-to-r from-[#E65127] to-[#D9431A] hover:from-[#D9431A] hover:to-[#BF3712] active:scale-[0.98] text-white font-extrabold text-[14px] flex items-center justify-center gap-2 shadow-md shadow-[#E65127]/20 transition-all cursor-pointer"
+              className="flex-1 min-h-[46px] rounded-full bg-gradient-to-r from-[#E65127] to-[#D9431A] hover:from-[#D9431A] hover:to-[#BF3712] active:scale-[0.98] text-white font-extrabold text-[14px] flex items-center justify-center gap-2 shadow-md shadow-[#E65127]/20 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Agregar al pedido
             </button>
           ) : (
-            <div className="flex-1 flex items-center justify-between bg-[#0A2239] text-white rounded-2xl p-1 min-h-[46px] shadow-md">
+            <div className="flex-1 flex items-center justify-between bg-[#0A2239] text-white rounded-full p-1 min-h-[46px] shadow-md">
               <button
                 type="button"
                 onClick={() => updateQty(getCartKey(item, vId), -1)}

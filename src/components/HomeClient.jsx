@@ -3,198 +3,404 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
-  Flame, UtensilsCrossed, Star, Plus, ArrowRight, Sparkles,
-  CheckCircle2, ZoomIn
+  Star, Plus, ArrowUpRight, Sparkles, CheckCircle2, ZoomIn, MapPin, Clock, MessageCircle
 } from 'lucide-react';
-import { PROMOS, MENU_ITEMS, REVIEWS, GALLERY_ITEMS, IMAGES, formatPEN } from '../data/restaurant';
+import { PROMOS, MENU_ITEMS, REVIEWS, GALLERY_ITEMS, IMAGES, RESTAURANT, formatPEN } from '../data/restaurant';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sounds';
 import DishCard from './DishCard';
 import ReviewWidget from './ReviewWidget';
 import StoriesBar from './StoriesBar';
-import { Crab3D, Gift3D, Star3D, Scooter3D, Card3D } from './Icons3D';
+import { Crab3D, Gift3D } from './Icons3D';
 
 export default function HomeClient() {
-  const { addToCart, soundEnabled, setLightboxItem, setIsAssistantOpen } = useApp();
+  const {
+    addToCart, soundEnabled, setLightboxItem, setIsAssistantOpen,
+    getDishImage, getItemDetails, isSoldOut,
+  } = useApp();
+
   const [comboType, setComboType] = useState('trio');
   const [comboRice, setComboRice] = useState('arroz-mariscos');
   const [comboFish, setComboFish] = useState('pescado');
 
   const comboId = `${comboType}-${comboFish}`;
   const comboObj = PROMOS.find((p) => p.id === comboId) || PROMOS[3];
+  const comboPrice = getItemDetails(comboObj, comboRice).price;
 
-  const marqueeItems = [
-    { icon: <Gift3D className="w-4 h-4 shrink-0" />, text: 'Chicha Morada GRATIS en Dúos y Tríos' },
-    { icon: <Scooter3D className="w-4 h-4 shrink-0" />, text: 'Delivery S/ 2 a S/ 4 en Jicamarca Anexo 8' },
-    { icon: <Star3D className="w-4 h-4 shrink-0" />, text: '5.0 Estrellas en Google Maps' },
-    { icon: <Crab3D className="w-4 h-4 shrink-0" />, text: 'Pescado y Mariscos Frescos del Día' },
-    { icon: <Card3D className="w-4 h-4 shrink-0" />, text: 'Yape · Plin · Efectivo · Transferencia' },
+  const cevicheDish = MENU_ITEMS[0];
+  const trioDish = PROMOS[3];
+  const rondaDish = PROMOS[4];
+
+  const signatureChampions = [
+    {
+      num: '01',
+      kicker: 'El campeón de la casa',
+      tagline: 'Pesca fresca del día marinada al instante con ají limo, camote, choclo y cancha.',
+      item: cevicheDish,
+      variantId: null,
+    },
+    {
+      num: '02',
+      kicker: 'Chicha Morada GRATIS',
+      tagline: 'Arroz o chaufa de mariscos, ceviche de pescado y chicharrón crocante en un solo golpe.',
+      item: trioDish,
+      variantId: trioDish.variants?.[0]?.id ?? null,
+    },
+    {
+      num: '03',
+      kicker: 'Hecho para compartir · 3–4 personas',
+      tagline: 'Bandeja familiar completa con causa, ceviche, arroz, chaufa y chicharrón de pota.',
+      item: rondaDish,
+      variantId: null,
+    },
+  ];
+
+  const menuChapters = [
+    {
+      num: '01',
+      kicker: 'Ceviches y fríos',
+      title: 'Frescura al instante',
+      desc: 'Ceviche de pescado, pota, mixto, leche de tigre concentrada y causa acevichada por encargo.',
+      image: getDishImage(cevicheDish),
+      href: '/carta/',
+      cta: 'Ver carta',
+    },
+    {
+      num: '02',
+      kicker: 'Dúos, tríos y rondas',
+      title: 'Hecho para compartir',
+      desc: 'Cada Dúo o Trío incluye Chicha Morada GRATIS. Rondas familiares listas para toda la mesa.',
+      image: getDishImage(rondaDish),
+      href: '/promociones/',
+      cta: 'Ver promos',
+    },
+    {
+      num: '03',
+      kicker: 'Del wok y crocantes',
+      title: 'Calientes de la casa',
+      desc: 'Arroz con mariscos flambeado al pisco, chaufa marino al wok y chicharrón de pota crocante.',
+      image: getDishImage(MENU_ITEMS[5]),
+      href: '/carta/',
+      cta: 'Ver carta',
+    },
+  ];
+
+  const marqueeFlavors = [
+    'Ceviche de Pescado',
+    'Ronda Marina Familiar',
+    'Dúos y Tríos con Chicha GRATIS',
+    'Leche de Tigre',
+    'Arroz con Mariscos al Pisco',
+    'Chicharrón de Pota Crocante',
+    'Club VIP · Ruleta hasta S/ 100',
+    'Delivery S/ 2–4 en Jicamarca Anexo 8',
   ];
 
   return (
-    <div className="overflow-x-hidden">
+    <div className="overflow-x-hidden bg-[#FAF7F2] text-[#0A2239]">
+      {/* LIVE EDITABLE STORIES BAR */}
       <StoriesBar />
-      {/* EDITORIAL BENTO HERO */}
-      <section className="relative bg-gradient-to-br from-[#06182B] via-[#0A2239] to-[#11355A] text-white overflow-hidden">
-        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#E65127]/20 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-[#16A34A]/15 blur-3xl pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto px-4 py-8 sm:py-12 lg:py-16 grid lg:grid-cols-12 gap-7 lg:gap-8 items-center relative z-10">
-          <div className="lg:col-span-6 space-y-5 sm:space-y-6">
-            <div className="inline-flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#16A34A]/20 border border-[#4ADE80]/35 text-[#86EFAC] text-[11px] sm:text-xs font-extrabold">
-                <Gift3D className="w-4 h-4 shrink-0" /> Chicha Morada GRATIS en Dúos y Tríos
-              </span>
-              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-[#FCD34D] text-[11px] sm:text-xs font-extrabold">
-                <Star className="w-3.5 h-3.5 fill-current" /> 5.0 Google Maps
-              </span>
-            </div>
+      {/* EDITORIAL COASTAL LIGHT HERO (INSPIRED BY SAN ISIDRO GASTRONOMIC DESIGN) */}
+      <section className="relative border-b border-[#0A2239]/10 bg-[#FAF7F2]">
+        <div className="max-w-7xl mx-auto px-4 pt-5 pb-10 sm:pt-9 sm:pb-14 lg:py-16">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* LEFT EDITORIAL TYPOGRAPHY */}
+            <div className="lg:col-span-6 space-y-5 sm:space-y-6">
+              <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#0A2239]/70">
+                <span>CEVICHERÍA BEBÉ CANGREJO · ANEXO 8</span>
+                <span className="text-[#E65127]">•</span>
+                <span className="inline-flex items-center gap-1 text-[#B45309]">
+                  <Star className="w-3.5 h-3.5 fill-current text-[#F59E0B]" /> 5.0 GOOGLE
+                </span>
+              </div>
 
-            <h1 className="text-[32px] sm:text-5xl lg:text-[56px] font-black leading-[1.06] tracking-tight">
-              El verdadero sabor marino de <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FF7B54] to-[#FBBF24]">Jicamarca</span>, directo a tu mesa.
-            </h1>
+              <h1 className="text-[42px] sm:text-[62px] lg:text-[72px] font-black uppercase leading-[0.94] tracking-[-0.035em] text-[#0A2239]">
+                DEL MAR
+                <span className="block text-[#E65127]">A TU MESA.</span>
+              </h1>
 
-            <p className="text-sm sm:text-lg text-white/80 leading-relaxed max-w-xl">
-              Ceviches frescos del día, dúos, tríos y rondas marinas preparados al instante. Personaliza tu picante, arma tu combo y confirma en segundos por WhatsApp.
-            </p>
+              <p className="text-[15px] sm:text-lg text-[#475569] leading-relaxed max-w-lg font-medium">
+                ¿Ceviche fresco, trío con chicha gratis o ronda familiar? Aquí se prepara al instante con pesca del día y confirmas tu pedido en segundos por WhatsApp.
+              </p>
 
-            <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 sm:gap-3">
-              <Link
-                href="/promociones/"
-                onClick={() => playTone('click', soundEnabled)}
-                className="inline-flex items-center justify-center gap-2 px-6 min-h-[50px] sm:min-h-[54px] rounded-2xl bg-gradient-to-r from-[#E65127] to-[#D9431A] hover:from-[#cf451f] hover:to-[#b83714] text-white font-black text-sm sm:text-base shadow-xl shadow-[#E65127]/35 transition-all"
-              >
-                <Flame className="w-5 h-5" /> Ver Promociones
-              </Link>
-              <div className="grid grid-cols-2 sm:flex gap-2.5 sm:gap-3">
+              {/* EDITORIAL ACTION ROW */}
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
                 <Link
                   href="/carta/"
                   onClick={() => playTone('click', soundEnabled)}
-                  className="inline-flex items-center justify-center gap-2 px-4 sm:px-6 min-h-[48px] sm:min-h-[54px] rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-extrabold text-xs sm:text-base backdrop-blur-md transition-all"
+                  className="inline-flex items-center justify-center gap-2 px-6 min-h-[50px] rounded-full bg-[#0A2239] hover:bg-[#133659] text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#0A2239]/15 transition-all"
                 >
-                  <UtensilsCrossed className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" /> La Carta
+                  Mira la carta <ArrowUpRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  href="/promociones/"
+                  onClick={() => playTone('click', soundEnabled)}
+                  className="inline-flex items-center justify-center gap-2 px-6 min-h-[50px] rounded-full bg-[#E65127] hover:bg-[#cf451f] text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#E65127]/20 transition-all"
+                >
+                  Promos + Chicha <ArrowUpRight className="w-4 h-4" />
                 </Link>
                 <button
                   type="button"
                   onClick={() => { playTone('pop', soundEnabled); setIsAssistantOpen(true); }}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 min-h-[48px] sm:min-h-[54px] rounded-2xl bg-[#FCD34D] hover:bg-[#F59E0B] text-[#06182B] font-black text-xs sm:text-sm cursor-pointer transition-all"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[50px] rounded-full bg-white hover:bg-[#FFF3E8] border border-[#0A2239]/15 text-[#0A2239] font-extrabold text-xs uppercase tracking-wider cursor-pointer transition-all"
                 >
-                  <Crab3D className="w-5 h-5 shrink-0" /> Hablar al Chef
+                  <Crab3D className="w-4 h-4 shrink-0" /> Chef
                 </button>
               </div>
-            </div>
 
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3 pt-1 max-w-lg">
-              <div className="p-3 sm:p-3.5 rounded-2xl bg-white/10 border border-white/10 backdrop-blur-sm">
-                <p className="text-lg sm:text-2xl font-black text-[#FCD34D] tabular-nums">5.0 ⭐</p>
-                <p className="text-[10px] sm:text-[11px] font-bold text-white/75">10 reseñas reales</p>
-              </div>
-              <div className="p-3 sm:p-3.5 rounded-2xl bg-white/10 border border-white/10 backdrop-blur-sm">
-                <p className="text-lg sm:text-2xl font-black text-[#4ADE80] tabular-nums">100%</p>
-                <p className="text-[10px] sm:text-[11px] font-bold text-white/75">Insumos frescos</p>
-              </div>
-              <div className="p-3 sm:p-3.5 rounded-2xl bg-white/10 border border-white/10 backdrop-blur-sm">
-                <p className="text-lg sm:text-2xl font-black text-white tabular-nums">S/ 2–4</p>
-                <p className="text-[10px] sm:text-[11px] font-bold text-white/75">Delivery local</p>
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT BENTO VISUAL MOSAIC */}
-          <div className="lg:col-span-6 grid grid-cols-12 gap-3 sm:gap-3.5">
-            <div className="col-span-12 sm:col-span-8 relative rounded-[24px] sm:rounded-[28px] overflow-hidden border border-white/15 shadow-2xl group">
-              <img src={IMAGES.cevichePescado} alt="Ceviche de Pescado" className="w-full h-[240px] sm:h-[360px] object-cover group-hover:scale-105 transition-transform duration-700" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#06182B]/90 via-transparent to-transparent" />
-              <div className="absolute bottom-3.5 left-3.5 right-3.5 sm:bottom-4 sm:left-4 sm:right-4 flex items-end justify-between gap-2">
+              {/* ARCHITECTURAL HAIRLINE STATS */}
+              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[#0A2239]/12 max-w-lg">
                 <div>
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E65127] text-white text-[10px] font-black mb-1">EL FAVORITO</span>
-                  <p className="font-black text-lg sm:text-xl leading-tight">Ceviche de Pescado</p>
-                  <p className="text-[11px] sm:text-xs text-white/80">Pesca fresca · Limón · Ají limo</p>
+                  <p className="text-xl sm:text-2xl font-black text-[#0A2239] tabular-nums">5.0 ★</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">10 reseñas</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => addToCart(MENU_ITEMS[0])}
-                  className="px-3.5 sm:px-4 py-2.5 rounded-xl bg-white text-[#0A2239] hover:bg-[#FCD34D] font-black text-xs shadow-lg cursor-pointer transition-colors shrink-0 whitespace-nowrap"
-                >
-                  + S/ 18.00
-                </button>
+                <div>
+                  <p className="text-xl sm:text-2xl font-black text-[#E65127] tabular-nums">S/ 2–4</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Delivery local</p>
+                </div>
+                <div>
+                  <p className="text-xl sm:text-2xl font-black text-[#0A2239] tabular-nums">Gratis</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Chicha en Dúo/Trío</p>
+                </div>
               </div>
             </div>
 
-            <div className="col-span-12 sm:col-span-4 grid grid-cols-2 sm:grid-cols-1 gap-3 sm:gap-3.5">
-              <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-white/15 shadow-xl group">
-                <img src={IMAGES.trioPescado} alt="Trío Marino" className="w-full h-[135px] sm:h-[173px] object-cover group-hover:scale-105 transition-transform duration-500" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#06182B]/90 via-transparent to-transparent" />
-                <div className="absolute bottom-2.5 left-3 right-3">
-                  <span className="text-[10px] font-extrabold text-[#4ADE80] block">CHICHA GRATIS</span>
-                  <p className="font-black text-xs sm:text-sm">Trío Marino · S/ 28</p>
+            {/* RIGHT EDITORIAL BENTO PHOTO FRAME */}
+            <div className="lg:col-span-6 grid grid-cols-12 gap-3 sm:gap-4">
+              <div className="col-span-12 sm:col-span-8 relative rounded-[26px] overflow-hidden bg-white border border-[#0A2239]/12 shadow-[0_22px_55px_rgba(10,34,57,0.10)] group">
+                <img
+                  src={getDishImage(cevicheDish)}
+                  alt={cevicheDish.name}
+                  className="w-full h-[270px] sm:h-[400px] object-cover group-hover:scale-105 transition-transform duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#081A2C]/85 via-[#081A2C]/15 to-transparent" />
+                <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
+                  <span className="px-3 py-1 rounded-full bg-white/95 text-[#0A2239] text-[10px] font-black uppercase tracking-widest shadow-sm">
+                    01 · Clásico de la casa
+                  </span>
+                </div>
+                <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-2 text-white">
+                  <div>
+                    <p className="font-black text-xl sm:text-2xl leading-tight tracking-tight">{cevicheDish.name}</p>
+                    <p className="text-xs text-white/80 font-medium">Pesca del día · Ají limo · Camote y choclo</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isSoldOut(cevicheDish.id)}
+                    onClick={() => addToCart(cevicheDish)}
+                    className="px-4 py-2.5 rounded-full bg-white hover:bg-[#FCD34D] disabled:opacity-50 text-[#0A2239] font-black text-xs shadow-lg cursor-pointer transition-colors shrink-0 whitespace-nowrap"
+                  >
+                    + {formatPEN(getItemDetails(cevicheDish, null).price)}
+                  </button>
                 </div>
               </div>
-              <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-white/15 shadow-xl group">
-                <img src={IMAGES.ronda} alt="Ronda Marina" className="w-full h-[135px] sm:h-[173px] object-cover group-hover:scale-105 transition-transform duration-500" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#06182B]/90 via-transparent to-transparent" />
-                <div className="absolute bottom-2.5 left-3 right-3">
-                  <span className="text-[10px] font-extrabold text-[#FCD34D] block">3–4 PERSONAS</span>
-                  <p className="font-black text-xs sm:text-sm">Ronda Marina · S/ 50</p>
-                </div>
+
+              <div className="col-span-12 sm:col-span-4 grid grid-cols-2 sm:grid-cols-1 gap-3 sm:gap-4">
+                <Link
+                  href="/promociones/"
+                  onClick={() => playTone('click', soundEnabled)}
+                  className="relative rounded-[22px] overflow-hidden bg-white border border-[#0A2239]/12 shadow-md group"
+                >
+                  <img
+                    src={getDishImage(trioDish)}
+                    alt="Trío Marino"
+                    className="w-full h-[145px] sm:h-[192px] object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#081A2C]/85 via-transparent to-transparent" />
+                  <div className="absolute bottom-3 left-3 right-3 text-white flex items-end justify-between gap-1">
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-[#86EFAC] block">Chicha gratis</span>
+                      <p className="font-black text-sm leading-tight">Trío Marino</p>
+                    </div>
+                    <span className="w-7 h-7 rounded-full bg-white/90 text-[#0A2239] flex items-center justify-center shrink-0">
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </Link>
+
+                <Link
+                  href="/club/"
+                  onClick={() => playTone('click', soundEnabled)}
+                  className="relative rounded-[22px] overflow-hidden bg-white border border-[#0A2239]/12 shadow-md group"
+                >
+                  <img
+                    src={getDishImage(rondaDish)}
+                    alt="Ronda Marina"
+                    className="w-full h-[145px] sm:h-[192px] object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#081A2C]/85 via-transparent to-transparent" />
+                  <div className="absolute bottom-3 left-3 right-3 text-white flex items-end justify-between gap-1">
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-[#FCD34D] block">Para compartir</span>
+                      <p className="font-black text-sm leading-tight">Ronda · S/ 50</p>
+                    </div>
+                    <span className="w-7 h-7 rounded-full bg-white/90 text-[#0A2239] flex items-center justify-center shrink-0">
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </Link>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Animated Infinite Ribbon (Fixed real JSX icons) */}
-        <div className="bg-[#E65127] py-3 overflow-hidden border-t border-white/15">
-          <div className="animate-marquee flex items-center gap-8 text-xs sm:text-sm font-black text-white whitespace-nowrap">
-            {[...marqueeItems, ...marqueeItems].map((item, idx) => (
-              <span key={idx} className="inline-flex items-center gap-2">
-                {item.icon}
-                <span>{item.text}</span>
+        {/* EDITORIAL ARCHITECTURAL MARQUEE RIBBON */}
+        <div className="bg-[#0A2239] py-3.5 overflow-hidden border-t border-[#0A2239]">
+          <div className="animate-marquee flex items-center gap-8 text-[11px] sm:text-xs font-black uppercase tracking-[0.18em] text-white/95 whitespace-nowrap">
+            {[...marqueeFlavors, ...marqueeFlavors].map((txt, idx) => (
+              <span key={idx} className="inline-flex items-center gap-8">
+                <span>{txt}</span>
+                <span className="text-[#F59E0B]">✦</span>
               </span>
             ))}
           </div>
         </div>
       </section>
 
-      {/* LUXURY EXPERIENCE TRUST STRIP */}
-      <section className="max-w-7xl mx-auto px-4 mt-5 sm:mt-6 relative z-20">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-          {[
-            { title: 'Pesca Fresca del Día', sub: 'Preparado al instante', accent: 'from-[#0A2239] to-[#12385E]' },
-            { title: 'Delivery Rápido', sub: 'S/ 2 a S/ 4 · Con GPS', accent: 'from-[#E65127] to-[#C23310]' },
-            { title: '5.0 en Google Maps', sub: '10 reseñas verificadas', accent: 'from-[#D97706] to-[#B45309]' },
-            { title: 'Club VIP de Sellos', sub: 'Sello 4 Chicha · 7 Ruleta', accent: 'from-[#16A34A] to-[#15803D]' },
-          ].map((c) => (
-            <div key={c.title} className="bg-white/95 backdrop-blur-xl rounded-2xl p-3.5 sm:p-4 border border-[#0A2239]/10 shadow-[0_12px_30px_rgba(10,34,57,0.08)] flex items-center gap-2.5 sm:gap-3">
-              <span className={`w-2 sm:w-2.5 h-9 sm:h-10 rounded-full bg-gradient-to-b ${c.accent} shrink-0`} />
-              <div className="min-w-0">
-                <p className="font-black text-xs sm:text-sm text-[#0A2239] leading-tight">{c.title}</p>
-                <p className="text-[10px] sm:text-[11px] font-semibold text-[#64748B] truncate">{c.sub}</p>
-              </div>
-            </div>
-          ))}
+      {/* SECTION 01: "LOS QUE ENTRAN PEGANDO." — NUMBERED SIGNATURE CHAMPIONS */}
+      <section className="max-w-7xl mx-auto px-4 py-12 sm:py-16">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-8 sm:mb-10 pb-5 border-b border-[#0A2239]/12">
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E65127]">
+              Sabor marino con carácter
+            </p>
+            <h2 className="text-3xl sm:text-5xl font-black tracking-[-0.03em] text-[#0A2239] leading-[1.02]">
+              Los que entran pegando.
+            </h2>
+          </div>
+          <Link
+            href="/carta/"
+            onClick={() => playTone('click', soundEnabled)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#0A2239] hover:text-white border border-[#0A2239]/15 text-xs font-black uppercase tracking-wider text-[#0A2239] transition-all"
+          >
+            Ver toda la carta <ArrowUpRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-6">
+          {signatureChampions.map(({ num, kicker, tagline, item, variantId }) => {
+            const livePrice = getItemDetails(item, variantId).price;
+            const out = isSoldOut(item.id);
+            return (
+              <article
+                key={item.id}
+                className="group bg-white rounded-[26px] overflow-hidden border border-[#0A2239]/12 shadow-[0_12px_36px_rgba(10,34,57,0.06)] hover:shadow-[0_22px_50px_rgba(10,34,57,0.12)] hover:-translate-y-1 transition-all duration-300 flex flex-col"
+              >
+                <div className="relative aspect-[4/3] overflow-hidden bg-[#0A2239]/5">
+                  <img
+                    src={getDishImage(item)}
+                    alt={item.name}
+                    className={`w-full h-full object-cover transition-transform duration-700 ${out ? 'grayscale opacity-70' : 'group-hover:scale-105'}`}
+                    loading="lazy"
+                  />
+                  <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between">
+                    <span className="px-3 py-1 rounded-full bg-white/95 text-[#0A2239] text-xs font-black tracking-wider shadow-sm tabular-nums">
+                      {num}
+                    </span>
+                    <span className="px-3.5 py-1 rounded-full bg-[#0A2239] text-[#FCD34D] text-xs font-black shadow-sm tabular-nums">
+                      {formatPEN(livePrice)}
+                    </span>
+                  </div>
+                </div>
+                <div className="p-5 sm:p-6 flex-1 flex flex-col">
+                  <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[#E65127] mb-1">
+                    {kicker}
+                  </p>
+                  <h3 className="text-xl sm:text-2xl font-black tracking-tight text-[#0A2239] mb-2">
+                    {item.name}
+                  </h3>
+                  <p className="text-sm text-[#475569] leading-relaxed mb-5 flex-1">
+                    {tagline}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={out}
+                    onClick={() => addToCart(item, variantId)}
+                    className="w-full min-h-[46px] rounded-full bg-[#FAF7F2] hover:bg-[#E65127] hover:text-white disabled:opacity-50 border border-[#0A2239]/15 hover:border-[#E65127] text-[#0A2239] font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    {out ? 'Agotado por hoy' : `Agregar al pedido · ${formatPEN(livePrice)}`}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
-      {/* INTERACTIVE 3-STEP COMBO BUILDER */}
-      <section className="max-w-7xl mx-auto px-4 py-10 sm:py-12">
-        <div className="bg-white rounded-[28px] sm:rounded-[32px] p-5 sm:p-9 border border-[#0A2239]/10 shadow-[0_18px_50px_rgba(10,34,57,0.08)]">
-          <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-7">
+      {/* SECTION 02: "NUESTRAS CARTAS" — NUMBERED 3-CHAPTER SHOWCASE */}
+      <section className="bg-white border-y border-[#0A2239]/10 py-12 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="max-w-2xl mb-8 sm:mb-10 space-y-1.5">
+            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E65127]">
+              Nuestras cartas
+            </p>
+            <h2 className="text-3xl sm:text-5xl font-black tracking-[-0.03em] text-[#0A2239] leading-[1.02]">
+              Elige tu próximo antojo.
+            </h2>
+            <p className="text-sm sm:text-base text-[#64748B] font-medium pt-1">
+              Desde un ceviche clásico hasta rondas familiares y wok marino, preparados al momento en Anexo 8.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-5 sm:gap-6">
+            {menuChapters.map((ch) => (
+              <Link
+                key={ch.num}
+                href={ch.href}
+                onClick={() => playTone('click', soundEnabled)}
+                className="group rounded-[26px] bg-[#FAF7F2] border border-[#0A2239]/12 overflow-hidden hover:border-[#E65127]/50 hover:shadow-xl transition-all flex flex-col"
+              >
+                <div className="aspect-[16/10] overflow-hidden relative">
+                  <img
+                    src={ch.image}
+                    alt={ch.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    loading="lazy"
+                  />
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-[#0A2239] text-[11px] font-black tracking-wider">
+                    {ch.num}
+                  </span>
+                </div>
+                <div className="p-5 sm:p-6 flex-1 flex flex-col">
+                  <span className="text-[10px] font-black uppercase tracking-[0.18em] text-[#E65127] mb-1">
+                    {ch.kicker}
+                  </span>
+                  <h3 className="text-xl font-black text-[#0A2239] mb-2">{ch.title}</h3>
+                  <p className="text-sm text-[#475569] leading-relaxed mb-5 flex-1">{ch.desc}</p>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#0A2239] group-hover:text-[#E65127] transition-colors">
+                    {ch.cta} <ArrowUpRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 03: INTERACTIVE 3-STEP COMBO BUILDER (CLEAN LIGHT EDITORIAL) */}
+      <section className="max-w-7xl mx-auto px-4 py-12 sm:py-16">
+        <div className="bg-white rounded-[30px] p-5 sm:p-9 border border-[#0A2239]/12 shadow-[0_18px_50px_rgba(10,34,57,0.06)]">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-7 pb-5 border-b border-[#0A2239]/10">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#E65127] mb-1">
-                <Sparkles className="w-4 h-4" /> Armador Interactivo
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.18em] text-[#E65127] mb-1">
+                <Sparkles className="w-3.5 h-3.5" /> Armador Interactivo
               </span>
-              <h2 className="text-2xl sm:text-4xl font-black tracking-tight">Arma tu Dúo o Trío en 3 toques</h2>
+              <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#0A2239]">
+                Arma tu Dúo o Trío en 3 toques.
+              </h2>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#16A34A]/15 text-[#15803D] text-xs font-black">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#DCFCE7] text-[#15803D] text-xs font-black">
               <Gift3D className="w-4 h-4 shrink-0" /> Incluye 1 Chicha Morada GRATIS
             </span>
           </div>
 
           <div className="grid lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
             <div className="lg:col-span-8 grid sm:grid-cols-3 gap-3.5 sm:gap-4">
-              {/* Step 1 */}
-              <div className="p-3.5 sm:p-4 rounded-3xl bg-[#FFFBF5] border border-[#0A2239]/10">
-                <p className="text-xs font-black uppercase text-[#E65127] mb-3">1. Tamaño del combo</p>
+              {/* 01 */}
+              <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#0A2239]/10">
+                <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#E65127] mb-3">01 · Tamaño</p>
                 <div className="grid grid-cols-2 sm:grid-cols-1 gap-2">
                   {[
                     ['duo', 'Dúo Marino', 'Arroz + Ceviche', IMAGES.duoPescado],
@@ -204,21 +410,21 @@ export default function HomeClient() {
                       key={v}
                       type="button"
                       onClick={() => { setComboType(v); playTone('click', soundEnabled); }}
-                      className={`w-full p-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${comboType === v ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-md' : 'bg-white border-[#0A2239]/10 hover:border-[#E65127]'}`}
+                      className={`w-full p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${comboType === v ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-sm' : 'bg-white border-[#0A2239]/10 hover:border-[#E65127]'}`}
                     >
-                      <img src={img} alt={title} className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover shrink-0" />
+                      <img src={img} alt={title} className="w-11 h-11 rounded-lg object-cover shrink-0" />
                       <div className="min-w-0">
                         <span className="block text-xs sm:text-sm font-black truncate">{title}</span>
-                        <span className={`block text-[10px] sm:text-[11px] truncate ${comboType === v ? 'text-white/75' : 'text-[#64748B]'}`}>{sub}</span>
+                        <span className={`block text-[10px] truncate ${comboType === v ? 'text-white/75' : 'text-[#64748B]'}`}>{sub}</span>
                       </div>
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Step 2 */}
-              <div className="p-3.5 sm:p-4 rounded-3xl bg-[#FFFBF5] border border-[#0A2239]/10">
-                <p className="text-xs font-black uppercase text-[#E65127] mb-3">2. Elige tu arroz</p>
+              {/* 02 */}
+              <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#0A2239]/10">
+                <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#E65127] mb-3">02 · Arroz</p>
                 <div className="grid grid-cols-2 sm:grid-cols-1 gap-2">
                   {[
                     ['arroz-mariscos', 'Arroz Mariscos', 'Jugoso al pisco', IMAGES.arroz],
@@ -228,21 +434,21 @@ export default function HomeClient() {
                       key={v}
                       type="button"
                       onClick={() => { setComboRice(v); playTone('click', soundEnabled); }}
-                      className={`w-full p-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${comboRice === v ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-md' : 'bg-white border-[#0A2239]/10 hover:border-[#E65127]'}`}
+                      className={`w-full p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${comboRice === v ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-sm' : 'bg-white border-[#0A2239]/10 hover:border-[#E65127]'}`}
                     >
-                      <img src={img} alt={title} className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover shrink-0" />
+                      <img src={img} alt={title} className="w-11 h-11 rounded-lg object-cover shrink-0" />
                       <div className="min-w-0">
                         <span className="block text-xs sm:text-sm font-black truncate">{title}</span>
-                        <span className={`block text-[10px] sm:text-[11px] truncate ${comboRice === v ? 'text-white/75' : 'text-[#64748B]'}`}>{sub}</span>
+                        <span className={`block text-[10px] truncate ${comboRice === v ? 'text-white/75' : 'text-[#64748B]'}`}>{sub}</span>
                       </div>
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Step 3 */}
-              <div className="p-3.5 sm:p-4 rounded-3xl bg-[#FFFBF5] border border-[#0A2239]/10">
-                <p className="text-xs font-black uppercase text-[#E65127] mb-3">3. Tu ceviche</p>
+              {/* 03 */}
+              <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#0A2239]/10">
+                <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#E65127] mb-3">03 · Ceviche</p>
                 <div className="grid grid-cols-2 sm:grid-cols-1 gap-2">
                   {[
                     ['pota', 'De Pota', 'Tierna y fresca', IMAGES.cevichePota],
@@ -252,12 +458,12 @@ export default function HomeClient() {
                       key={v}
                       type="button"
                       onClick={() => { setComboFish(v); playTone('click', soundEnabled); }}
-                      className={`w-full p-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${comboFish === v ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-md' : 'bg-white border-[#0A2239]/10 hover:border-[#E65127]'}`}
+                      className={`w-full p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${comboFish === v ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-sm' : 'bg-white border-[#0A2239]/10 hover:border-[#E65127]'}`}
                     >
-                      <img src={img} alt={title} className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover shrink-0" />
+                      <img src={img} alt={title} className="w-11 h-11 rounded-lg object-cover shrink-0" />
                       <div className="min-w-0">
                         <span className="block text-xs sm:text-sm font-black truncate">{title}</span>
-                        <span className={`block text-[10px] sm:text-[11px] truncate ${comboFish === v ? 'text-white/75' : 'text-[#64748B]'}`}>{sub}</span>
+                        <span className={`block text-[10px] truncate ${comboFish === v ? 'text-white/75' : 'text-[#64748B]'}`}>{sub}</span>
                       </div>
                     </button>
                   ))}
@@ -265,13 +471,13 @@ export default function HomeClient() {
               </div>
             </div>
 
-            {/* Live Summary Card */}
-            <div className="lg:col-span-4 rounded-3xl bg-gradient-to-br from-[#071A2F] to-[#123659] text-white p-5 sm:p-6 flex flex-col justify-between shadow-xl">
+            {/* Clean Live Summary Card */}
+            <div className="lg:col-span-4 rounded-2xl bg-[#0A2239] text-white p-5 sm:p-6 flex flex-col justify-between shadow-lg">
               <div>
                 <div className="flex items-center gap-3 mb-4">
-                  <img src={comboObj.image} alt={comboObj.name} className="w-16 h-16 rounded-2xl object-cover ring-2 ring-[#FCD34D]/60 shrink-0" />
+                  <img src={getDishImage(comboObj)} alt={comboObj.name} className="w-16 h-16 rounded-xl object-cover ring-2 ring-[#FCD34D]/60 shrink-0" />
                   <div>
-                    <span className="text-[11px] font-extrabold text-[#4ADE80]">TU COMBO LISTO</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.16em] text-[#4ADE80]">Tu combo listo</span>
                     <h3 className="font-black text-xl leading-tight">{comboObj.name}</h3>
                   </div>
                 </div>
@@ -283,16 +489,16 @@ export default function HomeClient() {
                 </ul>
               </div>
               <div>
-                <div className="flex items-baseline justify-between mb-3">
-                  <span className="text-xs text-white/65 font-bold">Total del combo</span>
-                  <span className="text-3xl font-black text-[#FCD34D] tabular-nums">{formatPEN(comboObj.price)}</span>
+                <div className="flex items-baseline justify-between mb-3 pt-3 border-t border-white/15">
+                  <span className="text-xs text-white/70 font-bold uppercase tracking-wider">Total</span>
+                  <span className="text-3xl font-black text-[#FCD34D] tabular-nums">{formatPEN(comboPrice)}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => addToCart(comboObj, comboRice)}
-                  className="w-full min-h-[50px] rounded-2xl bg-[#E65127] hover:bg-[#cf451f] text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-all"
+                  className="w-full min-h-[48px] rounded-full bg-[#E65127] hover:bg-[#cf451f] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-all"
                 >
-                  <Plus className="w-5 h-5" /> Agregar este combo al pedido
+                  <Plus className="w-4 h-4" /> Agregar combo al pedido
                 </button>
               </div>
             </div>
@@ -300,92 +506,116 @@ export default function HomeClient() {
         </div>
       </section>
 
-      {/* FEATURED FAVORITES */}
-      <section className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-6 sm:mb-7">
-          <div>
-            <span className="text-xs font-black uppercase tracking-wider text-[#E65127]">Los más pedidos</span>
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight">Platos Estrella de la Casa</h2>
+      {/* SECTION 04: CLUB VIP & RULETA (LIGHT EDITORIAL GOLD CARD) */}
+      <section className="max-w-7xl mx-auto px-4 pb-12">
+        <div className="rounded-[30px] bg-white border border-[#F59E0B]/45 p-6 sm:p-9 shadow-[0_14px_40px_rgba(245,158,11,0.10)] grid lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-8 space-y-3">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF3C7] text-[#B45309] text-[11px] font-black uppercase tracking-[0.14em]">
+              <Gift3D className="w-4 h-4 shrink-0" /> Club VIP · Tarjeta Digital
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#0A2239] leading-[1.08]">
+              Junta 7 sellos y gira la Ruleta VIP de hasta S/ 100.
+            </h2>
+            <div className="grid sm:grid-cols-3 gap-2.5 pt-1 text-xs">
+              <div className="p-3 rounded-2xl bg-[#FAF7F2] border border-[#0A2239]/10">
+                <span className="font-black text-[#E65127] block mb-0.5">01 · Al registrarte</span>
+                <span className="font-bold text-[#0A2239]">1.er sello de regalo gratis</span>
+              </div>
+              <div className="p-3 rounded-2xl bg-[#FAF7F2] border border-[#0A2239]/10">
+                <span className="font-black text-[#E65127] block mb-0.5">02 · Sello 4</span>
+                <span className="font-bold text-[#0A2239]">Chicha personal + cancha</span>
+              </div>
+              <div className="p-3 rounded-2xl bg-[#FAF7F2] border border-[#0A2239]/10">
+                <span className="font-black text-[#E65127] block mb-0.5">03 · Sello 7</span>
+                <span className="font-bold text-[#0A2239]">Giro en Ruleta de 13 premios</span>
+              </div>
+            </div>
           </div>
-          <Link href="/carta/" className="inline-flex items-center gap-1.5 text-sm font-black text-[#E65127] hover:underline">
-            Ver carta completa <ArrowRight className="w-4 h-4" />
+          <div className="lg:col-span-4 flex flex-col gap-2.5 lg:items-end">
+            <Link
+              href="/club/"
+              onClick={() => playTone('click', soundEnabled)}
+              className="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-7 min-h-[52px] rounded-full bg-[#0A2239] hover:bg-[#E65127] text-white font-black text-xs uppercase tracking-wider shadow-lg transition-all"
+            >
+              Activar mi Tarjeta VIP <ArrowUpRight className="w-4 h-4" />
+            </Link>
+            <p className="text-[11px] font-bold text-[#64748B] text-center lg:text-right">
+              Solo con tu nombre y celular · +2 sellos por amigo invitado
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 05: FEATURED DISHES GRID */}
+      <section className="max-w-7xl mx-auto px-4 pb-12">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-7 pb-4 border-b border-[#0A2239]/12">
+          <div>
+            <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E65127]">Favoritos de Jicamarca</span>
+            <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#0A2239]">Platos Estrella de la Casa</h2>
+          </div>
+          <Link href="/carta/" className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#0A2239] hover:text-[#E65127]">
+            Ver carta completa <ArrowUpRight className="w-4 h-4" />
           </Link>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-          {[MENU_ITEMS[0], PROMOS[3], MENU_ITEMS[4], PROMOS[4], MENU_ITEMS[5], MENU_ITEMS[6]].map((item) => (
+          {[MENU_ITEMS[0], PROMOS[3], MENU_ITEMS[4], PROMOS[4], MENU_ITEMS[5], MENU_ITEMS[7]].map((item) => (
             <DishCard key={item.id} item={item} />
           ))}
         </div>
       </section>
 
-      {/* CLUB BEBÉ CANGREJO — TARJETA DE SELLOS DIGITAL */}
-      <section className="max-w-7xl mx-auto px-4 py-6">
-        <div className="rounded-[28px] sm:rounded-[32px] bg-gradient-to-r from-[#081726] via-[#0F2640] to-[#19385A] text-white p-6 sm:p-9 border border-[#F59E0B]/30 shadow-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B]/20 text-[#FCD34D] text-xs font-black">
-              <Gift3D className="w-4 h-4 shrink-0" /> NUEVO · TARJETA DIGITAL DE SELLOS
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-black leading-tight">Junta 7 sellos (1.° gratis) y gira la Ruleta VIP: Platos GRATIS, S/ 15, S/ 30, S/ 50 y hasta S/ 100</h2>
-            <p className="text-sm text-white/80">
-              Activa tu tarjeta digital con QR en 10 segundos y gana <strong>+2 sellos extra</strong> por cada amigo que invites con tu código.
-            </p>
+      {/* SECTION 06: EDITORIAL PHOTO GALLERY */}
+      <section className="bg-white border-y border-[#0A2239]/10 py-12 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-7">
+            <div>
+              <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E65127]">Galería Gastronómica</span>
+              <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#0A2239]">Así servimos en Bebé Cangrejo.</h2>
+            </div>
+            <p className="text-xs sm:text-sm text-[#64748B] font-medium">Toca cualquier foto para verla en grande y pedir</p>
           </div>
-          <Link
-            href="/club/"
-            className="w-full lg:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-7 min-h-[52px] rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#E65127] hover:from-[#D97706] hover:to-[#cf451f] text-white font-black text-sm shadow-xl"
-          >
-            Activar mi Tarjeta VIP <ArrowRight className="w-4 h-4" />
-          </Link>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            {GALLERY_ITEMS.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => { playTone('click', soundEnabled); setLightboxItem(g); }}
+                className="group relative aspect-[4/3] rounded-2xl overflow-hidden border border-[#0A2239]/12 shadow-sm text-left cursor-pointer"
+              >
+                <img src={g.image} alt={g.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#081A2C]/80 via-[#081A2C]/10 to-transparent" />
+                <span className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 text-[#0A2239] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow">
+                  <ZoomIn className="w-4 h-4" />
+                </span>
+                <div className="absolute bottom-2.5 left-3 right-3 text-white">
+                  <p className="font-extrabold text-xs sm:text-sm leading-tight">{g.title}</p>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* INTERACTIVE PHOTO GALLERY */}
-      <section className="max-w-7xl mx-auto px-4 py-10 sm:py-12">
-        <div className="flex flex-wrap items-end justify-between gap-3 mb-6 sm:mb-7">
-          <div>
-            <span className="text-xs font-black uppercase tracking-wider text-[#E65127]">Galería Gastronómica</span>
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight">Así servimos en Bebé Cangrejo</h2>
-          </div>
-          <p className="text-xs sm:text-sm text-[#64748B]">Toca cualquier foto para verla en grande y pedir</p>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          {GALLERY_ITEMS.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => { playTone('click', soundEnabled); setLightboxItem(g); }}
-              className="group relative aspect-[4/3] rounded-2xl sm:rounded-3xl overflow-hidden border border-[#0A2239]/10 shadow-md text-left cursor-pointer"
-            >
-              <img src={g.image} alt={g.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#06182B]/85 via-[#06182B]/15 to-transparent" />
-              <span className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 text-[#0A2239] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow">
-                <ZoomIn className="w-4 h-4" />
-              </span>
-              <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                <p className="font-extrabold text-xs sm:text-sm leading-tight">{g.title}</p>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* VERIFIED GOOGLE REVIEWS + INTERACTIVE 5-STAR REVIEW EXPRESS */}
-      <section className="max-w-7xl mx-auto px-4 py-8 sm:py-10 space-y-8">
+      {/* SECTION 07: REVIEWS + ENCUÉNTRANOS EDITORIAL BLOCK */}
+      <section className="max-w-7xl mx-auto px-4 py-12 sm:py-16 space-y-10">
         <div>
-          <div className="text-center max-w-2xl mx-auto mb-7">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FEF3C7] text-[#B45309] text-xs font-black mb-2">
-              <Star className="w-3.5 h-3.5 fill-current" /> 5.0 Estrellas en Google Maps
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight">Lo que dicen nuestros clientes</h2>
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-7 pb-4 border-b border-[#0A2239]/12">
+            <div>
+              <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E65127]">Reseñas verificadas · 5.0 ★</span>
+              <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#0A2239]">Lo que dicen nuestros clientes.</h2>
+            </div>
           </div>
           <div className="grid md:grid-cols-3 gap-4 sm:gap-5">
-            {REVIEWS.map((r) => (
-              <div key={r.id} className="bg-white rounded-3xl p-5 sm:p-6 border border-[#0A2239]/10 shadow-sm hover:shadow-lg transition-shadow flex flex-col">
-                <div className="flex items-center gap-1 text-[#F59E0B] mb-3">
-                  {[...Array(r.rating)].map((_, idx) => <Star key={idx} className="w-4 h-4 fill-current" />)}
+            {REVIEWS.map((r, i) => (
+              <div key={r.id} className="bg-white rounded-2xl p-6 border border-[#0A2239]/12 shadow-sm hover:shadow-md transition-shadow flex flex-col">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-0.5 text-[#F59E0B]">
+                    {[...Array(r.rating)].map((_, idx) => <Star key={idx} className="w-4 h-4 fill-current" />)}
+                  </div>
+                  <span className="text-[11px] font-black text-[#0A2239]/35">0{i + 1}</span>
                 </div>
-                <p className="text-base font-medium text-[#0A2239] mb-4">“{r.text}”</p>
-                <div className="mt-auto pt-2 flex items-center justify-between text-xs text-[#64748B]">
+                <p className="text-base font-medium text-[#0A2239] mb-4 leading-relaxed">“{r.text}”</p>
+                <div className="mt-auto pt-3 border-t border-[#0A2239]/8 flex items-center justify-between text-xs text-[#64748B]">
                   <span className="font-extrabold text-[#0A2239]">{r.author}</span>
                   <span>{r.source} ✓</span>
                 </div>
@@ -395,6 +625,42 @@ export default function HomeClient() {
         </div>
 
         <ReviewWidget />
+
+        {/* ENCUÉNTRANOS EDITORIAL STRIP */}
+        <div className="rounded-[28px] bg-white border border-[#0A2239]/12 p-6 sm:p-9 grid md:grid-cols-12 gap-6 items-center">
+          <div className="md:col-span-7 space-y-2">
+            <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E65127]">Encuéntranos</span>
+            <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#0A2239]">
+              El plan empieza en Anexo 8.
+            </h2>
+            <p className="text-sm text-[#475569] flex items-start gap-2 pt-1">
+              <MapPin className="w-4 h-4 text-[#E65127] shrink-0 mt-0.5" />
+              <span>{RESTAURANT.address}</span>
+            </p>
+            <p className="text-sm text-[#475569] flex items-center gap-2">
+              <Clock className="w-4 h-4 text-[#E65127] shrink-0" />
+              <span>{RESTAURANT.schedule.weekends}</span>
+            </p>
+          </div>
+          <div className="md:col-span-5 flex flex-wrap gap-2.5 md:justify-end">
+            <a
+              href={RESTAURANT.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-5 py-3 rounded-full bg-[#0A2239] hover:bg-[#133659] text-white font-black text-xs uppercase tracking-wider transition-all"
+            >
+              Cómo llegar <ArrowUpRight className="w-4 h-4" />
+            </a>
+            <a
+              href={`https://wa.me/${RESTAURANT.whatsappNumber}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-5 py-3 rounded-full bg-[#FAF7F2] hover:bg-[#DCFCE7] border border-[#0A2239]/15 text-[#0A2239] font-black text-xs uppercase tracking-wider transition-all"
+            >
+              <MessageCircle className="w-4 h-4 text-[#16A34A]" /> WhatsApp
+            </a>
+          </div>
+        </div>
       </section>
     </div>
   );
