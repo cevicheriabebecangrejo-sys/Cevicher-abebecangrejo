@@ -64,7 +64,7 @@ export default function DishCard({ item }) {
           type="button"
           onClick={() => toggleFavorite(item.id)}
           aria-label="Guardar en favoritos"
-          className={`absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md transition-all cursor-pointer shadow ${isFav ? 'bg-[#E65127] text-white scale-105' : 'bg-white/90 text-[#0A2239]/70 hover:text-[#0284C7]'}`}
+          className={`absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md transition-all cursor-pointer shadow ${isFav ? 'bg-[#0284C7] text-white scale-105' : 'bg-white/90 text-[#0A2239]/70 hover:text-[#0284C7]'}`}
         >
           <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
         </button>
@@ -113,11 +113,11 @@ export default function DishCard({ item }) {
                     type="button"
                     disabled={soldOut}
                     onClick={() => { setSelectedVariants((p) => ({ ...p, [item.id]: v.id })); playTone('click', soundEnabled); }}
-                    className={`relative min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${active ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-sm' : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15 hover:border-[#E65127]'}`}
+                    className={`relative min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${active ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-sm' : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15 hover:border-[#0284C7]'}`}
                   >
                     <span className="text-[10.5px] sm:text-xs leading-tight whitespace-nowrap">{v.label}</span>
                     {vCount > 0 && (
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black shrink-0 ${active ? 'bg-[#E65127] text-white' : 'bg-[#E65127]/15 text-[#E65127]'}`}>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black shrink-0 ${active ? 'bg-[#0284C7] text-white' : 'bg-[#0284C7]/15 text-[#0284C7]'}`}>
                         {vCount}
                       </span>
                     )}

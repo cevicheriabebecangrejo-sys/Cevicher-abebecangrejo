@@ -269,7 +269,7 @@ export default function StoriesBar() {
             <Link
               href={current.href || '/club/'}
               onClick={() => setActiveIdx(null)}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#E65127] text-[#06182B] font-black text-sm shadow-xl flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#0284C7] text-[#06182B] font-black text-sm shadow-xl flex items-center justify-center gap-2"
             >
               <Sparkles className="w-4 h-4" /> Ir a la Ruleta VIP
             </Link>

@@ -486,7 +486,7 @@ export default function Shell({ children }) {
               <button
                 type="button"
                 onClick={() => {
-                  playTone('pop', soundEnabled);
+                  playTone('reserve', soundEnabled);
                   setIsReserveOpen(true);
                 }}
                 className="px-2.5 py-0.5 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white text-[10px] sm:text-[11px] font-black whitespace-nowrap cursor-pointer shrink-0"
@@ -564,7 +564,7 @@ export default function Shell({ children }) {
               <Link
                 key={n.href}
                 href={n.href}
-                onClick={() => playTone('click', soundEnabled)}
+                onClick={() => playTone(n?.href === '/promociones/' ? 'promo' : n?.href === '/club/' ? 'vip' : 'click', soundEnabled)}
                 className={`px-3.5 py-2 rounded-xl text-xs xl:text-sm font-extrabold whitespace-nowrap transition-all ${isActive(n.href) ? 'bg-[#0A2239] text-white shadow' : 'text-[#0A2239]/75 hover:bg-[#0A2239]/5 hover:text-[#0A2239]'}`}
               >
                 {n.label}
@@ -612,7 +612,7 @@ export default function Shell({ children }) {
             </button>
             <button
               type="button"
-              onClick={() => { playTone('click', soundEnabled); setIsCartOpen(true); }}
+              onClick={() => { playTone('cart', soundEnabled); setIsCartOpen(true); }}
               className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 h-9 sm:h-11 rounded-2xl bg-gradient-to-r from-[#0284C7] to-[#0891B2] hover:from-[#0369A1] hover:to-[#b83714] text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-[#0284C7]/25 transition-all cursor-pointer whitespace-nowrap shrink-0"
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
@@ -831,7 +831,7 @@ export default function Shell({ children }) {
         })}
         <button
           type="button"
-          onClick={() => { playTone('click', soundEnabled); setIsCartOpen(true); }}
+          onClick={() => { playTone('cart', soundEnabled); setIsCartOpen(true); }}
           className="btn-ocean-motion tap-bounce relative flex flex-col items-center justify-center py-2 rounded-[20px] text-[10.5px] font-black text-white shadow-md cursor-pointer"
         >
           <ShoppingBag className="w-[19px] h-[19px] mb-0.5 text-white" />Pedido
@@ -1360,7 +1360,7 @@ export default function Shell({ children }) {
                       </button>
                       {customer.tableNumber && (
                         <button type="button" onClick={() => setCustomer((p) => ({ ...p, deliveryType: 'mesa' }))} className={`py-2.5 px-2 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center justify-center gap-1 ${customer.deliveryType === 'mesa' ? 'bg-[#16A34A] text-white border-[#16A34A] shadow' : 'bg-[#F5FBFF] border-[#0A2239]/15'}`}>
-                          <Utensils className="w-3.5 h-3.5" /> Mesa {customer.tableNumber}
+                          <Utensils className="w-3.5 h-3.5" /> {customer.tableNumber?.startsWith('Reserva') ? 'En mesa' : `Mesa ${customer.tableNumber}`}
                         </button>
                       )}
                     </div>
@@ -1392,7 +1392,7 @@ export default function Shell({ children }) {
 
                     {customer.deliveryType === 'mesa' && customer.tableNumber ? (
                       <div className="p-3 rounded-xl bg-[#F0FDF4] border border-[#16A34A]/25 text-xs text-[#166534]">
-                        <p className="font-extrabold">🪑 Atención en Mesa {customer.tableNumber} (sin costo de envío).</p>
+                        <p className="font-extrabold">🪑 {customer.tableNumber?.startsWith('Reserva') ? 'Reserva en mesa en local' : `Atención en Mesa ${customer.tableNumber}`} (sin costo de envío).</p>
                       </div>
                     ) : customer.deliveryType === 'delivery' ? (
                       <div className="space-y-3">
@@ -1661,7 +1661,7 @@ export default function Shell({ children }) {
                     </div>
                   ) : (
                     <div className="flex justify-between items-center text-xs font-bold text-[#15803D]">
-                      <span>{customer.deliveryType === 'mesa' ? `Mesa ${customer.tableNumber}` : 'Recojo en tienda'}</span>
+                      <span>{customer.deliveryType === 'mesa' ? (customer.tableNumber?.startsWith('Reserva') ? `🪑 ${customer.tableNumber}` : `Mesa ${customer.tableNumber || 'en local'}`) : 'Recojo en tienda'}</span>
                       <span>GRATIS</span>
                     </div>
                   )}
@@ -1778,13 +1778,19 @@ export default function Shell({ children }) {
                   </button>
                 ))}
               </div>
+
             </div>
 
             <button
               type="button"
               onClick={() => {
                 const slot = `${resDay} · ${resTime}`;
-                setCustomer((p) => ({ ...p, scheduledSlot: slot, deliveryType: resMode }));
+                setCustomer((p) => ({
+                  ...p,
+                  scheduledSlot: slot,
+                  deliveryType: resMode,
+                  tableNumber: resMode === 'mesa' ? (p.tableNumber || 'Reserva en mesa') : p.tableNumber,
+                }));
                 setIsReserveOpen(false);
                 playTone('chime', soundEnabled);
                 if (cart.length > 0) {

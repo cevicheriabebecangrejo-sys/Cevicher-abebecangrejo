@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { ensureAllTables, verifyOwnerPin, checkPinRateLimit, recordPinFailure, clearPinFailures, cleanText, cleanGpsUrl, genVipCode } from '../../../lib/db';
+import { ensureAllTables, verifyOwnerPin, verifyMasterPassword, checkPinRateLimit, recordPinFailure, clearPinFailures, cleanText, cleanGpsUrl, genVipCode } from '../../../lib/db';
 import { ALL_CATALOG } from '../../../data/restaurant';
 
 export const dynamic = 'force-dynamic';
@@ -491,5 +491,24 @@ export async function PATCH(req) {
     return NextResponse.json({ ok: true, status: nextStatus, stockUpdated });
   } catch (e) {
     return NextResponse.json({ error: e.message || 'Error actualizando pedido.' }, { status: 500 });
+  }
+}
+
+export async function DELETE(req) {
+  try {
+    const body = await req.json();
+    if (!verifyOwnerPin(body?.pin)) {
+      return NextResponse.json({ error: 'PIN incorrecto.' }, { status: 401 });
+    }
+    if (!verifyMasterPassword(body?.masterPass)) {
+      return NextResponse.json({ error: 'Activa el Permiso Maestro arriba para borrar pedidos.' }, { status: 403 });
+    }
+    const orderCode = String(body?.orderCode || '').trim();
+    if (!orderCode) return NextResponse.json({ error: 'Falta código de pedido.' }, { status: 400 });
+    const sql = await ensureAllTables();
+    await sql`DELETE FROM orders WHERE order_code = ${orderCode}`;
+    return NextResponse.json({ ok: true, deleted: orderCode }, { status: 200 });
+  } catch (e) {
+    return NextResponse.json({ error: e.message || 'Error borrando pedido.' }, { status: 500 });
   }
 }

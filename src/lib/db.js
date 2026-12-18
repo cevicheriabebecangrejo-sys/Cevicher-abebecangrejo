@@ -18,6 +18,24 @@ export function verifyOwnerPin(pin) {
   } catch {
     return false;
   }
+
+export function verifyMasterPassword(pass) {
+  const norm = (s) =>
+    String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, '')
+      .trim();
+  const expected = norm(process.env.MASTER_PASSWORD || 'cevicheria 2002');
+  const given = norm(pass);
+  if (!given || given.length !== expected.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(given, 'utf8'), Buffer.from(expected, 'utf8'));
+  } catch {
+    return false;
+  }
+}
 }
 
 // In-memory brute-force protection per IP for Owner PIN endpoints

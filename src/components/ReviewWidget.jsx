@@ -92,7 +92,7 @@ export default function ReviewWidget({ compact = false }) {
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => playTone('chime', soundEnabled)}
-          className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#E65127] hover:from-[#D97706] hover:to-[#cf451f] text-white font-black text-xs sm:text-sm whitespace-nowrap shrink-0 shadow-xl shadow-[#E65127]/30 transition-all"
+          className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#0284C7] hover:from-[#D97706] hover:to-[#cf451f] text-white font-black text-xs sm:text-sm whitespace-nowrap shrink-0 shadow-xl shadow-[#0284C7]/30 transition-all"
         >
           <Star className="w-5 h-5 fill-current" /> Publicar mis 5 ⭐ en Google Maps <ExternalLink className="w-4 h-4" />
         </a>

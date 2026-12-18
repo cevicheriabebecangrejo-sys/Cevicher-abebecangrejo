@@ -9,7 +9,7 @@ function MiniWheelIcon({ className = 'w-5 h-5' }) {
   return (
     <svg viewBox="0 0 36 36" className={className} aria-hidden="true">
       <circle cx="18" cy="18" r="16.5" fill="#0A2239" stroke="#FDE047" strokeWidth="2.4" />
-      <path d="M18 18 L18 2.5 A15.5 15.5 0 0 1 31.4 10.2 Z" fill="#E65127" />
+      <path d="M18 18 L18 2.5 A15.5 15.5 0 0 1 31.4 10.2 Z" fill="#0284C7" />
       <path d="M18 18 L31.4 10.2 A15.5 15.5 0 0 1 31.4 25.8 Z" fill="#059669" />
       <path d="M18 18 L31.4 25.8 A15.5 15.5 0 0 1 18 33.5 Z" fill="#0284C7" />
       <path d="M18 18 L18 33.5 A15.5 15.5 0 0 1 4.6 25.8 Z" fill="#7C3AED" />
@@ -216,12 +216,12 @@ export default function ClubClient() {
             <button
               type="button"
               onClick={() => { playTone('pop', soundEnabled); setWheelOpen(true); }}
-              className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#E65127] hover:opacity-95 text-[#06182B] font-black text-xs sm:text-sm shadow-lg flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#0284C7] hover:opacity-95 text-[#06182B] font-black text-xs sm:text-sm shadow-lg flex items-center gap-2 cursor-pointer"
             >
               <MiniWheelIcon className="w-5 h-5 shrink-0" />
               {member && member.stamps >= MAX_STAMPS ? '¡GIRAR MI RULETA VIP AHORA!' : 'Ver premios de la Ruleta VIP'}
             </button>
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#F59E0B]/20 to-[#E65127]/20 border border-[#FDE047]/55 text-[#FEF08A] text-xs font-black shadow-sm">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#F59E0B]/20 to-[#0284C7]/20 border border-[#FDE047]/55 text-[#FEF08A] text-xs font-black shadow-sm">
               <Trophy className="w-4 h-4 text-[#FDE047] shrink-0" />
               Premio mayor: Hasta S/ 100 + Platos GRATIS
             </span>
@@ -235,7 +235,7 @@ export default function ClubClient() {
             {formRef && (
               <div className="p-4 rounded-2xl bg-gradient-to-r from-[#FFF7ED] via-[#FEF3C7] to-[#DCFCE7] border-2 border-[#F59E0B]/50 space-y-1 shadow-sm">
                 <p className="text-xs font-black uppercase text-[#B45309] flex items-center gap-1.5">
-                  <Gift className="w-4 h-4 text-[#E65127]" /> ¡Invitación VIP recibida!
+                  <Gift className="w-4 h-4 text-[#0284C7]" /> ¡Invitación VIP recibida!
                 </p>
                 <p className="text-sm font-black text-[#0A2239]">
                   {formRefName ? `¡${formRefName} te regaló tu Sello 1 GRATIS en Bebé Cangrejo! 🦀` : '¡Un amigo te regaló tu Sello 1 GRATIS en Bebé Cangrejo! 🦀'}
@@ -250,12 +250,12 @@ export default function ClubClient() {
 
             <div>
               <label className="block text-xs font-extrabold uppercase text-[#64748B] mb-1.5">Tu nombre *</label>
-              <input value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="Ej: Luisa Ramírez" className="w-full h-12 px-4 rounded-2xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm font-medium focus:outline-none focus:border-[#E65127]" />
+              <input value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="Ej: Luisa Ramírez" className="w-full h-12 px-4 rounded-2xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm font-medium focus:outline-none focus:border-[#0284C7]" />
             </div>
 
             <div>
               <label className="block text-xs font-extrabold uppercase text-[#64748B] mb-1.5">Tu celular WhatsApp *</label>
-              <input value={formPhone} onChange={(e) => setFormPhone(e.target.value)} placeholder="Ej: 987 654 321" inputMode="tel" className="w-full h-12 px-4 rounded-2xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm font-medium focus:outline-none focus:border-[#E65127]" />
+              <input value={formPhone} onChange={(e) => setFormPhone(e.target.value)} placeholder="Ej: 987 654 321" inputMode="tel" className="w-full h-12 px-4 rounded-2xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm font-medium focus:outline-none focus:border-[#0284C7]" />
             </div>
 
             <div className="p-4 rounded-2xl bg-[#FFF9F2] border border-[#F59E0B]/30 space-y-2.5">
@@ -268,7 +268,7 @@ export default function ClubClient() {
 
             {formErr && <p className="text-xs font-bold text-[#DC2626]">{formErr}</p>}
 
-            <button type="submit" disabled={loading} className="w-full min-h-[52px] rounded-2xl bg-gradient-to-r from-[#E65127] to-[#D9431A] hover:from-[#cf451f] hover:to-[#b83714] disabled:opacity-60 text-white font-black text-base shadow-lg cursor-pointer">
+            <button type="submit" disabled={loading} className="w-full min-h-[52px] rounded-2xl bg-gradient-to-r from-[#0284C7] to-[#D9431A] hover:from-[#cf451f] hover:to-[#b83714] disabled:opacity-60 text-white font-black text-base shadow-lg cursor-pointer">
               {loading ? 'Conectando...' : 'Ver / Activar mi Tarjeta Digital'}
             </button>
           </form>
@@ -404,10 +404,10 @@ export default function ClubClient() {
               <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#F59E0B]/40 shadow-sm flex items-center gap-3.5">
                 <div className="relative w-16 h-16 rounded-2xl overflow-hidden ring-2 ring-[#F59E0B] shadow-md shrink-0">
                   <img src={IMAGES.cevichePescado} alt="Premios Ruleta VIP" className="w-full h-full object-cover" />
-                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-r from-[#E65127] to-[#F59E0B] text-white text-[9px] font-black text-center py-0.5">HASTA S/100</span>
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-r from-[#0284C7] to-[#F59E0B] text-white text-[9px] font-black text-center py-0.5">HASTA S/100</span>
                 </div>
                 <div>
-                  <p className="text-[11px] font-extrabold uppercase text-[#E65127] flex items-center gap-1">
+                  <p className="text-[11px] font-extrabold uppercase text-[#0284C7] flex items-center gap-1">
                     <Sparkles className="w-3 h-3" /> Premio mayor al 7.° sello
                   </p>
                   <p className="font-black text-sm text-[#0A2239] mt-0.5">{REWARD_TEXT}</p>
@@ -445,10 +445,10 @@ export default function ClubClient() {
             </button>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={copyInviteLink} className="py-2.5 px-3 rounded-xl bg-[#FFFBF5] hover:bg-[#FFF3E8] border border-[#0A2239]/15 text-[#0A2239] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
-                {copiedLink ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5 text-[#E65127]" />}
+                {copiedLink ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5 text-[#0284C7]" />}
                 {copiedLink ? '¡Enlace copiado!' : 'Copiar enlace'}
               </button>
-              <button type="button" onClick={shareInviteNative} className="py-2.5 px-3 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+              <button type="button" onClick={shareInviteNative} className="py-2.5 px-3 rounded-xl bg-[#0A2239] hover:bg-[#0284C7] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
                 <Share2 className="w-3.5 h-3.5" /> Más apps
               </button>
             </div>

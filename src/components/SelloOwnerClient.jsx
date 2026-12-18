@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
-  Star, Gift, Plus, Minus, Lock, Search, RefreshCw, UserPlus,
+  Star, Gift, Plus, Minus, Lock, Unlock, ShieldCheck, Search, RefreshCw, UserPlus,
   ShoppingBag, Tag, Power, MessageCircle, Flame, Bike, PackageCheck,
   Trash2, Copy, Check, Utensils, TrendingUp, QrCode, X, ExternalLink,
   Volume2, VolumeX, Megaphone, Printer, Ban, Share2, Camera, RotateCcw, Sparkles } from 'lucide-react';
@@ -38,6 +38,10 @@ export default function SelloOwnerClient() {
   const [unlocked, setUnlocked] = useState(false);
   const [pin, setPin] = useState('');
   const [savedPin, setSavedPin] = useState('');
+  const [masterUnlocked, setMasterUnlocked] = useState(false);
+  const [showMasterPrompt, setShowMasterPrompt] = useState(false);
+  const [masterInput, setMasterInput] = useState('');
+  const [savedMasterPass, setSavedMasterPass] = useState('');
   const [err, setErr] = useState('');
   const [okMsg, setOkMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -534,6 +538,85 @@ export default function SelloOwnerClient() {
     flashOk(`Premio canjeado para ${cli.name}`);
   };
 
+  const handleUnlockMaster = async (e) => {
+    e.preventDefault();
+    if (!masterInput.trim()) return;
+    setBusy(true);
+    setErr('');
+    try {
+      const res = await fetch('/api/sello/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: savedPin, action: 'verify_master', masterPass: masterInput }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Contraseña maestra incorrecta');
+      setMasterUnlocked(true);
+      setSavedMasterPass(masterInput);
+      setMasterInput('');
+      setShowMasterPrompt(false);
+      playTone('vip', true);
+      flash('🔓 Permiso Maestro desbloqueado. Ya puedes borrar pruebas y gestionar clientes.');
+    } catch (e2) {
+      setErr(e2.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteMember = async (cli) => {
+    if (!masterUnlocked) {
+      setShowMasterPrompt(true);
+      setErr('🔒 Activa primero el Permiso Maestro arriba para borrar clientes.');
+      return;
+    }
+    if (!window.confirm(`¿Borrar definitivamente a ${cli.name} (${cli.phone}) del Club VIP?`)) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/sello/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: savedPin, masterPass: savedMasterPass, action: 'delete', phone: cli.phone }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error borrando cliente');
+      setMembers(data.members || []);
+      if (selectedPhone === cli.phone) setSelectedPhone(null);
+      playTone('remove', true);
+      flash(`🗑️ Cliente ${cli.name} borrado del Club VIP`);
+    } catch (e2) {
+      setErr(e2.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResetTests = async (scope) => {
+    if (!masterUnlocked) {
+      setShowMasterPrompt(true);
+      return;
+    }
+    const label = scope === 'orders' ? 'TODOS los pedidos de prueba' : scope === 'club' ? 'TODOS los clientes del Club VIP' : 'TODOS los pedidos y clientes VIP de prueba';
+    if (!window.confirm(`⚠️ ¿Seguro que deseas borrar ${label}? Tus platos, fotos y flyers NO se tocan.`)) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/sello/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: savedPin, masterPass: savedMasterPass, action: 'reset_tests', scope }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error limpiando pruebas');
+      playTone('chime', true);
+      flash('✅ Datos de prueba formateados. Base de datos limpia para clientes reales.');
+      await loadAll();
+    } catch (e2) {
+      setErr(e2.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleCreateMember = async (e) => {
     e.preventDefault();
     const clean = newPhone.replace(/\D/g, '');
@@ -779,6 +862,83 @@ export default function SelloOwnerClient() {
             <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} /> Actualizar
           </button>
         </div>
+      </div>
+
+      {/* Doble Verificación — Permiso Maestro */}
+      <div className={`rounded-2xl p-3.5 sm:p-4 border transition-all ${
+        masterUnlocked
+          ? 'bg-[#F0FDF4] border-[#86EFAC]'
+          : 'bg-[#F0F9FF] border-[#0284C7]/25'
+      }`}>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            {masterUnlocked ? (
+              <ShieldCheck className="w-5 h-5 text-[#16A34A] shrink-0" />
+            ) : (
+              <Lock className="w-4 h-4 text-[#0284C7] shrink-0" />
+            )}
+            <p className={`text-xs sm:text-sm font-black ${masterUnlocked ? 'text-[#166534]' : 'text-[#06203A]'}`}>
+              {masterUnlocked
+                ? 'Permiso Maestro activo · Edición y borrado de pruebas habilitados'
+                : '¿Deseas borrar pruebas o autorizar cambios? Solicita permiso de administrador'}
+            </p>
+          </div>
+          {!masterUnlocked ? (
+            <button
+              type="button"
+              onClick={() => { setShowMasterPrompt((v) => !v); playTone('click', true); }}
+              className="px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm"
+            >
+              <Unlock className="w-3.5 h-3.5" /> Acceder con clave
+            </button>
+          ) : (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => handleResetTests('orders')}
+                className="px-3 py-1.5 rounded-xl bg-white border border-[#FECACA] text-[#B91C1C] hover:bg-[#FEF2F2] text-[11px] font-black cursor-pointer"
+              >
+                🧹 Borrar pedidos
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => handleResetTests('both')}
+                className="px-3 py-1.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[11px] font-black cursor-pointer shadow-sm"
+              >
+                🧹 Formatear todo (Pedidos + VIP)
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMasterUnlocked(false); setSavedMasterPass(''); flash('🔒 Permiso Maestro bloqueado'); }}
+                className="px-3 py-1.5 rounded-xl bg-[#06203A] text-white text-[11px] font-black cursor-pointer"
+              >
+                🔒 Bloquear
+              </button>
+            </div>
+          )}
+        </div>
+
+        {showMasterPrompt && !masterUnlocked && (
+          <form onSubmit={handleUnlockMaster} className="mt-3 pt-3 border-t border-[#0284C7]/15 flex flex-wrap gap-2">
+            <input
+              type="password"
+              value={masterInput}
+              onChange={(e) => setMasterInput(e.target.value)}
+              placeholder="Ingresa la contraseña maestra..."
+              autoFocus
+              className="flex-1 min-w-[180px] h-10 px-3.5 rounded-xl bg-white border border-[#0284C7]/25 text-xs sm:text-sm font-bold text-[#06203A] focus:outline-none focus:border-[#0284C7]"
+            />
+            <button
+              type="submit"
+              disabled={busy}
+              className="px-4 h-10 rounded-xl bg-[#06203A] hover:bg-[#0284C7] text-white text-xs font-black cursor-pointer transition-colors"
+            >
+              Verificar permiso
+            </button>
+          </form>
+        )}
       </div>
 
       {err && <div className="p-3 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-xs font-bold text-[#B91C1C]">{err}</div>}
@@ -1288,6 +1448,15 @@ export default function SelloOwnerClient() {
                         {st >= MAX_STAMPS && (
                           <button type="button" onClick={() => handleRedeem(cli)} className="px-3 py-1.5 rounded-xl bg-[#16A34A] text-white text-xs font-black flex items-center gap-1 cursor-pointer">
                             <Gift className="w-3.5 h-3.5" /> Canjear Premio
+                          </button>
+                        )}
+                        {masterUnlocked && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteMember(cli)}
+                            className="px-2.5 py-1.5 rounded-xl bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA] text-xs font-black flex items-center gap-1 cursor-pointer ml-auto"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Borrar
                           </button>
                         )}
                       </div>

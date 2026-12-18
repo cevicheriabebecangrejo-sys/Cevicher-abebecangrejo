@@ -35,7 +35,7 @@ export default function NosotrosPage() {
       <div>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
           <h2 className="text-2xl sm:text-3xl font-black">Clientes que nos recomiendan (5.0 ⭐)</h2>
-          <a href={RESTAURANT.reviewUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white font-bold text-sm transition-colors">Dejar reseña <ExternalLink className="w-4 h-4" /></a>
+          <a href={RESTAURANT.reviewUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0A2239] hover:bg-[#0284C7] text-white font-bold text-sm transition-colors">Dejar reseña <ExternalLink className="w-4 h-4" /></a>
         </div>
         <div className="grid md:grid-cols-3 gap-5">
           {REVIEWS.map((r) => (

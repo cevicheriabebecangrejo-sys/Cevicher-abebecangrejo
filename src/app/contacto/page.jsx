@@ -20,7 +20,7 @@ export default function ContactoPage() {
 
       <div className="grid md:grid-cols-3 gap-5 sm:gap-6">
         <div className="bg-white rounded-3xl p-6 border border-[#0A2239]/10 shadow-sm flex flex-col justify-between">
-          <p className="text-xs font-black uppercase text-[#E65127] mb-2">WhatsApp Pedidos</p>
+          <p className="text-xs font-black uppercase text-[#0284C7] mb-2">WhatsApp Pedidos</p>
           <p className="text-2xl font-black mb-2">{RESTAURANT.phoneDisplay}</p>
           <p className="text-sm text-[#64748B] mb-4">Confirmación rápida sin pagos online. Aceptamos Yape, Plin, efectivo y transferencia.</p>
           <a href={`https://wa.me/${RESTAURANT.whatsappNumber}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center w-full min-h-[46px] rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-extrabold text-sm">
@@ -29,16 +29,16 @@ export default function ContactoPage() {
         </div>
 
         <div className="bg-white rounded-3xl p-6 border border-[#0A2239]/10 shadow-sm flex flex-col justify-between">
-          <p className="text-xs font-black uppercase text-[#E65127] mb-2">Horario Oficial</p>
+          <p className="text-xs font-black uppercase text-[#0284C7] mb-2">Horario Oficial</p>
           <p className="text-sm font-bold text-[#0A2239] mb-1">{RESTAURANT.schedule.weekdays}</p>
           <p className="text-sm font-bold text-[#0A2239] mb-4">{RESTAURANT.schedule.weekends}</p>
           <p className="text-xs font-bold text-[#16A34A] bg-[#16A34A]/10 px-3 py-2 rounded-xl">🛵 Delivery: {RESTAURANT.deliveryRange} · Recojo gratis</p>
         </div>
 
         <div className="bg-white rounded-3xl p-6 border border-[#0A2239]/10 shadow-sm flex flex-col justify-between">
-          <p className="text-xs font-black uppercase text-[#E65127] mb-2">Ubicación</p>
+          <p className="text-xs font-black uppercase text-[#0284C7] mb-2">Ubicación</p>
           <p className="text-sm font-bold text-[#0A2239] mb-4">{RESTAURANT.address}</p>
-          <a href={RESTAURANT.mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center w-full min-h-[46px] rounded-2xl bg-[#0A2239] hover:bg-[#E65127] text-white font-extrabold text-sm transition-colors">
+          <a href={RESTAURANT.mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center w-full min-h-[46px] rounded-2xl bg-[#0A2239] hover:bg-[#0284C7] text-white font-extrabold text-sm transition-colors">
             Abrir en Google Maps
           </a>
         </div>
@@ -47,7 +47,7 @@ export default function ContactoPage() {
       {/* Official Social Media Showcase */}
       <div className="bg-white rounded-[28px] sm:rounded-[32px] p-6 sm:p-7 border border-[#0A2239]/10 shadow-sm space-y-4">
         <div>
-          <span className="text-xs font-black uppercase tracking-wider text-[#E65127]">Comunidad Bebé Cangrejo</span>
+          <span className="text-xs font-black uppercase tracking-wider text-[#0284C7]">Comunidad Bebé Cangrejo</span>
           <h2 className="font-black text-xl sm:text-2xl text-[#0A2239] mt-0.5">Síguenos en nuestras redes sociales</h2>
           <p className="text-xs sm:text-sm text-[#64748B] mt-1">Mira nuestros platos recién salidos, promociones del día y videos de cocina.</p>
         </div>
@@ -103,7 +103,7 @@ export default function ContactoPage() {
       <div className="bg-white rounded-[28px] sm:rounded-[32px] p-4 sm:p-5 border border-[#0A2239]/10 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
           <h2 className="font-black text-xl text-[#0A2239]">Cómo llegar en el mapa</h2>
-          <a href={RESTAURANT.mapsUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-extrabold text-[#E65127] hover:underline">
+          <a href={RESTAURANT.mapsUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-extrabold text-[#0284C7] hover:underline">
             Abrir ruta en Google Maps →
           </a>
         </div>

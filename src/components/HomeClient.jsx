@@ -100,7 +100,7 @@ export default function HomeClient() {
                 </Link>
                 <Link
                   href="/promociones/"
-                  onClick={() => playTone('click', soundEnabled)}
+                  onClick={() => playTone('promo', soundEnabled)}
                   className="tap-bounce inline-flex items-center justify-center gap-2 px-5 sm:px-6 min-h-[50px] rounded-full bg-[#06203A] hover:bg-[#0D3358] text-[#7DD3FC] font-black text-xs sm:text-sm uppercase tracking-wider shadow-md transition-colors"
                 >
                   Promos + Chicha <ArrowUpRight className="w-4 h-4" />
@@ -172,7 +172,7 @@ export default function HomeClient() {
                   <button
                     key={sl.num}
                     type="button"
-                    onClick={() => { setHeroIdx(idx); setHeroPaused(true); playTone('click', soundEnabled); }}
+                    onClick={() => { setHeroIdx(idx); setHeroPaused(true); playTone('pop', soundEnabled); }}
                     className={`tap-bounce py-2.5 px-2 rounded-full text-[11px] font-black uppercase tracking-wider border transition-colors cursor-pointer ${
                       heroIdx === idx
                         ? 'bg-[#06203A] text-[#38BDF8] border-[#06203A] shadow-sm'
@@ -292,7 +292,7 @@ export default function HomeClient() {
                         <button
                           key={v}
                           type="button"
-                          onClick={() => { col.set(v); playTone('click', soundEnabled); }}
+                          onClick={() => { col.set(v); playTone('promo', soundEnabled); }}
                           className={`tap-bounce w-full p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-colors cursor-pointer ${
                             col.val === v
                               ? 'bg-[#06203A] text-white border-[#06203A] shadow-sm'
@@ -376,7 +376,7 @@ export default function HomeClient() {
             <div className="lg:col-span-4 flex flex-col gap-2 lg:items-end">
               <Link
                 href="/club/"
-                onClick={() => playTone('click', soundEnabled)}
+                onClick={() => playTone('vip', soundEnabled)}
                 className="btn-ocean-motion tap-bounce w-full lg:w-auto inline-flex items-center justify-center gap-2 px-7 min-h-[50px] rounded-full text-white font-black text-xs uppercase tracking-wider shadow-lg"
               >
                 Activar mi Tarjeta VIP <ArrowUpRight className="w-4 h-4" />

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { ensureClubTable, verifyOwnerPin, checkPinRateLimit, recordPinFailure, clearPinFailures, cleanText } from '../../../lib/db';
+import { ensureClubTable, ensureAllTables, verifyOwnerPin, verifyMasterPassword, checkPinRateLimit, recordPinFailure, clearPinFailures, cleanText } from '../../../lib/db';
 
 const MAX_STAMPS = 7;
 
@@ -67,6 +67,30 @@ export async function POST(request) {
           stamps = GREATEST(0, LEAST(${MAX_STAMPS}, club_members.stamps + ${initialStamps})),
           updated_at = NOW()
       `;
+    } else if (action === 'verify_master') {
+      if (!verifyMasterPassword(body?.masterPass)) {
+        return NextResponse.json({ error: 'Contraseña maestra incorrecta.' }, { status: 403 });
+      }
+      return NextResponse.json({ ok: true, masterUnlocked: true }, { status: 200 });
+    } else if (action === 'delete') {
+      if (!verifyMasterPassword(body?.masterPass)) {
+        return NextResponse.json({ error: 'Necesitas activar el Permiso Maestro arriba para borrar.' }, { status: 403 });
+      }
+      const phone = String(body?.phone || '').replace(/\D/g, '');
+      if (phone.length < 9) return NextResponse.json({ error: 'Celular inválido.' }, { status: 400 });
+      await sql`DELETE FROM club_members WHERE phone = ${phone}`;
+    } else if (action === 'reset_tests') {
+      if (!verifyMasterPassword(body?.masterPass)) {
+        return NextResponse.json({ error: 'Necesitas activar el Permiso Maestro arriba para limpiar pruebas.' }, { status: 403 });
+      }
+      const fullSql = await ensureAllTables();
+      const scope = String(body?.scope || 'both');
+      if (scope === 'orders' || scope === 'both') {
+        await fullSql`DELETE FROM orders`;
+      }
+      if (scope === 'club' || scope === 'both') {
+        await fullSql`DELETE FROM club_members`;
+      }
     }
 
     const members = await sql`SELECT * FROM club_members ORDER BY updated_at DESC LIMIT 200`;

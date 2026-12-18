@@ -83,7 +83,10 @@ export function AppProvider({ children }) {
             const st = d?.order?.status;
             if (d?.missing || st === 'entregado' || st === 'cancelado') {
               setLastOrderCode('');
-              try { localStorage.removeItem('bc_last_order_code'); } catch {}
+              try {
+      localStorage.removeItem('bc_last_order_code');
+      localStorage.removeItem('bc_tracked_order_codes');
+    } catch {}
             }
           })
           .catch(() => {});
@@ -252,7 +255,7 @@ export function AppProvider({ children }) {
         price, qty: 1, image: getDishImage(item), freeChicha: Boolean(item.freeChicha), preOrderDays: item.preOrderDays || 0,
       }];
     });
-    playTone('pop', soundEnabled);
+    playTone('add', soundEnabled);
     showToast(`¡${item.name} agregado al pedido!`);
   };
 
@@ -362,7 +365,12 @@ export function AppProvider({ children }) {
         if (data?.orderCode) {
           orderCode = data.orderCode;
           setLastOrderCode(orderCode);
-          try { localStorage.setItem('bc_last_order_code', orderCode); } catch {}
+          try {
+            localStorage.setItem('bc_last_order_code', orderCode);
+            const prevCodes = JSON.parse(localStorage.getItem('bc_tracked_order_codes') || '[]');
+            const nextCodes = [orderCode, ...(Array.isArray(prevCodes) ? prevCodes.filter((c) => c !== orderCode) : [])].slice(0, 6);
+            localStorage.setItem('bc_tracked_order_codes', JSON.stringify(nextCodes));
+          } catch {}
         }
       } else if (res.status === 400) {
         const errData = await res.json().catch(() => ({}));
@@ -398,7 +406,9 @@ export function AppProvider({ children }) {
       lines.push(`✅ *Total platos:* ${formatPEN(finalTotal)}`);
     }
     if (customer.deliveryType === 'mesa' && customer.tableNumber) {
-      lines.push(`🪑 *Pedido en local:* Mesa ${customer.tableNumber}`);
+      lines.push(customer.tableNumber.startsWith('Reserva')
+        ? `🪑 *Modalidad:* Reserva en mesa (en local)`
+        : `🪑 *Pedido en local:* Mesa ${customer.tableNumber}`);
     } else if (customer.deliveryType === 'delivery') {
       lines.push(`🛵 *Delivery (S/ 2–4 según zona):* ${customer.address}${customer.reference ? ` (Ref: ${customer.reference})` : ''}`);
       if (customer.gpsUrl) lines.push(`📍 *Ubicación GPS:* ${customer.gpsUrl}`);
