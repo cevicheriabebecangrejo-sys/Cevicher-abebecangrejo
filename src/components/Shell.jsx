@@ -90,7 +90,7 @@ export default function Shell({ children }) {
 
 
 
-  const [openStatus, setOpenStatus] = useState({ isOpen: false, label: 'Sáb y Dom · 9:00 a. m. – 6:00 p. m.' });
+  const [openStatus, setOpenStatus] = useState({ isOpen: false, label: 'Mar–Vie 9 a. m.–9 p. m. · Sáb–Dom 9 a. m.–6 p. m.' });
   const [formErr, setFormErr] = useState(null);
   const [orderSentSuccess, setOrderSentSuccess] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -491,7 +491,7 @@ export default function Shell({ children }) {
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 truncate">
-              <span className={`w-2 h-2 rounded-full shrink-0 ${storeSettings.isClosedManual ? 'bg-[#EF4444]' : openStatus.isOpen ? 'bg-[#22C55E] animate-pulse' : 'bg-[#F59E0B]'}`} />
+              <span className={`w-2 h-2 rounded-full shrink-0 ${storeSettings.isClosedManual ? 'bg-[#EF4444]' : openStatus.isOpen ? 'bg-[#22C55E] animate-pulse' : 'bg-[#38BDF8] animate-pulse'}`} />
               <span className="truncate">{storeSettings.isClosedManual ? 'Cerrado temporalmente hoy' : openStatus.label}</span>
             </span>
             {!openStatus.isOpen && !storeSettings.isClosedManual && (
@@ -503,7 +503,7 @@ export default function Shell({ children }) {
                 }}
                 className="px-2.5 py-0.5 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white text-[10px] sm:text-[11px] font-black whitespace-nowrap cursor-pointer shrink-0"
               >
-                📅 Reservar finde
+                📅 Reservar
               </button>
             )}
             <span className="hidden md:inline text-white/30">•</span>
@@ -1845,7 +1845,7 @@ export default function Shell({ children }) {
                   Separa tu horario
                 </h3>
                 <p className="text-xs text-[#64748B] mt-0.5">
-                  Atendemos Sábados y Domingos · 9:00 a. m. – 6:00 p. m.
+                  Mar–Vie 9:00 a. m.–9:00 p. m. · Sáb–Dom 9:00 a. m.–6:00 p. m. (Lunes descanso)
                 </p>
               </div>
               <button
@@ -1861,8 +1861,8 @@ export default function Shell({ children }) {
             {/* 1. Elegir Día */}
             <div>
               <p className="text-[11px] font-black uppercase tracking-wider text-[#0891B2] mb-2">1. Elige el día</p>
-              <div className="grid grid-cols-2 gap-2.5">
-                {['Sábado', 'Domingo'].map((d) => (
+              <div className="grid grid-cols-3 gap-2">
+                {['Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((d) => (
                   <button
                     key={d}
                     type="button"

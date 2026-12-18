@@ -37,7 +37,7 @@ export default function PrivacidadPage() {
               <strong>Premios y vales de la Ruleta VIP:</strong> Todos los platos gratis y vales de consumo (S/ 15, S/ 30, S/ 50 y S/ 100) son exclusivos para consumo en carta o delivery de Bebé Cangrejo, <strong>no generan vuelto ni cambio en efectivo</strong>, están sujetos a stock del día y tienen una vigencia máxima de <strong>30 días calendario</strong> desde el giro. El canje se realiza en el siguiente pedido y no incluye delivery (salvo el premio específico de Delivery 1 mes).
             </li>
             <li>
-              <strong>Horarios, reservas y delivery:</strong> Atendemos sábados y domingos de 9:00 a. m. a 6:00 p. m. El costo de delivery (S/ 2.00 a S/ 4.00) depende de la zona de cobertura en Jicamarca y alrededores. La Causa Acevichada se coordina con reserva anticipada.
+              <strong>Horarios, reservas y delivery:</strong> Atendemos de martes a viernes de 9:00 a. m. a 9:00 p. m., y sábados y domingos de 9:00 a. m. a 6:00 p. m. (lunes descanso). El costo de delivery (S/ 2.00 a S/ 4.00) depende de la zona de cobertura en Jicamarca y alrededores. La Causa Acevichada se coordina con reserva anticipada.
             </li>
             <li>
               <strong>Control anti-fraude y vigencia:</strong> Cevichería Bebé Cangrejo se reserva el derecho de actualizar precios, cupos o promociones sin previo aviso, así como de anular sellos, cupos o premios obtenidos mediante pedidos cancelados, cuentas duplicadas o uso indebido del sistema.

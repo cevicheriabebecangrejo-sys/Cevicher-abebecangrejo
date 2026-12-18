@@ -44,7 +44,7 @@ export const RESTAURANT = {
   rating: '5.0',
   reviewCount: 10,
   schedule: {
-    weekdays: 'Lunes a Viernes: Preventa web para el fin de semana',
+    weekdays: 'Martes a Viernes: 9:00 a. m. – 9:00 p. m. (Lunes: Descanso)',
     weekends: 'Sábados y Domingos: 9:00 a. m. – 6:00 p. m.',
   },
   paymentMethods: ['Yape', 'Plin', 'Efectivo', 'Transferencia'],
@@ -186,7 +186,7 @@ export const GALLERY_ITEMS = [
 ];
 
 export const FAQS = [
-  { q: '¿Cuál es el horario de atención?', a: 'Atendemos los sábados y domingos de 9:00 a. m. a 6:00 p. m. De lunes a viernes puedes dejar tu pedido reservado en Preventa Finde.' },
+  { q: '¿Cuál es el horario de atención?', a: 'Atendemos de martes a viernes de 9:00 a. m. a 9:00 p. m., y sábados y domingos de 9:00 a. m. a 6:00 p. m. Los lunes descansamos (puedes dejar tu reserva para el martes).' },
   { q: '¿Cuánto cuesta el delivery y en qué zonas reparten?', a: 'Repartimos en San Antonio de Jicamarca (Anexo 8 y zonas cercanas). El costo es de S/ 2 a S/ 4 según dirección.' },
   { q: '¿Cómo funciona la promoción de Chicha Morada GRATIS?', a: 'Por cada Dúo o Trío que agregues a tu pedido, te regalamos 1 Chicha Morada automáticamente en el carrito.' },
   { q: '¿Qué métodos de pago aceptan?', a: 'No cobramos en la web. Aceptamos Yape, Plin, efectivo o transferencia al confirmar por WhatsApp.' },
@@ -226,7 +226,7 @@ export const ASSISTANT_TOPICS = [
     icon: '🕐',
     shortLabel: 'Horario de hoy',
     question: '¿Cuál es el horario de atención?',
-    answer: 'Atendemos Sábados y Domingos de 9:00 a. m. a 6:00 p. m. De lunes a viernes recibimos reservas en Preventa Finde directo desde tu carrito.',
+    answer: 'Atendemos Martes a Viernes de 9:00 a. m. a 9:00 p. m., y Sábados y Domingos de 9:00 a. m. a 6:00 p. m. (Lunes descansamos, con reservas abiertas para el martes).',
     action: { type: 'navigate', href: '/contacto/', label: 'Ver ubicación y horario' },
   },
   {

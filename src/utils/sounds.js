@@ -124,18 +124,28 @@ export function getOpenStatusLima() {
     }).formatToParts(new Date());
     const wd = parts.find((p) => p.type === 'weekday')?.value || 'Mon';
     const hr = parseInt(parts.find((p) => p.type === 'hour')?.value || '12', 10);
+    const isMon = wd === 'Mon';
     const isWknd = wd === 'Sat' || wd === 'Sun';
-    const isOpen = isWknd && hr >= 9 && hr < 18;
-    let label = 'Cerrado · Abrimos Sábado 9:00 a. m.';
+    const isWeekdayOpenDay = !isMon && !isWknd; // Tue-Fri
+    const closeHour = isWknd ? 18 : 21;
+    const isOpen = !isMon && hr >= 9 && hr < closeHour;
+
+    let label = 'Reservas abiertas · Martes 9:00 a. m.';
     if (isOpen) {
-      label = 'Abierto ahora · Hasta 6:00 p. m.';
-    } else if (isWknd && hr < 9) {
-      label = 'Cerrado ahora · Abrimos hoy 9:00 a. m.';
+      label = isWknd ? 'Abierto ahora · Hasta 6:00 p. m.' : 'Abierto ahora · Hasta 9:00 p. m.';
+    } else if (isMon) {
+      label = 'Descanso lunes · Reservas Martes 9:00 a. m.';
+    } else if (hr < 9) {
+      label = '¡Hoy abrimos 9:00 a. m.! · Reserva ya';
+    } else if (wd === 'Sun' && hr >= 18) {
+      label = 'Reservas abiertas · Martes 9:00 a. m.';
     } else if (wd === 'Sat' && hr >= 18) {
-      label = 'Cerrado ahora · Abrimos Domingo 9:00 a. m.';
+      label = 'Reservas abiertas · Dom 9:00 a. m.';
+    } else if (isWeekdayOpenDay && hr >= 21) {
+      label = 'Reservas abiertas · Mañana 9:00 a. m.';
     }
     return { isOpen, label };
   } catch {
-    return { isOpen: false, label: 'Sáb y Dom · 9:00 a. m. – 6:00 p. m.' };
+    return { isOpen: false, label: 'Mar–Vie 9 a. m.–9 p. m. · Sáb–Dom 9 a. m.–6 p. m.' };
   }
 }

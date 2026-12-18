@@ -556,7 +556,7 @@ export default function SelloOwnerClient() {
       setMasterInput('');
       setShowMasterPrompt(false);
       playTone('vip', true);
-      flash('🔓 Permiso Maestro desbloqueado. Ya puedes borrar pruebas y gestionar clientes.');
+      flashOk('🔓 Permiso Maestro desbloqueado. Ya puedes borrar pruebas y gestionar clientes.');
     } catch (e2) {
       setErr(e2.message);
     } finally {
@@ -583,7 +583,7 @@ export default function SelloOwnerClient() {
       setMembers(data.members || []);
       if (selectedPhone === cli.phone) setSelectedPhone(null);
       playTone('remove', true);
-      flash(`🗑️ Cliente ${cli.name} borrado del Club VIP`);
+      flashOk(`🗑️ Cliente ${cli.name} borrado del Club VIP`);
     } catch (e2) {
       setErr(e2.message);
     } finally {
@@ -608,7 +608,7 @@ export default function SelloOwnerClient() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error limpiando pruebas');
       playTone('chime', true);
-      flash('✅ Datos de prueba formateados. Base de datos limpia para clientes reales.');
+      flashOk('✅ Datos de prueba formateados. Base de datos limpia para clientes reales.');
       await loadAll();
     } catch (e2) {
       setErr(e2.message);
@@ -911,7 +911,7 @@ export default function SelloOwnerClient() {
               </button>
               <button
                 type="button"
-                onClick={() => { setMasterUnlocked(false); setSavedMasterPass(''); flash('🔒 Permiso Maestro bloqueado'); }}
+                onClick={() => { setMasterUnlocked(false); setSavedMasterPass(''); flashOk('🔒 Permiso Maestro bloqueado'); }}
                 className="px-3 py-1.5 rounded-xl bg-[#06203A] text-white text-[11px] font-black cursor-pointer"
               >
                 🔒 Bloquear

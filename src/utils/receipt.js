@@ -123,7 +123,7 @@ export async function shareOrDownloadOrderReceipt(order) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = '#E65127';
+  ctx.fillStyle = '#0284C7';
   ctx.font = '900 28px system-ui, -apple-system, sans-serif';
   ctx.fillText(`Pedido #${order.orderCode}`, 90, 312);
 
