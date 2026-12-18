@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { RESTAURANT, IMAGES, ALL_CATALOG, GALLERY_ITEMS, ASSISTANT_TOPICS, SPICE_LEVELS, formatPEN } from '../data/restaurant';
+import { ORDER_DISCOUNT_TIERS } from '../lib/tierDiscounts';
 import { playTone, getOpenStatusLima } from '../utils/sounds';
 import ReviewWidget from './ReviewWidget';
 import { Crab3D, Gift3D, Scooter3D, Store3D, Lock3D, TopicIcon3D } from './Icons3D';
@@ -79,7 +80,7 @@ export default function Shell({ children }) {
     isCartOpen, setIsCartOpen, isAssistantOpen, setIsAssistantOpen,
     isInstallOpen, setIsInstallOpen, isReviewOpen, setIsReviewOpen,
     quickViewItem, setQuickViewItem, lightboxItem, setLightboxItem,
-    toast, addToCart, updateQty, totalItems, subtotal, couponDiscount, finalTotal,
+    toast, addToCart, updateQty, totalItems, subtotal, couponDiscount, autoTierInfo, autoTierDiscount, autoTierClaimed, claimAutoTierCupo, usingManualCoupon, discountLabel, finalTotal,
     appliedCoupon, setAppliedCoupon, applyCouponCode,
     freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode, clearLastOrderCode,
     storeSettings, favorites, toggleFavorite, triggerInstallApp, canNativeInstall, isStandalone, showToast,
@@ -108,6 +109,11 @@ export default function Shell({ children }) {
   const [couponInput, setCouponInput] = useState('');
   const [couponMsg, setCouponMsg] = useState('');
   const [couponBusy, setCouponBusy] = useState(false);
+  const [acceptedOrderTerms, setAcceptedOrderTerms] = useState(false);
+  const [showOrderTerms, setShowOrderTerms] = useState(false);
+  useEffect(() => {
+    try { if (localStorage.getItem('bc_terms_accepted_v1') === '1') setAcceptedOrderTerms(true); } catch {}
+  }, []);
   const [copiedYape, setCopiedYape] = useState(false);
 
   const nameInputRef = useRef(null);
@@ -435,6 +441,12 @@ export default function Shell({ children }) {
   };
 
   const handleCheckoutSubmit = async () => {
+    if (!acceptedOrderTerms) {
+      setFormErr({ field: 'terms', message: 'Primero lee y acepta las cláusulas y Términos y Condiciones para continuar.' });
+      setShowOrderTerms(true);
+      return;
+    }
+    try { localStorage.setItem('bc_terms_accepted_v1', '1'); } catch {}
     // Unlock audio element synchronously inside the user tap gesture for iOS Safari & Android Chrome
     let primedAudio = null;
     if (soundEnabled && typeof window !== 'undefined') {
@@ -1250,6 +1262,107 @@ export default function Shell({ children }) {
                     </div>
                   )}
 
+                  {/* Alibaba-style Single-Order Tiered Cupos with Live Stock & Reclamar Cupo */}
+                  {(() => {
+                    const liveTiers = autoTierInfo?.tiers || ORDER_DISCOUNT_TIERS;
+                    const active = autoTierInfo?.activeTier;
+                    const next = autoTierInfo?.nextTier;
+                    const rem = autoTierInfo?.remaining || 0;
+                    const targetMin = next ? next.min : (active?.min || 500);
+                    const pct = next
+                      ? Math.min(100, Math.round((subtotal / targetMin) * 100))
+                      : (active ? 100 : 0);
+                    return (
+                      <div className="bg-gradient-to-br from-[#F0F9FF] to-[#FFFFFF] p-3.5 rounded-2xl border border-[#0284C7]/25 space-y-2.5 shadow-sm">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-black text-[#06203A] flex items-center gap-1.5">
+                            🎟️ Cupos de ahorro por pedido
+                          </p>
+                          {active && autoTierClaimed && !usingManualCoupon ? (
+                            <span className="px-2 py-0.5 rounded-full bg-[#16A34A] text-white text-[10px] font-black tabular-nums shrink-0">
+                              ✓ - {formatPEN(active.discount)} reclamado
+                            </span>
+                          ) : active && !usingManualCoupon ? (
+                            <span className="px-2 py-0.5 rounded-full bg-[#0284C7] text-white text-[10px] font-black shrink-0">
+                              ¡Cupo listo!
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-extrabold text-[#0284C7] tabular-nums shrink-0">
+                              {pct}%
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-[11px] font-bold text-[#0A2239] leading-snug">
+                          {usingManualCoupon
+                            ? `Tu cupón ${appliedCoupon?.code} te da un ahorro mayor (-${formatPEN(couponDiscount)}) en este pedido.`
+                            : !active && !next
+                              ? 'Los cupos de ahorro de hoy se agotaron por ahora.'
+                              : !active
+                                ? <>¡Agrega <span className="text-[#0284C7] font-black">{formatPEN(rem)}</span> más en este pedido para reclamar tu cupo de <span className="text-[#16A34A] font-black">-{formatPEN(next.discount)}</span>!</>
+                                : !autoTierClaimed
+                                  ? <>¡Llegaste al monto! Toca abajo para reclamar tu cupo de <span className="text-[#16A34A] font-black">-{formatPEN(active.discount)}</span> ({active.remaining} disponibles).</>
+                                  : next
+                                    ? <>¡Cupo <span className="text-[#16A34A] font-black">-{formatPEN(active.discount)}</span> reclamado! Agrega <span className="text-[#0284C7] font-black">{formatPEN(rem)}</span> más para subir a <span className="text-[#16A34A] font-black">-{formatPEN(next.discount)}</span>.</>
+                                    : <>🏆 ¡Cupo máximo de <span className="text-[#16A34A] font-black">-{formatPEN(active.discount)}</span> reclamado en este pedido!</>}
+                        </p>
+
+                        {active && !autoTierClaimed && !usingManualCoupon && (
+                          <button
+                            type="button"
+                            onClick={claimAutoTierCupo}
+                            className="w-full py-2.5 px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] active:scale-[0.98] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition-transform"
+                          >
+                            🎟️ Reclamar cupo (-{formatPEN(active.discount)}) · Quedan {active.remaining}
+                          </button>
+                        )}
+
+                        <div className="h-2 rounded-full bg-[#0284C7]/15 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${active ? 'bg-gradient-to-r from-[#06B6D4] to-[#16A34A]' : 'bg-gradient-to-r from-[#38BDF8] to-[#0284C7]'}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {liveTiers.map((t) => {
+                            const left = Number(t.remaining ?? 0);
+                            const soldOut = t.active === false || left <= 0;
+                            const unlocked = !soldOut && subtotal >= Number(t.min || 0);
+                            const isCurrent = active?.code === t.code && !usingManualCoupon;
+                            return (
+                              <div
+                                key={t.code}
+                                className={`px-1 py-1.5 rounded-xl text-center border text-[10px] leading-tight transition-colors ${
+                                  soldOut
+                                    ? 'bg-[#F1F5F9] text-[#94A3B8] border-[#CBD5E1] line-through font-bold'
+                                    : isCurrent && autoTierClaimed
+                                      ? 'bg-[#16A34A] text-white border-[#15803D] font-black shadow-xs'
+                                      : isCurrent
+                                        ? 'bg-[#0284C7] text-white border-[#0369A1] font-black'
+                                        : unlocked
+                                          ? 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC] font-extrabold'
+                                          : 'bg-white text-[#475569] border-[#0A2239]/10 font-bold'
+                                }`}
+                              >
+                                <div className="tabular-nums">S/{t.min}</div>
+                                <div className="tabular-nums">-S/{t.discount}</div>
+                                <div className="text-[9px] opacity-85 tabular-nums mt-0.5">
+                                  {soldOut ? 'Agotado' : `${left} cupos`}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <p className="text-[10px] text-[#64748B] font-semibold flex items-center justify-between gap-2">
+                          <span>1 cupo por pedido único · No acumulable.</span>
+                          <Link href="/privacidad/#terminos" onClick={() => setIsCartOpen(false)} className="text-[#0284C7] font-extrabold underline shrink-0">Ver términos</Link>
+                        </p>
+                      </div>
+                    );
+                  })()}
+
                   {/* Neon Live Coupon Box */}
                   <div className="bg-white p-3.5 rounded-2xl border border-[#0A2239]/10 space-y-2">
                     <p className="text-xs font-black text-[#0A2239] flex items-center gap-1.5">
@@ -1646,7 +1759,7 @@ export default function Shell({ children }) {
                 <div className="space-y-1">
                   {couponDiscount > 0 && (
                     <div className="flex justify-between items-center text-xs font-extrabold text-[#16A34A]">
-                      <span>Descuento cupón ({appliedCoupon?.code})</span>
+                      <span>{discountLabel || `Descuento cupón (${appliedCoupon?.code})`}</span>
                       <span>- {formatPEN(couponDiscount)}</span>
                     </div>
                   )}
@@ -1666,7 +1779,40 @@ export default function Shell({ children }) {
                     </div>
                   )}
                 </div>
-                {formErr?.field === 'stock' && (
+                <div className="p-2.5 rounded-xl bg-[#F0F9FF] border border-[#0284C7]/20 space-y-1.5">
+                  <label className="flex items-start gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={acceptedOrderTerms}
+                      onChange={(e) => {
+                        setAcceptedOrderTerms(e.target.checked);
+                        if (e.target.checked && formErr?.field === 'terms') setFormErr(null);
+                      }}
+                      className="mt-0.5 w-4 h-4 accent-[#0284C7] rounded shrink-0 cursor-pointer"
+                    />
+                    <span className="text-[11px] text-[#0A2239] font-semibold leading-snug">
+                      Acepto los <strong>Términos y Condiciones</strong> de promos, cupos y sellos.{' '}
+                      <button
+                        type="button"
+                        onClick={() => setShowOrderTerms((v) => !v)}
+                        className="text-[#0284C7] font-black underline cursor-pointer"
+                      >
+                        {showOrderTerms ? 'Ocultar' : 'Leer cláusula'}
+                      </button>
+                    </span>
+                  </label>
+                  {showOrderTerms && (
+                    <div className="p-2.5 rounded-lg bg-white border border-[#0284C7]/15 text-[10.5px] text-[#334155] space-y-1 leading-relaxed">
+                      <p>• <strong>Cupos:</strong> 1 cupo por pedido único, sujeto a disponibilidad, no acumulable con otros pedidos ni cupones.</p>
+                      <p>• <strong>Sellos VIP:</strong> Máximo 2 sellos por compra al día por celular (solo compras confirmadas).</p>
+                      <p>• <strong>Premios Ruleta:</strong> Solo consumo en carta/delivery, vigencia 30 días, sin vuelto en efectivo.</p>
+                      <Link href="/privacidad/#terminos" onClick={() => setIsCartOpen(false)} className="inline-block text-[#0284C7] font-extrabold underline">
+                        Leer términos completos →
+                      </Link>
+                    </div>
+                  )}
+                </div>
+                {(formErr?.field === 'stock' || formErr?.field === 'terms') && (
                   <p className="p-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs font-extrabold text-[#B91C1C]">
                     ⚠️ {formErr.message}
                   </p>

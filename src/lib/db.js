@@ -194,6 +194,15 @@ export async function ensureAllTables() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+    await sql`
+      INSERT INTO coupons (code, discount_amount, min_order, max_uses, active)
+      VALUES
+        ('AUTO-S50', 4, 50, 100, TRUE),
+        ('AUTO-S100', 10, 100, 100, TRUE),
+        ('AUTO-S200', 20, 200, 100, TRUE),
+        ('AUTO-S500', 50, 500, 100, TRUE)
+      ON CONFLICT (code) DO NOTHING
+    `;
     tablesReady = true;
   }
   return sql;

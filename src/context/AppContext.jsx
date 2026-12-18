@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { ALL_CATALOG, RESTAURANT, formatPEN } from '../data/restaurant';
+import { ORDER_DISCOUNT_TIERS, getAutoTierDiscount } from '../lib/tierDiscounts';
 import { playTone, getTomorrowLimaISO } from '../utils/sounds';
 import { primeVoiceEngine } from '../utils/voice';
 import { maybeFireScheduledPromoNotification, showLocalPromoNotification, playNotificationChime } from '../utils/notifications';
@@ -54,7 +55,20 @@ export function AppProvider({ children }) {
 
   // Live Neon Pro states
   const [storeSettings, setStoreSettings] = useState(DEFAULT_STORE);
+
+  const refreshAutoTiers = useCallback(() => {
+    fetch('/api/coupons/?auto=1', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (Array.isArray(d?.tiers) && d.tiers.length) setAutoTiers(d.tiers); })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    refreshAutoTiers();
+  }, [refreshAutoTiers]);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [autoTiers, setAutoTiers] = useState(ORDER_DISCOUNT_TIERS);
+  const [autoTierClaimed, setAutoTierClaimed] = useState(false);
   const [lastOrderCode, setLastOrderCode] = useState('');
   const [topDishIds, setTopDishIds] = useState([]);
   const [darkMode, setDarkMode] = useState(false);
@@ -286,12 +300,27 @@ export function AppProvider({ children }) {
 
   const totalItems = useMemo(() => cart.reduce((a, c) => a + c.qty, 0), [cart]);
   const subtotal = useMemo(() => cart.reduce((a, c) => a + c.price * c.qty, 0), [cart]);
-  const couponDiscount = useMemo(() => {
+  const manualCouponDiscount = useMemo(() => {
     if (!appliedCoupon) return 0;
     if (subtotal < Number(appliedCoupon.minOrder || 0)) return 0;
     return Math.min(subtotal, Number(appliedCoupon.discountAmount || 0));
   }, [appliedCoupon, subtotal]);
-  const finalTotal = useMemo(() => Math.max(0, subtotal - couponDiscount), [subtotal, couponDiscount]);
+  const autoTierInfo = useMemo(() => getAutoTierDiscount(subtotal, autoTiers), [subtotal, autoTiers]);
+  const eligibleAutoDiscount = autoTierInfo.discount;
+  const autoTierDiscount = autoTierClaimed ? eligibleAutoDiscount : 0;
+  const usingManualCoupon = manualCouponDiscount > 0 && manualCouponDiscount >= autoTierDiscount;
+  const couponDiscount = usingManualCoupon ? manualCouponDiscount : autoTierDiscount;
+  const discountLabel = usingManualCoupon
+    ? `Cupón ${appliedCoupon?.code || ''}`
+    : (autoTierClaimed && autoTierInfo.activeTier ? `Cupo reclamado (${autoTierInfo.activeTier.label})` : '');
+
+  const claimAutoTierCupo = useCallback(() => {
+    if (!autoTierInfo.activeTier) return;
+    setAutoTierClaimed(true);
+    playTone('promo', soundEnabled);
+    showToast(`🎟️ ¡Cupo de -${formatPEN(autoTierInfo.activeTier.discount)} reclamado!`);
+  }, [autoTierInfo.activeTier, soundEnabled, showToast]);
+  const finalTotal = useMemo(() => Math.max(0, Math.round((subtotal - couponDiscount) * 100) / 100), [subtotal, couponDiscount]);
   const freeChichas = useMemo(() => cart.reduce((a, c) => a + (c.freeChicha ? c.qty : 0), 0), [cart]);
   const hasCausa = useMemo(() => cart.some((c) => c.preOrderDays > 0), [cart]);
 
@@ -354,7 +383,8 @@ export function AppProvider({ children }) {
             price: c.price, qty: c.qty,
           })),
           subtotal,
-          couponCode: couponDiscount > 0 ? appliedCoupon?.code : '',
+          couponCode: usingManualCoupon ? appliedCoupon?.code : '',
+          claimAutoTier: Boolean(autoTierClaimed),
           notes: customer.notes,
           scheduledSlot: customer.scheduledSlot || '',
         }),
@@ -401,8 +431,12 @@ export function AppProvider({ children }) {
     ];
     if (freeChichas > 0) lines.push(`🎁 *PROMO:* Incluye ${freeChichas} Chicha(s) Morada(s) GRATIS`);
     lines.push('', `💰 *Subtotal:* ${formatPEN(subtotal)}`);
-    if (couponDiscount > 0 && appliedCoupon) {
-      lines.push(`🎟️ *Cupón ${appliedCoupon.code}:* -${formatPEN(couponDiscount)}`);
+    if (couponDiscount > 0) {
+      if (usingManualCoupon && appliedCoupon) {
+        lines.push(`🎟️ *Cupón ${appliedCoupon.code}:* -${formatPEN(couponDiscount)}`);
+      } else if (autoTierInfo.activeTier) {
+        lines.push(`🎁 *Ahorro por pedido (${autoTierInfo.activeTier.label}):* -${formatPEN(couponDiscount)}`);
+      }
       lines.push(`✅ *Total platos:* ${formatPEN(finalTotal)}`);
     }
     if (customer.deliveryType === 'mesa' && customer.tableNumber) {
@@ -427,7 +461,9 @@ export function AppProvider({ children }) {
     setSubmittingOrder(false);
     setCart([]);
     setAppliedCoupon(null);
+    setAutoTierClaimed(false);
     setIsCartOpen(false);
+    refreshAutoTiers();
     try { localStorage.removeItem('bc_next_cart'); } catch {}
     showToast(orderCode ? `¡Pedido #${orderCode} registrado!` : '¡Pedido enviado por WhatsApp!');
     window.open(`https://wa.me/${RESTAURANT.whatsappNumber}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
@@ -547,7 +583,7 @@ export function AppProvider({ children }) {
       isInstallOpen, setIsInstallOpen, isReviewOpen, setIsReviewOpen,
       quickViewItem, setQuickViewItem, lightboxItem, setLightboxItem,
       toast, showToast, addToCart, updateQty, getQtyInCart, getVariantQtyInCart, getCartKey, getItemDetails,
-      totalItems, subtotal, couponDiscount, finalTotal, appliedCoupon, setAppliedCoupon, applyCouponCode,
+      totalItems, subtotal, couponDiscount, manualCouponDiscount, autoTierInfo, autoTierDiscount, autoTierClaimed, claimAutoTierCupo, usingManualCoupon, discountLabel, finalTotal, appliedCoupon, setAppliedCoupon, applyCouponCode,
       freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode, clearLastOrderCode,
       storeSettings, fullCatalog, isSoldOut, getDishImage, getStockLeft, repeatLastOrder, topDishIds, isTopToday, darkMode, toggleDarkMode, triggerInstallApp,
       canNativeInstall: Boolean(deferredInstallPrompt), isStandalone,

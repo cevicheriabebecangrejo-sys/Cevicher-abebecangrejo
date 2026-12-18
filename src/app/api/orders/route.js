@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ensureAllTables, verifyOwnerPin, verifyMasterPassword, checkPinRateLimit, recordPinFailure, clearPinFailures, cleanText, cleanGpsUrl, genVipCode } from '../../../lib/db';
 import { ALL_CATALOG } from '../../../data/restaurant';
+import { getAutoTierDiscount } from '../../../lib/tierDiscounts';
 
 export const dynamic = 'force-dynamic';
 
@@ -255,10 +256,27 @@ export async function POST(req) {
     subtotal = Math.round(subtotal * 100) / 100;
     const orderCode = makeOrderCode();
     const couponCode = cleanText(body.couponCode, 24).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    // Check live Neon stock for the highest eligible single-order AUTO-% tier
+    const claimAutoTier = body.claimAutoTier !== false;
+    const autoCandidates = claimAutoTier
+      ? await sql`
+          SELECT id, code, discount_amount
+          FROM coupons
+          WHERE code LIKE 'AUTO-%'
+            AND active = TRUE
+            AND used_count < max_uses
+            AND ${subtotal} >= min_order
+          ORDER BY discount_amount DESC
+          LIMIT 1
+        `
+      : [];
+    const bestAuto = autoCandidates.length ? autoCandidates[0] : null;
+    const bestAutoDiscount = bestAuto ? Math.min(subtotal, Math.max(0, Number(bestAuto.discount_amount || 0))) : 0;
+
     let discount = 0;
     let appliedCode = '';
 
-    // Atomic coupon redemption (prevents concurrent race-condition reuse)
+    // Non-cumulative: if a manual coupon beats or matches the auto tier, claim manual coupon; otherwise deduct 1 cupo from bestAuto
     if (couponCode) {
       const claimed = await sql`
         UPDATE coupons
@@ -267,11 +285,27 @@ export async function POST(req) {
           AND active = TRUE
           AND used_count < max_uses
           AND ${subtotal} >= min_order
+          AND discount_amount >= ${bestAutoDiscount}
         RETURNING code, discount_amount
       `;
       if (claimed.length) {
         discount = Math.min(subtotal, Math.max(0, Number(claimed[0].discount_amount || 0)));
         appliedCode = claimed[0].code;
+      }
+    }
+
+    if (!appliedCode && bestAuto) {
+      const claimedAuto = await sql`
+        UPDATE coupons
+        SET used_count = used_count + 1
+        WHERE id = ${bestAuto.id}
+          AND active = TRUE
+          AND used_count < max_uses
+        RETURNING code, discount_amount
+      `;
+      if (claimedAuto.length) {
+        discount = Math.min(subtotal, Math.max(0, Number(claimedAuto[0].discount_amount || 0)));
+        appliedCode = claimedAuto[0].code;
       }
     }
 

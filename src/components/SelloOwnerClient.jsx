@@ -1955,9 +1955,14 @@ export default function SelloOwnerClient() {
                   <div key={c.id} className="p-3 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10 flex items-center justify-between gap-2">
                     <div>
                       <p className="font-black text-sm text-[#0A2239]">{c.code} <span className="text-[#16A34A]">-{formatPEN(c.discountAmount)}</span></p>
-                      <p className="text-[11px] text-[#64748B]">Mín: {formatPEN(c.minOrder)} · Usos: {c.usedCount}/{c.maxUses}</p>
+                      <p className="text-[11px] text-[#64748B]">
+                        Mín: {formatPEN(c.minOrder)} · Usados: {c.usedCount}/{c.maxUses} · <strong className="text-[#0284C7]">Quedan {Math.max(0, c.maxUses - c.usedCount)}</strong>
+                      </p>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      <button type="button" onClick={() => handleCouponAction(c.id, 'add_uses')} className="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#E0F2FE] text-[#0369A1] hover:bg-[#BAE6FD] cursor-pointer">
+                        +100 cupos
+                      </button>
                       <button type="button" onClick={() => handleCouponAction(c.id, 'toggle')} className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${c.active ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#E2E8F0] text-[#64748B]'}`}>
                         {c.active ? 'Activo' : 'Pausado'}
                       </button>

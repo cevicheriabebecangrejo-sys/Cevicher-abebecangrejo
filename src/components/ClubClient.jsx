@@ -41,6 +41,8 @@ export default function ClubClient() {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [wheelOpen, setWheelOpen] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [showTermsBox, setShowTermsBox] = useState(false);
 
   const syncFromCloud = useCallback(async (phone, silent = false) => {
     if (!phone) return;
@@ -86,6 +88,7 @@ export default function ClubClient() {
       const fromParam = params.get('de');
       if (refParam && /^\d{4}$/.test(refParam)) setFormRef(refParam);
       if (fromParam) setFormRefName(fromParam.slice(0, 30));
+      if (localStorage.getItem('bc_terms_accepted_v1') === '1') setAcceptedTerms(true);
     } catch {}
   }, [syncFromCloud]);
 
@@ -94,6 +97,8 @@ export default function ClubClient() {
     const cleanPhone = formPhone.replace(/\D/g, '');
     if (formName.trim().length < 2) return setFormErr('Escribe tu nombre para tu tarjeta.');
     if (cleanPhone.length < 9) return setFormErr('Ingresa tu celular de WhatsApp (9 dígitos).');
+    if (!acceptedTerms) return setFormErr('Primero lee y acepta los Términos y Condiciones del Club VIP.');
+    try { localStorage.setItem('bc_terms_accepted_v1', '1'); } catch {}
     setFormErr('');
     setLoading(true);
 
@@ -266,9 +271,42 @@ export default function ClubClient() {
               </div>
             </div>
 
+            <div className="p-3.5 rounded-2xl bg-[#F0F9FF] border border-[#0284C7]/25 space-y-2">
+              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => { setAcceptedTerms(e.target.checked); if (e.target.checked) setFormErr(''); }}
+                  className="mt-0.5 w-4 h-4 accent-[#0284C7] rounded shrink-0 cursor-pointer"
+                />
+                <span className="text-xs text-[#0A2239] font-semibold leading-snug">
+                  He leído y acepto las <strong>cláusulas y Términos y Condiciones</strong> del Club VIP, sellos y promociones.{' '}
+                  <button
+                    type="button"
+                    onClick={() => setShowTermsBox((v) => !v)}
+                    className="text-[#0284C7] font-black underline cursor-pointer"
+                  >
+                    {showTermsBox ? 'Ocultar cláusula' : 'Leer cláusula aquí'}
+                  </button>
+                </span>
+              </label>
+
+              {showTermsBox && (
+                <div className="p-3 rounded-xl bg-white border border-[#0284C7]/15 text-[11px] text-[#334155] space-y-1.5 leading-relaxed">
+                  <p><strong>• Tope de sellos:</strong> Máximo <strong>2 sellos por compra al día</strong> por celular (+1 desde S/ 20, +2 desde S/ 50), solo en compras confirmadas y pagadas.</p>
+                  <p><strong>• Cupos de ahorro:</strong> Válidos por <strong>pedido único</strong> según stock de cupos; no acumulables con otros pedidos ni cupones.</p>
+                  <p><strong>• Premios Ruleta VIP:</strong> Solo para consumo en carta/delivery (sin vuelto en efectivo), vigentes por <strong>30 días</strong>, canjeables en el siguiente pedido y sujetos a stock.</p>
+                  <p><strong>• Uso correcto:</strong> Sellos personales e intransferibles. Bebé Cangrejo puede anular sellos de pedidos cancelados o cuentas duplicadas.</p>
+                  <a href="/privacidad/#terminos" className="inline-block text-[#0284C7] font-extrabold underline pt-0.5">
+                    Ver documento completo →
+                  </a>
+                </div>
+              )}
+            </div>
+
             {formErr && <p className="text-xs font-bold text-[#DC2626]">{formErr}</p>}
 
-            <button type="submit" disabled={loading} className="w-full min-h-[52px] rounded-2xl bg-gradient-to-r from-[#0284C7] to-[#D9431A] hover:from-[#cf451f] hover:to-[#b83714] disabled:opacity-60 text-white font-black text-base shadow-lg cursor-pointer">
+            <button type="submit" disabled={loading} className="w-full min-h-[52px] rounded-2xl bg-gradient-to-r from-[#0284C7] to-[#06B6D4] hover:from-[#0369A1] hover:to-[#0891B2] disabled:opacity-60 text-white font-black text-base shadow-lg cursor-pointer">
               {loading ? 'Conectando...' : 'Ver / Activar mi Tarjeta Digital'}
             </button>
           </form>
@@ -277,7 +315,7 @@ export default function ClubClient() {
             <h3 className="text-xl font-black text-[#0A2239]">¿Cómo funciona paso a paso?</h3>
             {[
               { step: '01', title: 'Activa tu tarjeta en 10 segundos', desc: 'Solo pones tu nombre y celular. Se genera tu QR personal y tu código de 4 dígitos.' },
-              { step: '02', title: 'Suma +1 sello desde S/ 20 (+2 desde S/ 50)', desc: 'Nuestro equipo marca tu sello desde caja y al instante aparece dorado en tu teléfono.' },
+              { step: '02', title: 'Suma +1 sello desde S/ 20 (+2 desde S/ 50)', desc: 'Máximo 2 sellos por compra al día por celular. Nuestro equipo lo marca desde caja y aparece al instante.' },
               { step: '03', title: 'Sello 4: Botella de Chicha + cancha y chifles · Sello 7: ¡Ruleta VIP!', desc: 'Además, cada amigo que pida usando tu código te regala +2 sellos extra.' },
             ].map((s) => (
               <div key={s.step} className="bg-white rounded-3xl p-5 border border-[#0A2239]/10 shadow-sm flex gap-4 items-start">
@@ -411,7 +449,7 @@ export default function ClubClient() {
                     <Sparkles className="w-3 h-3" /> Premio mayor al 7.° sello
                   </p>
                   <p className="font-black text-sm text-[#0A2239] mt-0.5">{REWARD_TEXT}</p>
-                  <p className="text-[11px] text-[#64748B] mt-0.5">+1 sello desde S/ 20 · +2 sellos desde S/ 50 o referido con compra.</p>
+                  <p className="text-[11px] text-[#64748B] mt-0.5">+1 sello desde S/ 20 · +2 desde S/ 50 (máx. 2 sellos por compra al día). <a href="/privacidad/#terminos" className="text-[#0284C7] font-bold underline">Ver términos</a></p>
                 </div>
               </div>
             </div>

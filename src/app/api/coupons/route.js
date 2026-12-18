@@ -7,9 +7,35 @@ export async function GET(req) {
   try {
     const { searchParams } = new URL(req.url);
     const code = (searchParams.get('code') || '').trim().toUpperCase();
+    const autoFlag = searchParams.get('auto') || '';
     const subtotal = Number(searchParams.get('subtotal') || 0);
     const pin = searchParams.get('pin') || '';
     const sql = await ensureAllTables();
+
+    if (autoFlag === '1' || autoFlag === 'true') {
+      const autoRows = await sql`
+        SELECT code, discount_amount, min_order, max_uses, used_count, active
+        FROM coupons
+        WHERE code LIKE 'AUTO-%'
+        ORDER BY min_order ASC
+      `;
+      return NextResponse.json({
+        tiers: autoRows.map((c) => {
+          const maxUses = Number(c.max_uses || 0);
+          const usedCount = Number(c.used_count || 0);
+          return {
+            code: c.code,
+            discount: Number(c.discount_amount || 0),
+            min: Number(c.min_order || 0),
+            label: `Pedido S/ ${Math.round(Number(c.min_order || 0))}+`,
+            maxUses,
+            usedCount,
+            remaining: Math.max(0, maxUses - usedCount),
+            active: Boolean(c.active),
+          };
+        }),
+      });
+    }
 
     if (code) {
       const rows = await sql`
@@ -80,6 +106,9 @@ export async function POST(req) {
 
     if (action === 'toggle') {
       await sql`UPDATE coupons SET active = NOT active WHERE id = ${Number(body.id)}`;
+    } else if (action === 'add_uses') {
+      const addCount = Math.max(1, Math.min(1000, Number(body.addUses || 100)));
+      await sql`UPDATE coupons SET max_uses = max_uses + ${addCount}, active = TRUE WHERE id = ${Number(body.id)}`;
     } else if (action === 'delete') {
       await sql`DELETE FROM coupons WHERE id = ${Number(body.id)}`;
     } else {
