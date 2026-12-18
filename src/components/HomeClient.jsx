@@ -65,7 +65,7 @@ export default function HomeClient() {
 
       {/* CLEAN, FAST EDITORIAL COASTAL HERO */}
       <section className="relative bg-ocean-aurora border-b border-[#0284C7]/12">
-        <div className="max-w-7xl mx-auto px-4 pt-5 pb-12 sm:pt-9 sm:pb-16 lg:py-14">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 sm:pt-9 sm:pb-16 lg:py-14">
           <div className="grid lg:grid-cols-12 gap-7 lg:gap-10 items-center">
             {/* LEFT EDITORIAL TYPOGRAPHY */}
             <div className="lg:col-span-6 space-y-4 sm:space-y-5">
@@ -82,7 +82,7 @@ export default function HomeClient() {
 
               <h1 className="font-display text-[46px] sm:text-[64px] lg:text-[76px] font-bold leading-[0.98] tracking-[-0.03em] text-[#06203A]">
                 Del mar
-                <span className="block italic font-extrabold text-ocean-flow">a tu mesa.</span>
+                <span className="block font-extrabold text-ocean-flow">a tu mesa.</span>
               </h1>
 
               <p className="text-[15px] sm:text-lg text-[#334155] leading-relaxed max-w-lg font-medium">
@@ -208,13 +208,13 @@ export default function HomeClient() {
       </section>
 
       {/* SECTION 01: PLATOS ESTRELLA (DIRECT TO CART) */}
-      <section className="max-w-7xl mx-auto px-4 py-10 sm:py-14">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
         <MotionReveal>
           <div className="flex flex-wrap items-end justify-between gap-4 mb-7 pb-4 border-b border-[#0284C7]/15">
             <div className="space-y-1">
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#0891B2]">Los más pedidos</span>
               <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#06203A]">
-                Platos <span className="italic text-[#0284C7]">Estrella</span> de la Casa
+                Platos <span className="text-[#0284C7]">Estrella</span> de la Casa
               </h2>
             </div>
             <Link
@@ -238,7 +238,7 @@ export default function HomeClient() {
 
       {/* SECTION 02: INTERACTIVE 3-STEP COMBO BUILDER */}
       <section className="bg-white border-y border-[#0284C7]/12 py-10 sm:py-14">
-        <div className="max-w-7xl mx-auto px-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <MotionReveal>
             <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-4 border-b border-[#0284C7]/12">
               <div>
@@ -246,7 +246,7 @@ export default function HomeClient() {
                   <Sparkles className="w-3.5 h-3.5" /> Armador Interactivo
                 </span>
                 <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#06203A]">
-                  Arma tu Dúo o Trío en <span className="italic text-[#0284C7]">3 toques</span>
+                  Arma tu Dúo o Trío en <span className="text-[#0284C7]">3 toques</span>
                 </h2>
               </div>
               <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#CCFBF1] text-[#0F766E] text-xs font-black">
@@ -348,7 +348,7 @@ export default function HomeClient() {
       </section>
 
       {/* SECTION 03: CLUB VIP & RULETA */}
-      <section className="max-w-7xl mx-auto px-4 py-10 sm:py-12">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
         <MotionReveal>
           <div className="rounded-[28px] bg-ocean-aurora border border-[#06B6D4]/30 p-6 sm:p-8 shadow-sm grid lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-8 space-y-3">
@@ -356,7 +356,7 @@ export default function HomeClient() {
                 <Gift3D className="w-4 h-4 shrink-0" /> Club VIP · Tarjeta Digital
               </span>
               <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#06203A] leading-[1.08]">
-                Junta 7 sellos y gira la <span className="italic text-[#0284C7]">Ruleta VIP</span> de hasta S/ 100
+                Junta 7 sellos y gira la <span className="text-[#0284C7]">Ruleta VIP</span> de hasta S/ 100
               </h2>
               <div className="grid sm:grid-cols-3 gap-2.5 pt-1 text-xs">
                 <div className="p-3 rounded-2xl bg-white border border-[#0284C7]/12">
@@ -391,12 +391,12 @@ export default function HomeClient() {
 
       {/* SECTION 04: GALERÍA */}
       <section className="bg-white border-y border-[#0284C7]/12 py-10 sm:py-14">
-        <div className="max-w-7xl mx-auto px-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <MotionReveal>
             <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
               <div>
                 <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#0891B2]">Galería</span>
-                <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#06203A]">Así servimos en <span className="italic text-[#0284C7]">Bebé Cangrejo</span></h2>
+                <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#06203A]">Así servimos en <span className="text-[#0284C7]">Bebé Cangrejo</span></h2>
               </div>
               <p className="text-xs sm:text-sm text-[#475569] font-medium">Toca una foto para verla en grande</p>
             </div>
@@ -424,12 +424,12 @@ export default function HomeClient() {
       </section>
 
       {/* SECTION 05: RESEÑAS + ENCUÉNTRANOS */}
-      <section className="max-w-7xl mx-auto px-4 py-10 sm:py-14 space-y-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
         <MotionReveal>
           <div>
             <div className="mb-6 pb-4 border-b border-[#0284C7]/15">
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#0891B2]">Reseñas verificadas · 5.0 ★</span>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#06203A]">Lo que dicen nuestros <span className="italic text-[#0284C7]">clientes</span></h2>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#06203A]">Lo que dicen nuestros <span className="text-[#0284C7]">clientes</span></h2>
             </div>
             <div className="grid md:grid-cols-3 gap-4">
               {REVIEWS.map((r, i) => (
@@ -457,7 +457,7 @@ export default function HomeClient() {
           <div className="md:col-span-7 space-y-2">
             <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#0891B2]">Encuéntranos</span>
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#06203A]">
-              El plan empieza en <span className="italic text-[#0284C7]">Anexo 8</span>
+              El plan empieza en <span className="text-[#0284C7]">Anexo 8</span>
             </h2>
             <p className="text-sm text-[#475569] flex items-start gap-2 pt-1">
               <MapPin className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" />

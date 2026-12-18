@@ -1,11 +1,11 @@
 import './globals.css';
-import { Plus_Jakarta_Sans, Fraunces } from 'next/font/google';
+import { Plus_Jakarta_Sans, Outfit } from 'next/font/google';
 import { AppProvider } from '../context/AppContext';
 import Shell from '../components/Shell';
 import { RESTAURANT, PROMOS, MENU_ITEMS, REVIEWS, FAQS } from '../data/restaurant';
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['500', '600', '700', '800'] });
-const fraunces = Fraunces({ subsets: ['latin'], weight: ['600', '700', '800'], style: ['normal', 'italic'], variable: '--font-display' });
+const outfit = Outfit({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-display' });
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -144,7 +144,7 @@ export default function RootLayout({ children }) {
         <meta property="og:image:secure_url" content={`${SITE_URL}/og-portada.jpg`} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
-      <body className={`${jakarta.className} ${fraunces.variable}`}>
+      <body className={`${jakarta.className} ${outfit.variable}`}>
         <AppProvider>
           <Shell>{children}</Shell>
         </AppProvider>

@@ -84,7 +84,7 @@ body {
 }
 
 .shimmer-gold {
-  background: linear-gradient(110deg, #F59E0B 0%, #FDE047 35%, #E65127 70%, #F59E0B 100%);
+  background: linear-gradient(110deg, #F59E0B 0%, #FDE047 35%, #0284C7 70%, #F59E0B 100%);
   background-size: 200% auto;
   animation: shimmerGold 4.5s linear infinite;
 }
@@ -202,7 +202,7 @@ html[data-theme="night"] header nav a {
   color: #E2E8F0 !important;
 }
 html[data-theme="night"] header nav a.bg-\[\#0A2239\] {
-  background-color: #E65127 !important;
+  background-color: #0284C7 !important;
   color: #FFFFFF !important;
 }
 html[data-theme="night"] .bg-\[\#FAF7F2\],
@@ -222,13 +222,15 @@ html[data-theme="night"] .text-\[\#0A2239\]\/75 {
 }
 
 /* Night Mode: crisp high-contrast active filter chips & variant buttons */
-html[data-theme="night"] button.bg-\[\#0A2239\] {
-  background-color: #E65127 !important;
+html[data-theme="night"] button.bg-\[\#0A2239\],
+html[data-theme="night"] button.bg-\[\#06203A\] {
+  background-color: #0284C7 !important;
   color: #FFFFFF !important;
-  border-color: #E65127 !important;
+  border-color: #38BDF8 !important;
 }
-html[data-theme="night"] button.bg-\[\#0A2239\]:hover {
-  background-color: #cf451f !important;
+html[data-theme="night"] button.bg-\[\#0A2239\]:hover,
+html[data-theme="night"] button.bg-\[\#06203A\]:hover {
+  background-color: #0369A1 !important;
 }
 
 /* Clean Kitchen Ticket / Comanda Printing */
@@ -268,8 +270,7 @@ html[data-theme="night"] button.bg-\[\#0A2239\]:hover {
 
 /* ===== CLEAN 60 FPS COASTAL EDITORIAL ENGINE (v40) ===== */
 .font-display {
-  font-family: var(--font-display), Georgia, serif;
-  font-optical-sizing: auto;
+  font-family: var(--font-display), 'Plus Jakarta Sans', sans-serif;
 }
 
 .bg-ocean-aurora {
@@ -310,4 +311,23 @@ html[data-theme="night"] .bg-ocean-aurora {
 }
 html[data-theme="night"] .text-\[\#06203A\] {
   color: #F8FAFC !important;
+}
+
+/* Night Mode positive-to-negative coastal harmony (v42) */
+html[data-theme="night"] .text-ocean-flow {
+  background: linear-gradient(95deg, #E0F2FE 0%, #38BDF8 50%, #22D3EE 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+html[data-theme="night"] .text-\[\#334155\],
+html[data-theme="night"] .text-\[\#475569\] {
+  color: #CBD5E1 !important;
+}
+html[data-theme="night"] .text-\[\#64748B\] {
+  color: #94A3B8 !important;
+}
+html[data-theme="night"] .bg-white {
+  background-color: #0F2942 !important;
+  border-color: rgba(56, 189, 248, 0.16) !important;
 }

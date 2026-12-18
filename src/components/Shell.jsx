@@ -95,6 +95,10 @@ export default function Shell({ children }) {
   const [gpsLoading, setGpsLoading] = useState(false);
   const [hideInstallBanner, setHideInstallBanner] = useState(false);
   const [hideNotifBanner, setHideNotifBanner] = useState(false);
+  const [isReserveOpen, setIsReserveOpen] = useState(false);
+  const [resDay, setResDay] = useState('Sábado');
+  const [resTime, setResTime] = useState('1:00 p. m.');
+  const [resMode, setResMode] = useState('pickup');
 
   useEffect(() => {
     try {
@@ -482,14 +486,8 @@ export default function Shell({ children }) {
               <button
                 type="button"
                 onClick={() => {
-                  setCustomer((p) => ({ ...p, scheduledSlot: p.scheduledSlot || 'Sábado · 1:00 p. m.' }));
                   playTone('pop', soundEnabled);
-                  if (cart.length > 0) {
-                    setIsCartOpen(true);
-                  } else {
-                    showToast('📅 Elige tus platos para reservar tu pedido del fin de semana');
-                    router.push('/carta/');
-                  }
+                  setIsReserveOpen(true);
                 }}
                 className="px-2.5 py-0.5 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white text-[10px] sm:text-[11px] font-black whitespace-nowrap cursor-pointer shrink-0"
               >
@@ -1688,6 +1686,125 @@ export default function Shell({ children }) {
       )}
 
       {/* INSTALL PWA MODAL */}
+      {isReserveOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="absolute inset-0 bg-[#06182B]/70 backdrop-blur-sm" onClick={() => setIsReserveOpen(false)} />
+          <div className="relative w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 shadow-2xl border border-[#0284C7]/20 animate-sheet-up space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-[0.18em] text-[#0891B2]">
+                  📅 Reserva de fin de semana
+                </span>
+                <h3 className="font-display text-2xl font-extrabold text-[#06203A] mt-0.5">
+                  Separa tu horario
+                </h3>
+                <p className="text-xs text-[#64748B] mt-0.5">
+                  Atendemos Sábados y Domingos · 9:00 a. m. – 6:00 p. m.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsReserveOpen(false)}
+                aria-label="Cerrar"
+                className="w-9 h-9 rounded-full bg-[#F0F9FF] hover:bg-[#E0F2FE] text-[#06203A] flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* 1. Elegir Día */}
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-wider text-[#0891B2] mb-2">1. Elige el día</p>
+              <div className="grid grid-cols-2 gap-2.5">
+                {['Sábado', 'Domingo'].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => { setResDay(d); playTone('click', soundEnabled); }}
+                    className={`py-3 rounded-2xl text-sm font-black border transition-colors cursor-pointer ${
+                      resDay === d
+                        ? 'bg-[#06203A] text-white border-[#06203A] shadow-sm'
+                        : 'bg-[#F5FBFF] text-[#06203A] border-[#0284C7]/20 hover:border-[#0284C7]'
+                    }`}
+                  >
+                    📅 {d}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 2. Elegir Hora */}
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-wider text-[#0891B2] mb-2">2. Elige la hora</p>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                {['10:00 a. m.', '11:00 a. m.', '12:00 p. m.', '1:00 p. m.', '2:00 p. m.', '3:00 p. m.', '4:00 p. m.', '5:00 p. m.'].map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => { setResTime(h); playTone('click', soundEnabled); }}
+                    className={`py-2 px-1.5 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer tabular-nums ${
+                      resTime === h
+                        ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-sm'
+                        : 'bg-[#F5FBFF] text-[#06203A] border-[#0284C7]/15 hover:border-[#0284C7]'
+                    }`}
+                  >
+                    {h}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. Modalidad */}
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-wider text-[#0891B2] mb-2">3. ¿Cómo lo recibirás?</p>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { id: 'pickup', label: '🏪 Recojo', sub: 'Gratis' },
+                  { id: 'delivery', label: '🛵 Delivery', sub: 'S/ 2–4' },
+                  { id: 'mesa', label: '🍽️ En local', sub: 'Mesa' },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => { setResMode(m.id); playTone('click', soundEnabled); }}
+                    className={`p-2.5 rounded-2xl border text-center transition-colors cursor-pointer ${
+                      resMode === m.id
+                        ? 'bg-[#06203A] text-white border-[#06203A] shadow-sm'
+                        : 'bg-[#F5FBFF] text-[#06203A] border-[#0284C7]/15 hover:border-[#0284C7]'
+                    }`}
+                  >
+                    <span className="block text-xs font-black">{m.label}</span>
+                    <span className={`block text-[10px] font-bold ${resMode === m.id ? 'text-[#7DD3FC]' : 'text-[#64748B]'}`}>{m.sub}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const slot = `${resDay} · ${resTime}`;
+                setCustomer((p) => ({ ...p, scheduledSlot: slot, deliveryType: resMode }));
+                setIsReserveOpen(false);
+                playTone('chime', soundEnabled);
+                if (cart.length > 0) {
+                  showToast(`📅 Reserva fijada: ${slot}`);
+                  setIsCartOpen(true);
+                } else {
+                  showToast(`📅 Horario separado (${slot}). Ahora elige tus platos`);
+                  router.push('/carta/');
+                }
+              }}
+              className="btn-ocean-motion tap-bounce w-full min-h-[52px] rounded-2xl text-white font-black text-sm shadow-lg cursor-pointer"
+            >
+              {cart.length > 0
+                ? `Confirmar ${resDay} ${resTime} y ver pedido →`
+                : `Separar ${resDay} ${resTime} y elegir platos →`}
+            </button>
+          </div>
+        </div>
+      )}
+
       {isInstallOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-[#06182B]/65 backdrop-blur-sm" onClick={() => setIsInstallOpen(false)} />
