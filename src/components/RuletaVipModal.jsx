@@ -8,26 +8,30 @@ import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sounds';
 
 const SLICES = [
-  { id: 'ceviche-pota', dishId: 'ceviche-pota', fallbackImg: IMAGES.cevichePota, label: 'Ceviche de Pota GRATIS', shortLabel: 'Cev. Pota', wheelLines: ['Ceviche', 'de Pota'], gradStart: '#FF6B3D', gradEnd: '#B92B0C', textColor: '#FFFFFF', kind: 'dish' },
-  { id: 's15', amount: '15', label: 'S/ 15 de descuento', shortLabel: 'S/ 15 Dscto', wheelLines: ['S/ 15', 'Dscto'], gradStart: '#059669', gradEnd: '#064E3B', textColor: '#D1FAE5', kind: 'bill' },
-  { id: 'leche', dishId: 'leche-tigre', fallbackImg: IMAGES.lecheCausa, label: 'Leche de Tigre GRATIS', shortLabel: 'Leche Tigre', wheelLines: ['Leche', 'de Tigre'], gradStart: '#0284C7', gradEnd: '#0C4A6E', textColor: '#FFFFFF', kind: 'dish' },
-  { id: 's30', amount: '30', label: 'Cupón S/ 30 en consumo', shortLabel: 'Cupón S/ 30', wheelLines: ['Cupón', 'S/ 30'], gradStart: '#9333EA', gradEnd: '#581C87', textColor: '#F3E8FF', kind: 'bill' },
-  { id: 'ceviche-pescado', dishId: 'ceviche-pescado', fallbackImg: IMAGES.cevichePescado, label: 'Ceviche de Pescado GRATIS', shortLabel: 'Cev. Pescado', wheelLines: ['Ceviche', 'Pescado'], gradStart: '#EF4444', gradEnd: '#991B1B', textColor: '#FFFFFF', kind: 'dish' },
-  { id: 's50', amount: '50', label: 'S/ 50 en consumo', shortLabel: 'S/ 50', wheelLines: ['Vale', 'S/ 50'], gradStart: '#EA580C', gradEnd: '#7C2D12', textColor: '#FEF3C7', kind: 'bill' },
-  { id: 'retry', label: '¡Casi! Gira otra vez', shortLabel: 'Otra vez', wheelLines: ['Gira', 'Otra vez'], gradStart: '#475569', gradEnd: '#1E293B', textColor: '#F8FAFC', kind: 'retry' },
-  { id: 'duo', dishId: 'duo-pota', fallbackImg: IMAGES.duo, label: 'Dúo con Pota + Chicha', shortLabel: 'Dúo + Chicha', wheelLines: ['Dúo +', 'Chicha'], gradStart: '#16A34A', gradEnd: '#14532D', textColor: '#FFFFFF', kind: 'dish' },
-  { id: 's100', amount: '100', label: 'S/ 100 en consumo', shortLabel: 'S/ 100', wheelLines: ['Vale', 'S/ 100'], gradStart: '#1D4ED8', gradEnd: '#172554', textColor: '#FEF08A', kind: 'bill' },
+  { id: 'ceviche-pota', dishId: 'ceviche-pota', fallbackImg: IMAGES.cevichePota, label: 'Ceviche de Pota GRATIS', shortLabel: 'Cev. Pota', radialLabel: 'Ceviche Pota', gradStart: '#FF6B3D', gradEnd: '#B92B0C', textColor: '#FFFFFF', kind: 'dish' },
+  { id: 's15', amount: '15', label: 'S/ 15 de descuento', shortLabel: 'S/ 15 Dscto', radialLabel: 'S/ 15 Dscto', gradStart: '#059669', gradEnd: '#064E3B', textColor: '#D1FAE5', kind: 'bill' },
+  { id: 'chicha-1l', dishId: 'chicha-morada', fallbackImg: IMAGES.chicha, label: 'Jarra 1L Chicha + Cancha GRATIS', shortLabel: 'Chicha 1L', radialLabel: 'Chicha 1L', gradStart: '#A855F7', gradEnd: '#581C87', textColor: '#F3E8FF', kind: 'dish' },
+  { id: 'leche', dishId: 'leche-tigre', fallbackImg: IMAGES.lecheCausa, label: 'Leche de Tigre GRATIS', shortLabel: 'Leche Tigre', radialLabel: 'Leche Tigre', gradStart: '#0284C7', gradEnd: '#0C4A6E', textColor: '#FFFFFF', kind: 'dish' },
+  { id: 's30', amount: '30', label: 'Cupón S/ 30 en consumo', shortLabel: 'Cupón S/ 30', radialLabel: 'Cupón S/ 30', gradStart: '#EC4899', gradEnd: '#831843', textColor: '#FCE7F3', kind: 'bill' },
+  { id: 'retry-1', label: '¡Casi! Gira otra vez', shortLabel: 'Otra vez', radialLabel: 'Otra vez', gradStart: '#475569', gradEnd: '#1E293B', textColor: '#F8FAFC', kind: 'retry' },
+  { id: 'ceviche-pescado', dishId: 'ceviche-pescado', fallbackImg: IMAGES.cevichePescado, label: 'Ceviche de Pescado GRATIS', shortLabel: 'Cev. Pescado', radialLabel: 'Cev. Pescado', gradStart: '#EF4444', gradEnd: '#991B1B', textColor: '#FFFFFF', kind: 'dish' },
+  { id: 'combo-delivery-chicha', fallbackImg: IMAGES.chicha, label: 'Delivery GRATIS 1 Mes + Chicha en cada pedido', shortLabel: 'Delivery 1 Mes', radialLabel: 'Delivery 1 Mes', gradStart: '#14B8A6', gradEnd: '#115E59', textColor: '#CCFBF1', kind: 'vip-pass' },
+  { id: 'chicharron-pota', dishId: 'chicharron-pota', fallbackImg: IMAGES.chicharronChicha, label: 'Chicharrón de Pota GRATIS', shortLabel: 'Chicharrón', radialLabel: 'Chicharrón', gradStart: '#F59E0B', gradEnd: '#92400E', textColor: '#FEF3C7', kind: 'dish' },
+  { id: 's50', amount: '50', label: 'S/ 50 en consumo', shortLabel: 'S/ 50', radialLabel: 'Vale S/ 50', gradStart: '#EA580C', gradEnd: '#7C2D12', textColor: '#FEF3C7', kind: 'bill' },
+  { id: 'duo', dishId: 'duo-pota', fallbackImg: IMAGES.duo, label: 'Dúo con Pota + Chicha', shortLabel: 'Dúo + Chicha', radialLabel: 'Dúo + Chicha', gradStart: '#16A34A', gradEnd: '#14532D', textColor: '#FFFFFF', kind: 'dish' },
+  { id: 'retry-2', label: '¡Casi! Gira otra vez', shortLabel: 'Otra vez', radialLabel: 'Otra vez', gradStart: '#475569', gradEnd: '#1E293B', textColor: '#F8FAFC', kind: 'retry' },
+  { id: 's100', amount: '100', label: 'S/ 100 en consumo', shortLabel: 'S/ 100', radialLabel: 'Vale S/ 100', gradStart: '#1D4ED8', gradEnd: '#172554', textColor: '#FEF08A', kind: 'bill' },
 ];
 
 const BILL_THEMES = {
   '15': { c1: '#10B981', c2: '#047857', c3: '#064E3B', stroke: '#A7F3D0', band: 'rgba(167,243,208,0.45)', sub: 'DESCUENTO', accent: '#34D399' },
-  '30': { c1: '#A855F7', c2: '#7E22CE', c3: '#581C87', stroke: '#F3E8FF', band: 'rgba(243,232,255,0.45)', sub: 'CUPÓN VIP', accent: '#C084FC' },
+  '30': { c1: '#EC4899', c2: '#BE185D', c3: '#831843', stroke: '#FCE7F3', band: 'rgba(252,231,243,0.45)', sub: 'CUPÓN VIP', accent: '#F472B6' },
   '50': { c1: '#F97316', c2: '#C2410C', c3: '#7C2D12', stroke: '#FDE68A', band: 'rgba(253,230,138,0.5)', sub: 'CINCUENTA', accent: '#FDBA74' },
   '100': { c1: '#3B82F6', c2: '#1D4ED8', c3: '#1E3A8A', stroke: '#FDE047', band: 'rgba(253,224,71,0.55)', sub: 'CIEN SOLES', accent: '#FDE047' },
 };
 
 const SLICE_DEG = 360 / SLICES.length;
-const LED_BULBS = Array.from({ length: 24 }, (_, i) => i * 15);
+const LED_BULBS = Array.from({ length: 26 }, (_, i) => (i * 360) / 26);
 const CONFETTI_PIECES = Array.from({ length: 28 }, (_, i) => ({
   id: i,
   left: `${(i * 3.7 + 1.5) % 97}%`,
@@ -224,7 +228,8 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
     try {
       const slice = result.slice || SLICES.find((s) => s.id === result.prize.id) || null;
       const isDish = slice?.kind === 'dish';
-      const primarySrc = isDish ? getSliceImage(slice) : IMAGES.ronda;
+      const isVipPass = slice?.kind === 'vip-pass';
+      const primarySrc = isDish ? getSliceImage(slice) : isVipPass ? IMAGES.chicha : IMAGES.ronda;
       const fallbackSrc = isDish ? (slice?.fallbackImg || IMAGES.cevichePescado) : IMAGES.cevichePescado;
 
       const [mascotImg, loadedPrimary, fallbackImg] = await Promise.all([
@@ -253,7 +258,6 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         ctx.closePath();
       };
 
-      // 1. Deep Ocean Base + Subtle Real Food Photo Backdrop
       const bg = ctx.createLinearGradient(0, 0, 0, 1920);
       bg.addColorStop(0, '#030E1D');
       bg.addColorStop(0.48, '#0B2A4D');
@@ -275,7 +279,6 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         ctx.fillRect(0, 0, 1080, 1920);
       }
 
-      // 2. Golden Sunburst Rays + Warm Spotlight
       ctx.save();
       ctx.translate(540, 840);
       for (let i = 0; i < 18; i++) {
@@ -297,7 +300,6 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       ctx.fillStyle = spotlight;
       ctx.fillRect(0, 0, 1080, 1920);
 
-      // 3. Festive Confetti Ribbons & Sparkles (clean editorial placement)
       const confettiColors = ['#FDE047', '#FB923C', '#E65127', '#4ADE80', '#38BDF8', '#F472B6', '#FFFFFF'];
       for (let i = 0; i < 34; i++) {
         ctx.save();
@@ -320,7 +322,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         ctx.restore();
       }
 
-      // 4. Top Brand Header with REAL Bebé Cangrejo Mascot Avatar
+      // Top Brand Header with REAL Bebé Cangrejo Logo
       ctx.save();
       ctx.fillStyle = 'rgba(6, 24, 43, 0.85)';
       ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
@@ -353,7 +355,6 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       ctx.fillText('Jicamarca · 5.0 ★ en Google Maps', 274, 192);
       ctx.restore();
 
-      // 5. Punchy Viral Headline
       ctx.textAlign = 'center';
       ctx.save();
       ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
@@ -372,7 +373,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       ctx.fillText('RULETA VIP! 🎉', 540, 418);
       ctx.restore();
 
-      // 6. Luxury Hero Showcase Card
+      // Luxury Hero Showcase Card
       ctx.save();
       ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
       ctx.shadowBlur = 45;
@@ -394,7 +395,6 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       drawRoundRect(76, 470, 928, 955, 56);
       ctx.stroke();
 
-      // Top ribbon pill inside card
       ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
       ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
       ctx.lineWidth = 2.5;
@@ -405,9 +405,8 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       ctx.font = '900 26px system-ui, -apple-system, sans-serif';
       ctx.fillText('🏆 PREMIO OFICIAL CLUB VIP', 540, 543);
 
-      // 7. VISUAL CENTERPIECE: Real Dish Photo OR Luxury 3D Peruvian VIP Voucher Ticket
+      // Centerpiece: Real Dish Photo OR VIP Delivery+Chicha Pass OR Luxury Banknote
       if (isDish && heroImg) {
-        // Spotlight glow behind dish photo
         const dishGlow = ctx.createRadialGradient(540, 815, 60, 540, 815, 290);
         dishGlow.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
         dishGlow.addColorStop(0.7, 'rgba(230, 81, 39, 0.2)');
@@ -417,7 +416,6 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         ctx.arc(540, 815, 290, 0, Math.PI * 2);
         ctx.fill();
 
-        // Large rounded-square framed real dish photo (460x410)
         const px = 270;
         const py = 595;
         const pw = 540;
@@ -435,7 +433,6 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         drawRoundRect(px, py, pw, ph, 44);
         ctx.clip();
         drawImageCover(ctx, heroImg, px, py, pw, ph);
-        // Subtle glossy sheen across top-left of photo
         const sheen = ctx.createLinearGradient(px, py, px + pw, py + ph);
         sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
         sheen.addColorStop(0.35, 'rgba(255,255,255,0)');
@@ -444,13 +441,11 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         ctx.fillRect(px, py, pw, ph);
         ctx.restore();
 
-        // Double gold frame
         ctx.strokeStyle = '#FEF08A';
         ctx.lineWidth = 8;
         drawRoundRect(px, py, pw, ph, 44);
         ctx.stroke();
 
-        // Angled "100% GRATIS" ribbon badge on top-right corner of photo
         ctx.save();
         ctx.translate(px + pw - 24, py + 24);
         ctx.rotate(0.14);
@@ -470,12 +465,78 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         ctx.fillText('🔥 ¡GRATIS!', 0, 11);
         ctx.restore();
 
-        // Sparkles around dish
         drawSparkleStar(ctx, px - 22, py + 65, 22, 7, '#FEF08A');
         drawSparkleStar(ctx, px + pw + 22, py + ph - 55, 24, 8, '#FDE047');
         drawSparkleStar(ctx, px - 14, py + ph - 30, 15, 5, '#4ADE80');
+      } else if (isVipPass) {
+        const tx = 140;
+        const ty = 610;
+        const tw = 800;
+        const thH = 385;
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+        ctx.shadowBlur = 35;
+        ctx.shadowOffsetY = 16;
+        const passGrad = ctx.createLinearGradient(tx, ty, tx + tw, ty + thH);
+        passGrad.addColorStop(0, '#14B8A6');
+        passGrad.addColorStop(0.55, '#0F766E');
+        passGrad.addColorStop(1, '#064E3B');
+        ctx.fillStyle = passGrad;
+        drawRoundRect(tx, ty, tw, thH, 38);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.5)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([12, 8]);
+        drawRoundRect(tx + 20, ty + 20, tw - 40, thH - 40, 24);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = '#FEF08A';
+        ctx.lineWidth = 6;
+        drawRoundRect(tx, ty, tw, thH, 38);
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#FEF08A';
+        ctx.font = '900 25px system-ui, -apple-system, sans-serif';
+        ctx.fillText('🛵 PASE VIP · TODO EL MES', tx + 52, ty + 80);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 64px system-ui, -apple-system, sans-serif';
+        ctx.fillText('DELIVERY', tx + 52, ty + 165);
+        ctx.fillStyle = '#FEF08A';
+        ctx.font = '900 66px system-ui, -apple-system, sans-serif';
+        ctx.fillText('GRATIS 1 MES', tx + 52, ty + 236);
+
+        ctx.fillStyle = '#CCFBF1';
+        ctx.font = '900 26px system-ui, -apple-system, sans-serif';
+        ctx.fillText('+ Botella de Chicha en cada pedido', tx + 52, ty + 302);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
+        ctx.fillText('Válido en pedidos desde S/ 20 en zona de reparto', tx + 52, ty + 340);
+
+        if (heroImg) {
+          const mx = tx + tw - 138;
+          const my = ty + thH / 2;
+          const mr = 98;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(mx, my, mr, 0, Math.PI * 2);
+          ctx.clip();
+          drawImageCover(ctx, heroImg, mx - mr, my - mr, mr * 2, mr * 2);
+          ctx.restore();
+          ctx.beginPath();
+          ctx.arc(mx, my, mr, 0, Math.PI * 2);
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 7;
+          ctx.stroke();
+        }
+        ctx.textAlign = 'center';
       } else {
-        // LUXURY 3D PERUVIAN VIP BANKNOTE / GOLDEN VOUCHER TICKET + REAL SEAFOOD MEDALLION
         const amount = slice?.amount || (String(result.prize.label || '').match(/\d+/)?.[0]) || '15';
         const th = BILL_THEMES[amount] || BILL_THEMES['15'];
         const tx = 140;
@@ -496,7 +557,6 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         ctx.fill();
         ctx.restore();
 
-        // Inner dashed security border
         ctx.save();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
         ctx.lineWidth = 3;
@@ -505,11 +565,9 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         ctx.stroke();
         ctx.restore();
 
-        // Holographic vertical security strip
         ctx.fillStyle = th.band;
         ctx.fillRect(tx + tw - 250, ty + 14, 34, thH - 28);
 
-        // Ticket side notches
         ctx.fillStyle = '#071B33';
         ctx.beginPath();
         ctx.arc(tx, ty + thH / 2, 26, 0, Math.PI * 2);
@@ -518,13 +576,11 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         ctx.arc(tx + tw, ty + thH / 2, 26, 0, Math.PI * 2);
         ctx.fill();
 
-        // Outer metallic border
         ctx.strokeStyle = th.stroke;
         ctx.lineWidth = 6;
         drawRoundRect(tx, ty, tw, thH, 38);
         ctx.stroke();
 
-        // Left side voucher typography
         ctx.textAlign = 'left';
         ctx.fillStyle = th.stroke;
         ctx.font = '900 24px system-ui, -apple-system, sans-serif';
@@ -547,7 +603,6 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         ctx.font = 'bold 21px system-ui, -apple-system, sans-serif';
         ctx.fillText('Válido en Cevichería Bebé Cangrejo', tx + 54, ty + 344);
 
-        // Real appetizing seafood medallion on the right side of the ticket!
         if (heroImg) {
           const mx = tx + tw - 148;
           const my = ty + thH / 2;
@@ -580,10 +635,9 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         ctx.textAlign = 'center';
       }
 
-      // 8. Prize Title & Appetizing Subtitle below centerpiece
       ctx.textAlign = 'center';
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 56px system-ui, -apple-system, sans-serif';
+      ctx.font = '900 50px system-ui, -apple-system, sans-serif';
       const words = String(result.prize.label || '').split(' ');
       const lines = [];
       let line = '';
@@ -597,20 +651,19 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         }
       }
       if (line) lines.push(line);
-      const titleBaseY = lines.length > 1 ? 1095 : 1120;
+      const titleBaseY = lines.length > 1 ? 1090 : 1120;
       lines.slice(0, 2).forEach((ln, idx) => {
-        ctx.fillText(ln, 540, titleBaseY + idx * 66);
+        ctx.fillText(ln, 540, titleBaseY + idx * 60);
       });
 
       ctx.fillStyle = '#FCD34D';
-      ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+      ctx.font = 'bold 27px system-ui, -apple-system, sans-serif';
       ctx.fillText(
-        isDish ? '🍋 Preparado al momento · Frescura garantizada' : '🦀 Canjéalo en tu próximo pedido por web o WhatsApp',
+        isDish ? '🍋 Preparado al momento · Frescura garantizada' : isVipPass ? '🛵 Úsalo todo el mes en pedidos desde S/ 20' : '🦀 Canjéalo en tu próximo pedido por web o WhatsApp',
         540,
-        lines.length > 1 ? 1218 : 1185
+        lines.length > 1 ? 1212 : 1185
       );
 
-      // 9. Verified Winner Badge Box inside Card
       ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
       ctx.lineWidth = 2;
@@ -625,7 +678,6 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       ctx.font = 'bold 29px system-ui, -apple-system, sans-serif';
       ctx.fillText(`🔑 Código VIP: ${member.code}   ·   ✅ Verificado en Caja`, 540, 1358);
 
-      // 10. Viral Bottom CTA
       ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
       ctx.font = 'bold 31px system-ui, -apple-system, sans-serif';
       ctx.fillText('¿Quieres ganar tú también? 👇', 540, 1515);
@@ -657,7 +709,6 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       ctx.font = 'bold 25px system-ui, -apple-system, sans-serif';
       ctx.fillText('@cevicheria.bebe.cangrejo', 540, 1780);
 
-      // Export PNG: Try native mobile Share Sheet first (Instagram/WhatsApp Stories), fallback to direct download
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
       if (blob && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
         const file = new File([blob], 'premio-bebe-cangrejo.png', { type: 'image/png' });
@@ -699,7 +750,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
   const modalContent = (
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-[#020A14]/92 backdrop-blur-md" onClick={() => !spinning && onClose()} />
-      <div className="relative w-full max-w-[464px] bg-gradient-to-b from-[#06182C] via-[#0B2542] to-[#051426] text-white rounded-[32px] p-4 sm:p-6 shadow-[0_24px_80px_rgba(0,0,0,0.8)] border-2 border-[#F59E0B]/50 max-h-[93vh] overflow-y-auto overflow-x-hidden animate-pop-in">
+      <div className="relative w-full max-w-[476px] bg-gradient-to-b from-[#06182C] via-[#0B2542] to-[#051426] text-white rounded-[32px] p-4 sm:p-6 shadow-[0_24px_80px_rgba(0,0,0,0.8)] border-2 border-[#F59E0B]/50 max-h-[93vh] overflow-y-auto overflow-x-hidden animate-pop-in">
         <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-72 h-40 rounded-full bg-[#F59E0B]/25 blur-3xl" />
 
         {result && !result.retry && (
@@ -733,18 +784,18 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
 
         <div className="relative z-10 text-center mb-2.5">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-[#F59E0B]/25 to-[#E65127]/25 border border-[#FDE047]/45 text-[#FDE047] text-[11px] font-black uppercase tracking-wider shadow">
-            <Sparkles className="w-3.5 h-3.5" /> Ruleta VIP · Bebé Cangrejo
+            <Sparkles className="w-3.5 h-3.5" /> Ruleta VIP · 13 Casillas
           </span>
           <h3 className="text-2xl font-black mt-1.5 tracking-tight bg-gradient-to-r from-white via-[#FEF08A] to-white bg-clip-text text-transparent">
             ¡Gira y gana al instante!
           </h3>
           <p className="text-xs text-white/75 mt-0.5">
-            Platos gratis, descuentos de <strong className="text-[#4ADE80]">S/ 15</strong>, <strong className="text-[#E9D5FF]">S/ 30</strong>, <strong className="text-[#FDBA74]">S/ 50</strong> y hasta <strong className="text-[#FDE047] whitespace-nowrap">S/ 100</strong>
+            Platos gratis, <strong className="text-[#5EEAD4]">Delivery 1 Mes + Chicha</strong>, <strong className="text-[#4ADE80]">S/ 15</strong>, <strong className="text-[#F9A8D4]">S/ 30</strong>, <strong className="text-[#FDBA74]">S/ 50</strong> y hasta <strong className="text-[#FDE047] whitespace-nowrap">S/ 100</strong>
           </p>
         </div>
 
-        {/* Luxury Photorealistic Casino Wheel Stage */}
-        <div className="relative w-[336px] h-[336px] sm:w-[376px] sm:h-[376px] mx-auto my-3.5 select-none">
+        {/* Luxury 13-Slice Casino Wheel Stage (viewBox 420x420 with radial right-side-up labels) */}
+        <div className="relative w-[340px] h-[340px] sm:w-[392px] sm:h-[392px] mx-auto my-3.5 select-none">
           <div className={`pointer-events-none absolute -inset-3 rounded-full blur-2xl transition-opacity duration-500 ${spinning ? 'bg-[#F59E0B]/50 opacity-100' : 'bg-[#F59E0B]/25 opacity-80'}`} />
 
           {/* 3D Metallic Pointer Ticker at Top */}
@@ -762,16 +813,16 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
             </svg>
           </div>
 
-          {/* 3D Metallic Gold Bezel with 24 Glowing LED Bulbs */}
-          <div className="relative w-full h-full rounded-full p-[15px] bg-gradient-to-b from-[#FEF08A] via-[#D97706] to-[#78350F] shadow-[0_16px_42px_rgba(0,0,0,0.7),inset_0_2px_4px_rgba(255,255,255,0.75)] border border-[#FEF08A]/75">
+          {/* 3D Metallic Gold Bezel with 26 Glowing LED Bulbs */}
+          <div className="relative w-full h-full rounded-full p-[14px] bg-gradient-to-b from-[#FEF08A] via-[#D97706] to-[#78350F] shadow-[0_16px_42px_rgba(0,0,0,0.7),inset_0_2px_4px_rgba(255,255,255,0.75)] border border-[#FEF08A]/75">
             {LED_BULBS.map((deg, idx) => {
               const rad = ((deg - 90) * Math.PI) / 180;
-              const x = 50 + 47.5 * Math.cos(rad);
-              const y = 50 + 47.5 * Math.sin(rad);
+              const x = 50 + 47.6 * Math.cos(rad);
+              const y = 50 + 47.6 * Math.sin(rad);
               const isEven = idx % 2 === 0;
               return (
                 <span
-                  key={deg}
+                  key={idx}
                   className={`pointer-events-none absolute w-2 h-2 -ml-1 -mt-1 rounded-full ${spinning ? 'animate-led-fast' : 'animate-led-slow'}`}
                   style={{
                     left: `${x}%`,
@@ -792,11 +843,11 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
                   transition: spinning ? 'transform 4.8s cubic-bezier(0.1, 0.88, 0.14, 1)' : 'none',
                 }}
               >
-                <svg viewBox="0 0 380 380" className="w-full h-full">
+                <svg viewBox="0 0 420 420" className="w-full h-full">
                   <defs>
                     {SLICES.map((sl, i) => {
                       const mid = i * SLICE_DEG + SLICE_DEG / 2;
-                      const imgPos = polarToCartesian(190, 190, 142, mid);
+                      const imgPos = polarToCartesian(210, 210, 166, mid);
                       return (
                         <React.Fragment key={`defs-${sl.id}`}>
                           <radialGradient id={`sg-${sl.id}`} cx="50%" cy="50%" r="58%">
@@ -805,7 +856,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
                           </radialGradient>
                           {sl.kind === 'dish' && (
                             <clipPath id={`clip-dish-${sl.id}`}>
-                              <circle cx={imgPos.x} cy={imgPos.y} r="24" />
+                              <circle cx={imgPos.x} cy={imgPos.y} r="20.5" />
                             </clipPath>
                           )}
                         </React.Fragment>
@@ -822,29 +873,30 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
                     const start = i * SLICE_DEG;
                     const end = start + SLICE_DEG;
                     const mid = start + SLICE_DEG / 2;
-                    const pinPos = polarToCartesian(190, 190, 180, start);
-                    const iconPos = polarToCartesian(190, 190, 142, mid);
-                    const labelPos = polarToCartesian(190, 190, 90, mid);
+                    const pinPos = polarToCartesian(210, 210, 200, start);
+                    const iconPos = polarToCartesian(210, 210, 166, mid);
+                    const labelPos = polarToCartesian(210, 210, 99, mid);
+                    const radialAngle = mid > 180 ? mid + 90 : mid - 90;
                     const imgHref = sl.kind === 'dish' ? getSliceImage(sl) : '';
 
                     return (
                       <g key={sl.id}>
                         <path
-                          d={describeSlice(190, 190, 190, start, end)}
+                          d={describeSlice(210, 210, 210, start, end)}
                           fill={`url(#sg-${sl.id})`}
                           stroke="#FDE047"
-                          strokeWidth="2.2"
+                          strokeWidth="2"
                         />
 
                         {sl.kind === 'dish' && (
                           <g>
-                            <circle cx={iconPos.x} cy={iconPos.y} r="25.5" fill="#06182B" stroke="#FEF08A" strokeWidth="2.4" />
+                            <circle cx={iconPos.x} cy={iconPos.y} r="22" fill="#06182B" stroke="#FEF08A" strokeWidth="2.2" />
                             <image
                               href={imgHref}
-                              x={iconPos.x - 24}
-                              y={iconPos.y - 24}
-                              width="48"
-                              height="48"
+                              x={iconPos.x - 20.5}
+                              y={iconPos.y - 20.5}
+                              width="41"
+                              height="41"
                               preserveAspectRatio="xMidYMid slice"
                               clipPath={`url(#clip-dish-${sl.id})`}
                             />
@@ -855,50 +907,58 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
                           const th = BILL_THEMES[sl.amount] || BILL_THEMES['100'];
                           return (
                             <g transform={`translate(${iconPos.x}, ${iconPos.y}) rotate(${mid})`}>
-                              <rect x="-27" y="-16" width="54" height="32" rx="5.5" fill={th.c2} stroke={th.stroke} strokeWidth="2" />
-                              <rect x="-23" y="-12" width="46" height="24" rx="3" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="0.9" strokeDasharray="2 1.5" />
-                              <rect x="13" y="-15" width="4.5" height="30" fill={th.band} />
-                              <text x="-2" y="2" textAnchor="middle" fill="#FFFFFF" fontSize={sl.amount === '100' ? '12.5' : '13.5'} fontWeight="900">
+                              <rect x="-23" y="-14" width="46" height="28" rx="5" fill={th.c2} stroke={th.stroke} strokeWidth="1.9" />
+                              <rect x="-19.5" y="-10.5" width="39" height="21" rx="2.5" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="0.9" strokeDasharray="2 1.5" />
+                              <rect x="11" y="-13" width="4" height="26" fill={th.band} />
+                              <text x="-2" y="2" textAnchor="middle" fill="#FFFFFF" fontSize={sl.amount === '100' ? '10.8' : '11.8'} fontWeight="900">
                                 S/{sl.amount}
                               </text>
-                              <text x="-2" y="10.5" textAnchor="middle" fill={th.stroke} fontSize="5" fontWeight="900">
+                              <text x="-2" y="9.5" textAnchor="middle" fill={th.stroke} fontSize="4.4" fontWeight="900">
                                 {th.sub}
                               </text>
                             </g>
                           );
                         })()}
 
-                        {sl.kind === 'retry' && (
+                        {sl.kind === 'vip-pass' && (
                           <g transform={`translate(${iconPos.x}, ${iconPos.y}) rotate(${mid})`}>
-                            <circle cx="0" cy="0" r="24" fill="#0F172A" stroke="#CBD5E1" strokeWidth="2.2" />
-                            <text x="0" y="2" textAnchor="middle" dominantBaseline="middle" fontSize="22">🔄</text>
+                            <rect x="-23" y="-15" width="46" height="30" rx="6" fill="#0F766E" stroke="#FEF08A" strokeWidth="2" />
+                            <text x="0" y="-1.5" textAnchor="middle" fontSize="12.5">🛵</text>
+                            <text x="0" y="9.5" textAnchor="middle" fill="#FEF08A" fontSize="6.4" fontWeight="900">1 MES VIP</text>
                           </g>
                         )}
 
+                        {sl.kind === 'retry' && (
+                          <g transform={`translate(${iconPos.x}, ${iconPos.y}) rotate(${mid})`}>
+                            <circle cx="0" cy="0" r="20" fill="#0F172A" stroke="#CBD5E1" strokeWidth="2" />
+                            <text x="0" y="2" textAnchor="middle" dominantBaseline="middle" fontSize="18">🔄</text>
+                          </g>
+                        )}
+
+                        {/* Crisp Radial Text (always right-side-up, zero crowding across 13 slices!) */}
                         <text
                           x={labelPos.x}
                           y={labelPos.y}
                           fill={sl.textColor}
-                          fontSize="9.8"
+                          fontSize="10.2"
                           fontWeight="900"
                           textAnchor="middle"
                           dominantBaseline="middle"
-                          transform={`rotate(${mid}, ${labelPos.x}, ${labelPos.y})`}
+                          transform={`rotate(${radialAngle}, ${labelPos.x}, ${labelPos.y})`}
                         >
-                          <tspan x={labelPos.x} dy="-5.5">{sl.wheelLines[0]}</tspan>
-                          <tspan x={labelPos.x} dy="11.5">{sl.wheelLines[1]}</tspan>
+                          {sl.radialLabel}
                         </text>
 
-                        <circle cx={pinPos.x} cy={pinPos.y} r="3.8" fill="#FEF08A" stroke="#78350F" strokeWidth="1.2" />
+                        <circle cx={pinPos.x} cy={pinPos.y} r="3.6" fill="#FEF08A" stroke="#78350F" strokeWidth="1.2" />
                       </g>
                     );
                   })}
 
-                  <circle cx="190" cy="190" r="189" fill="url(#wheelDome)" pointerEvents="none" />
+                  <circle cx="210" cy="210" r="209" fill="url(#wheelDome)" pointerEvents="none" />
                 </svg>
               </div>
 
-              {/* 3D Embossed Center Hub with Real Mascot */}
+              {/* 3D Embossed Center Hub with Official Bebé Cangrejo Logo */}
               <button
                 type="button"
                 onClick={handleSpin}
@@ -924,6 +984,8 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
               >
                 {s.kind === 'dish' ? (
                   <img src={getSliceImage(s)} alt={s.shortLabel} className="w-7 h-7 rounded-lg object-cover ring-1 ring-[#FDE047]/60" />
+                ) : s.kind === 'vip-pass' ? (
+                  <span className="w-7 h-7 rounded-lg bg-[#0F766E] border border-[#FEF08A] flex items-center justify-center text-sm">🛵</span>
                 ) : (
                   <BanknoteBadge amount={s.amount || '15'} className="w-10 h-6" />
                 )}
@@ -935,7 +997,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
 
         {err && <p className="text-xs font-bold text-[#FCA5A5] text-center mb-2">{err}</p>}
 
-        {/* Upgraded Hero Result Card with Real Dish Photo or Luxury VIP Voucher Ticket */}
+        {/* Upgraded Hero Result Card with Real Dish Photo, VIP Pass, or Luxury Banknote */}
         {result && (
           <div className={`relative z-20 p-4 rounded-3xl border-2 text-center space-y-3 my-2.5 shadow-2xl ${result.retry ? 'bg-white/10 border-white/25' : 'bg-gradient-to-b from-[#F59E0B]/25 via-[#0B2542]/95 to-[#06182B] border-[#FDE047]'}`}>
             <p className="text-xs font-black uppercase tracking-wider text-[#FDE047] flex items-center justify-center gap-1.5">
@@ -962,6 +1024,28 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
                   <div className="absolute bottom-2.5 left-3 right-16 text-left">
                     <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#FDE047]">Premio Club VIP</p>
                     <p className="text-lg font-black text-white leading-tight drop-shadow">{result.prize.label}</p>
+                  </div>
+                </div>
+              ) : result.slice.kind === 'vip-pass' ? (
+                <div className="relative w-full rounded-2xl p-3.5 text-left overflow-hidden border-2 border-[#FEF08A] bg-gradient-to-br from-[#14B8A6] via-[#0F766E] to-[#064E3B] shadow-[0_14px_34px_rgba(0,0,0,0.5)]">
+                  <div className="pointer-events-none absolute inset-1.5 rounded-xl border border-dashed border-[#FEF08A]/45" />
+                  <div className="relative flex items-center justify-between gap-2 px-1">
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-[#FEF08A]">
+                        🛵 Pase VIP · Todo el Mes
+                      </p>
+                      <p className="text-xl font-black text-white leading-tight mt-0.5 drop-shadow">
+                        Delivery GRATIS 1 Mes
+                      </p>
+                      <p className="text-[11px] font-extrabold text-[#CCFBF1] mt-0.5">
+                        + Botella de Chicha en cada pedido (desde S/ 20)
+                      </p>
+                    </div>
+                    <img
+                      src={IMAGES.chicha}
+                      alt="Chicha Morada Gratis"
+                      className="w-16 h-16 rounded-full object-cover border-2 border-[#FEF08A] shadow-xl shrink-0"
+                    />
                   </div>
                 </div>
               ) : (() => {

@@ -24,53 +24,102 @@ export default function StoriesBar() {
   const stories = useMemo(() => {
     const ceviche = ALL_CATALOG.find((x) => x.id === 'ceviche-pescado');
     const duo = ALL_CATALOG.find((x) => x.id === 'duo-pota');
+    const trio = ALL_CATALOG.find((x) => x.id === 'trio-pota');
     const ronda = ALL_CATALOG.find((x) => x.id === 'ronda-1');
     const leche = ALL_CATALOG.find((x) => x.id === 'leche-tigre');
+    const arroz = ALL_CATALOG.find((x) => x.id === 'arroz-mariscos');
+    const chicharron = ALL_CATALOG.find((x) => x.id === 'chicharron-pota');
+    const chicha = ALL_CATALOG.find((x) => x.id === 'chicha-morada');
 
     return [
       {
-        id: 'pesca',
-        label: 'Pesca hoy',
-        badge: '🔥 Fresquito al instante',
-        title: 'Ceviche de Pescado del Día',
-        subtitle: 'Limón recién exprimido, ají limo, camote glaseado, choclo y canchita crocante.',
-        image: ceviche ? getDishImage(ceviche) : IMAGES.cevichePescado,
+        id: 'ceviche',
+        label: 'Ceviche',
+        badge: '🔥 Clásico de la Casa',
+        title: 'Ceviche de Pescado',
+        subtitle: 'Pesca fresca del día marinada al instante con ají limo, camote, choclo y cancha.',
+        thumb: ceviche ? getDishImage(ceviche) : IMAGES.cevichePescado,
+        image: '/images/flyers/ceviche-pescado-flyer.jpg',
         dish: ceviche,
       },
       {
-        id: 'chicha',
-        label: 'Chicha',
-        badge: '🎁 Promo Oficial',
-        title: 'Dúos y Tríos con Chicha GRATIS',
-        subtitle: 'Todos los Dúos y Tríos incluyen Chicha Morada bien helada gratis al instante.',
-        image: duo ? getDishImage(duo) : IMAGES.duo,
+        id: 'duo',
+        label: 'Dúo S/ 20',
+        badge: '🎁 Chicha GRATIS',
+        title: 'Dúo Marino con Pota',
+        subtitle: 'Arroz con mariscos o chaufa + ceviche de pota fresco + chicha morada gratis.',
+        thumb: duo ? getDishImage(duo) : IMAGES.duo,
+        image: '/images/flyers/duo-pota-flyer.jpg',
         dish: duo,
       },
       {
+        id: 'trio',
+        label: 'Trío S/ 25',
+        badge: '🎁 Chicha GRATIS',
+        title: 'Trío Marino con Pota',
+        subtitle: 'Arroz o chaufa de mariscos + ceviche de pota + chicharrón crocante + chicha gratis.',
+        thumb: trio ? getDishImage(trio) : IMAGES.trio,
+        image: '/images/flyers/trio-pota-flyer.jpg',
+        dish: trio,
+      },
+      {
         id: 'ronda',
-        label: 'Ronda',
-        badge: '👨‍👩‍👧‍👦 Para 3–4 personas',
+        label: 'Ronda S/ 50',
+        badge: '👨‍👩‍👧‍👦 Para compartir',
         title: 'Ronda Marina Familiar',
-        subtitle: 'Bandeja completa con ceviche, arroz con mariscos, chaufa, chicharrón y causa.',
-        image: ronda ? getDishImage(ronda) : IMAGES.ronda,
+        subtitle: 'Bandeja completa con causa, ceviche, arroz, chaufa y chicharrón de pota (+2 sellos VIP).',
+        thumb: ronda ? getDishImage(ronda) : IMAGES.ronda,
+        image: '/images/flyers/ronda-1-flyer.jpg',
         dish: ronda,
       },
       {
         id: 'leche',
         label: 'Leche Tigre',
         badge: '⚡ Levanta muertos',
-        title: 'Leche de Tigre Power',
-        subtitle: 'Concentrado marino bien taypá con chicharrón de pota crocante y canchita.',
-        image: leche ? getDishImage(leche) : IMAGES.lecheCausa,
+        title: 'Leche de Tigre',
+        subtitle: 'Bien concentrada, cítrica y al punto perfecto de picante con cancha y chifles.',
+        thumb: leche ? getDishImage(leche) : IMAGES.lecheCausa,
+        image: '/images/flyers/leche-tigre-flyer.jpg',
         dish: leche,
+      },
+      {
+        id: 'arroz',
+        label: 'Arroz Mariscos',
+        badge: '🔥 Calientito al wok',
+        title: 'Arroz con Mariscos',
+        subtitle: 'Jugoso, aromático y lleno de sabor con mariscos seleccionados preparados al momento.',
+        thumb: arroz ? getDishImage(arroz) : IMAGES.arroz,
+        image: '/images/flyers/arroz-mariscos-flyer.jpg',
+        dish: arroz,
+      },
+      {
+        id: 'chicharron',
+        label: 'Chicharrón',
+        badge: '🍤 Súper crocante',
+        title: 'Chicharrón de Pota',
+        subtitle: 'Pota bien crocante con yuca frita, porción de ceviche y mayonesa de la casa.',
+        thumb: chicharron ? getDishImage(chicharron) : IMAGES.chicharronChicha,
+        image: '/images/flyers/chicharron-pota-flyer.jpg',
+        dish: chicharron,
+      },
+      {
+        id: 'chicha',
+        label: 'Chicha',
+        badge: '🟣 100% Casera',
+        title: 'Chicha Morada Helada',
+        subtitle: 'Preparada con maíz morado, piña, canela y clavo. Pídela en botella o jarra de 1 litro.',
+        thumb: chicha ? getDishImage(chicha) : IMAGES.chicha,
+        image: '/images/flyers/chicha-morada-flyer.jpg',
+        dish: chicha,
       },
       {
         id: 'ruleta',
         label: 'Ruleta VIP',
-        badge: '🎡 Club de Sellos',
+        badge: '🏆 Hasta S/ 100',
         title: '¡Gira y gana hasta S/ 100!',
-        subtitle: 'Junta 7 sellos (1.° gratis) con tus compras y gira la Ruleta VIP: Ceviches, Leche de Tigre, S/ 15, S/ 30, S/ 50 y S/ 100.',
-        image: IMAGES.mascot,
+        subtitle: 'Junta 7 sellos (1.° gratis), gana Chicha en el 4.° y gira la Ruleta VIP en el 7.° sello.',
+        thumb: '/images/flyers/ruleta-vip-thumb.jpg',
+        image: '/images/flyers/ruleta-vip-flyer.jpg',
         href: '/club/',
       },
     ];
@@ -131,9 +180,9 @@ export default function StoriesBar() {
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-black/92 backdrop-blur-md" onClick={() => setActiveIdx(null)} />
       <div className="relative z-10 w-full max-w-sm h-[84dvh] max-h-[680px] rounded-[28px] overflow-hidden bg-[#06182B] shadow-2xl border border-white/15 flex flex-col animate-pop-in">
-        {/* Background Photo */}
-        <img src={current.image} alt={current.title} className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/20 to-[#06182B]/95" />
+        {/* Ambient Blurred Backdrop (Instagram Style — zero zoom distortion) */}
+        <img src={current.image} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-45 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#041222]/85 via-[#06182B]/45 to-[#041222]/96 pointer-events-none" />
 
         {/* Top Progress Bars */}
         <div className="relative z-20 px-3 pt-3 flex gap-1.5">
@@ -166,24 +215,33 @@ export default function StoriesBar() {
           </button>
         </div>
 
-        {/* Left / Right Tap Navigation Zones */}
-        <div className="relative z-10 flex-1 grid grid-cols-2">
-          <button
-            type="button"
-            aria-label="Historia anterior"
-            onClick={() => activeIdx > 0 && openStory(activeIdx - 1)}
-            className="w-full h-full flex items-center justify-start pl-2 text-white/50 hover:text-white cursor-pointer"
-          >
-            {activeIdx > 0 && <ChevronLeft className="w-6 h-6" />}
-          </button>
-          <button
-            type="button"
-            aria-label="Siguiente historia"
-            onClick={() => (activeIdx < stories.length - 1 ? openStory(activeIdx + 1) : setActiveIdx(null))}
-            className="w-full h-full flex items-center justify-end pr-2 text-white/50 hover:text-white cursor-pointer"
-          >
-            <ChevronRight className="w-6 h-6" />
-          </button>
+        {/* Full-Frame Dish Showcase (no excess zoom) + Left/Right Tap Navigation */}
+        <div className="relative z-10 flex-1 flex items-center justify-center px-3.5 py-3">
+          <div className="relative w-full rounded-2xl overflow-hidden border border-[#FCD34D]/35 shadow-[0_18px_42px_rgba(0,0,0,0.65)] bg-[#041222]/60">
+            <img
+              src={current.image}
+              alt={current.title}
+              className="w-full max-h-[390px] object-contain mx-auto block"
+            />
+          </div>
+          <div className="absolute inset-0 grid grid-cols-2">
+            <button
+              type="button"
+              aria-label="Historia anterior"
+              onClick={() => activeIdx > 0 && openStory(activeIdx - 1)}
+              className="w-full h-full flex items-center justify-start pl-1.5 text-white/70 hover:text-white cursor-pointer"
+            >
+              {activeIdx > 0 && <span className="w-8 h-8 rounded-full bg-black/45 flex items-center justify-center"><ChevronLeft className="w-5 h-5" /></span>}
+            </button>
+            <button
+              type="button"
+              aria-label="Siguiente historia"
+              onClick={() => (activeIdx < stories.length - 1 ? openStory(activeIdx + 1) : setActiveIdx(null))}
+              className="w-full h-full flex items-center justify-end pr-1.5 text-white/70 hover:text-white cursor-pointer"
+            >
+              <span className="w-8 h-8 rounded-full bg-black/45 flex items-center justify-center"><ChevronRight className="w-5 h-5" /></span>
+            </button>
+          </div>
         </div>
 
         {/* Bottom Content & CTA */}
@@ -243,7 +301,7 @@ export default function StoriesBar() {
                 >
                   <div className="p-[2px] bg-[#FFFBF5] rounded-full">
                     <img
-                      src={st.image}
+                      src={st.thumb || st.image}
                       alt={st.label}
                       className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover"
                     />

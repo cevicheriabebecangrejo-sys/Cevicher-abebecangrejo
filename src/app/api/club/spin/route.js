@@ -3,17 +3,21 @@ import { ensureAllTables } from '../../../../lib/db';
 
 export const dynamic = 'force-dynamic';
 
-// 9-slice weighted VIP Prize Wheel (total weight = 1000 for 0.1% precision)
-// Every slice has a real, verifiable non-zero chance; high-margin favorites hit 87% of the time.
+// 13-slice weighted VIP Prize Wheel (total weight = 1000 for 0.1% precision)
+// High-margin favorites & retention prizes = 84%, 2x "Gira otra vez" suspense = 10%, grand/special prizes = 6%.
 export const WHEEL_SLICES = [
-  { id: 'ceviche-pota', label: 'Ceviche de Pota GRATIS', shortLabel: 'Cev. Pota', color: '#E65127', textColor: '#FFFFFF', weight: 255, retry: false },
-  { id: 's15', label: 'S/ 15 de descuento', shortLabel: 'S/ 15 Dscto', color: '#059669', textColor: '#D1FAE5', weight: 240, retry: false },
-  { id: 'leche', label: 'Leche de Tigre GRATIS', shortLabel: 'Leche Tigre', color: '#0284C7', textColor: '#FFFFFF', weight: 215, retry: false },
-  { id: 's30', label: 'Cupón S/ 30 en consumo', shortLabel: 'Cupón S/ 30', color: '#7C3AED', textColor: '#F3E8FF', weight: 16, retry: false },
-  { id: 'ceviche-pescado', label: 'Ceviche de Pescado GRATIS', shortLabel: 'Cev. Pescado', color: '#DC2626', textColor: '#FFFFFF', weight: 160, retry: false },
-  { id: 's50', label: 'S/ 50 en consumo', shortLabel: 'S/ 50', color: '#C2410C', textColor: '#FEF3C7', weight: 7, retry: false },
-  { id: 'retry', label: '¡Casi! Gira otra vez', shortLabel: 'Otra vez', color: '#475569', textColor: '#FFFFFF', weight: 80, retry: true },
-  { id: 'duo', label: 'Dúo con Pota + Chicha', shortLabel: 'Dúo + Chicha', color: '#16A34A', textColor: '#FFFFFF', weight: 25, retry: false },
+  { id: 'ceviche-pota', label: 'Ceviche de Pota GRATIS', shortLabel: 'Cev. Pota', color: '#E65127', textColor: '#FFFFFF', weight: 180, retry: false },
+  { id: 's15', label: 'S/ 15 de descuento', shortLabel: 'S/ 15 Dscto', color: '#059669', textColor: '#D1FAE5', weight: 160, retry: false },
+  { id: 'chicha-1l', label: 'Jarra 1L Chicha + Cancha GRATIS', shortLabel: 'Chicha 1L', color: '#9333EA', textColor: '#F3E8FF', weight: 180, retry: false },
+  { id: 'leche', label: 'Leche de Tigre GRATIS', shortLabel: 'Leche Tigre', color: '#0284C7', textColor: '#FFFFFF', weight: 140, retry: false },
+  { id: 's30', label: 'Cupón S/ 30 en consumo', shortLabel: 'Cupón S/ 30', color: '#DB2777', textColor: '#FCE7F3', weight: 12, retry: false },
+  { id: 'retry-1', label: '¡Casi! Gira otra vez', shortLabel: 'Otra vez', color: '#475569', textColor: '#FFFFFF', weight: 50, retry: true },
+  { id: 'ceviche-pescado', label: 'Ceviche de Pescado GRATIS', shortLabel: 'Cev. Pescado', color: '#DC2626', textColor: '#FFFFFF', weight: 80, retry: false },
+  { id: 'combo-delivery-chicha', label: 'Delivery GRATIS 1 Mes + Chicha en cada pedido', shortLabel: 'Delivery 1 Mes', color: '#0D9488', textColor: '#CCFBF1', weight: 20, retry: false },
+  { id: 'chicharron-pota', label: 'Chicharrón de Pota GRATIS', shortLabel: 'Chicharrón', color: '#D97706', textColor: '#FEF3C7', weight: 100, retry: false },
+  { id: 's50', label: 'S/ 50 en consumo', shortLabel: 'S/ 50', color: '#C2410C', textColor: '#FEF3C7', weight: 6, retry: false },
+  { id: 'duo', label: 'Dúo con Pota + Chicha', shortLabel: 'Dúo + Chicha', color: '#16A34A', textColor: '#FFFFFF', weight: 20, retry: false },
+  { id: 'retry-2', label: '¡Casi! Gira otra vez', shortLabel: 'Otra vez', color: '#475569', textColor: '#FFFFFF', weight: 50, retry: true },
   { id: 's100', label: 'S/ 100 en consumo', shortLabel: 'S/ 100', color: '#1D4ED8', textColor: '#FEF08A', weight: 2, retry: false },
 ];
 

@@ -2,8 +2,23 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Award, Gift, Share2, Copy, Check, Users, MessageCircle, Star, RefreshCw
+  Award, Gift, Share2, Copy, Check, Users, MessageCircle, Star, RefreshCw, Sparkles, Trophy
 } from 'lucide-react';
+
+function MiniWheelIcon({ className = 'w-5 h-5' }) {
+  return (
+    <svg viewBox="0 0 36 36" className={className} aria-hidden="true">
+      <circle cx="18" cy="18" r="16.5" fill="#0A2239" stroke="#FDE047" strokeWidth="2.4" />
+      <path d="M18 18 L18 2.5 A15.5 15.5 0 0 1 31.4 10.2 Z" fill="#E65127" />
+      <path d="M18 18 L31.4 10.2 A15.5 15.5 0 0 1 31.4 25.8 Z" fill="#059669" />
+      <path d="M18 18 L31.4 25.8 A15.5 15.5 0 0 1 18 33.5 Z" fill="#0284C7" />
+      <path d="M18 18 L18 33.5 A15.5 15.5 0 0 1 4.6 25.8 Z" fill="#7C3AED" />
+      <path d="M18 18 L4.6 25.8 A15.5 15.5 0 0 1 4.6 10.2 Z" fill="#DC2626" />
+      <path d="M18 18 L4.6 10.2 A15.5 15.5 0 0 1 18 2.5 Z" fill="#F59E0B" />
+      <circle cx="18" cy="18" r="4.5" fill="#FEF08A" stroke="#78350F" strokeWidth="1.5" />
+    </svg>
+  );
+}
 import { RESTAURANT, IMAGES } from '../data/restaurant';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sounds';
@@ -168,20 +183,19 @@ export default function ClubClient() {
           <p className="text-sm sm:text-base text-white/80 leading-relaxed">
             Activa tu tarjeta en 10 segundos solo con tu nombre y celular. Tus sellos se actualizan en tiempo real en la nube tras cada compra y ganas <strong>+2 sellos extra</strong> por cada amigo que invites.
           </p>
-          <div className="mt-4 flex flex-wrap gap-2.5">
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => { playTone('pop', soundEnabled); setWheelOpen(true); }}
-              className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#E65127] hover:opacity-95 text-[#06182B] font-black text-xs sm:text-sm shadow-lg flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#E65127] hover:opacity-95 text-[#06182B] font-black text-xs sm:text-sm shadow-lg flex items-center gap-2 cursor-pointer"
             >
-              <Gift className="w-4 h-4" />
-              {member && member.stamps >= MAX_STAMPS ? '🎡 ¡GIRAR MI RULETA VIP AHORA!' : '🎡 Ver premios de la Ruleta VIP'}
+              <MiniWheelIcon className="w-5 h-5 shrink-0" />
+              {member && member.stamps >= MAX_STAMPS ? '¡GIRAR MI RULETA VIP AHORA!' : 'Ver premios de la Ruleta VIP'}
             </button>
-            {member?.lastPrize && (
-              <span className="px-3.5 py-2.5 rounded-2xl bg-white/10 border border-[#FCD34D]/40 text-[#FCD34D] text-xs font-extrabold">
-                🎁 Último premio: {member.lastPrize}
-              </span>
-            )}
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#F59E0B]/20 to-[#E65127]/20 border border-[#FDE047]/55 text-[#FEF08A] text-xs font-black shadow-sm">
+              <Trophy className="w-4 h-4 text-[#FDE047] shrink-0" />
+              Premio mayor: Hasta S/ 100 + Platos GRATIS
+            </span>
           </div>
         </div>
       </div>
@@ -283,22 +297,26 @@ export default function ClubClient() {
                       {filled ? (
                         <Star className="w-5 h-5 sm:w-6 sm:h-6 fill-current" />
                       ) : isLast ? (
-                        <span className="text-base sm:text-lg leading-none">🎡</span>
+                        <div className="flex flex-col items-center justify-center">
+                          <MiniWheelIcon className="w-5 h-5 sm:w-6 sm:h-6 drop-shadow" />
+                          <span className="text-[8px] font-black leading-none mt-0.5 text-[#FEF08A]">S/100</span>
+                        </div>
                       ) : isFourth ? (
-                        <span className="text-base sm:text-lg leading-none">🥤</span>
+                        <div className="relative w-full h-full rounded-[13px] overflow-hidden">
+                          <img src={IMAGES.chicha} alt="Chicha gratis" className="w-full h-full object-cover opacity-90" />
+                          <span className="absolute inset-x-0 bottom-0 bg-[#06182B]/80 text-[#86EFAC] text-[8px] font-black text-center leading-tight py-0.5">4.°</span>
+                        </div>
                       ) : (
                         <span className="text-xs font-black">{idx + 1}</span>
                       )}
-                      {isFourth && !filled && <span className="text-[8px] font-black leading-none mt-0.5">4</span>}
-                      {isLast && !filled && <span className="text-[8px] font-black leading-none mt-0.5">VIP</span>}
                     </div>
                   );
                 })}
               </div>
 
               {member.stamps >= 4 && member.stamps < MAX_STAMPS && (
-                <div className="mb-5 p-3 rounded-2xl bg-[#16A34A]/20 border border-[#4ADE80]/45 text-xs text-[#DCFCE7] font-bold flex items-center gap-2">
-                  <span className="text-lg shrink-0">🥤</span>
+                <div className="mb-5 p-3 rounded-2xl bg-[#16A34A]/20 border border-[#4ADE80]/45 text-xs text-[#DCFCE7] font-bold flex items-center gap-3">
+                  <img src={IMAGES.chicha} alt="Chicha gratis" className="w-10 h-10 rounded-xl object-cover ring-2 ring-[#4ADE80] shrink-0" />
                   <span>
                     <strong className="text-[#86EFAC]">¡Sello 4 desbloqueado!</strong> Llevas <strong>Botella de Chicha + cancha y chifles GRATIS</strong> en tu próximo pedido (y solo te faltan {MAX_STAMPS - member.stamps} para girar la Ruleta VIP).
                   </span>
@@ -330,18 +348,26 @@ export default function ClubClient() {
             </div>
 
             <div className="grid sm:grid-cols-2 gap-3.5">
-              <div className="bg-white rounded-3xl p-5 border border-[#16A34A]/25 shadow-sm flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-[#16A34A]/15 text-[#16A34A] flex items-center justify-center shrink-0 text-xl">🥤</div>
+              <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#16A34A]/30 shadow-sm flex items-center gap-3.5">
+                <div className="relative w-16 h-16 rounded-2xl overflow-hidden ring-2 ring-[#16A34A]/50 shadow-md shrink-0">
+                  <img src={IMAGES.chicha} alt="Botella de Chicha Morada" className="w-full h-full object-cover" />
+                  <span className="absolute inset-x-0 bottom-0 bg-[#15803D]/90 text-white text-[9px] font-black text-center py-0.5">GRATIS</span>
+                </div>
                 <div>
                   <p className="text-[11px] font-extrabold uppercase text-[#16A34A]">Premio al 4.° sello</p>
                   <p className="font-black text-sm text-[#0A2239] mt-0.5">Botella de Chicha + cancha y chifles GRATIS</p>
                   <p className="text-[11px] text-[#64748B] mt-0.5">Se entrega en tu siguiente pedido sin reiniciar tu tarjeta.</p>
                 </div>
               </div>
-              <div className="bg-white rounded-3xl p-5 border border-[#F59E0B]/30 shadow-sm flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-[#FEF3C7] text-[#D97706] flex items-center justify-center shrink-0"><Gift className="w-5 h-5" /></div>
+              <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#F59E0B]/40 shadow-sm flex items-center gap-3.5">
+                <div className="relative w-16 h-16 rounded-2xl overflow-hidden ring-2 ring-[#F59E0B] shadow-md shrink-0">
+                  <img src={IMAGES.cevichePescado} alt="Premios Ruleta VIP" className="w-full h-full object-cover" />
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-r from-[#E65127] to-[#F59E0B] text-white text-[9px] font-black text-center py-0.5">HASTA S/100</span>
+                </div>
                 <div>
-                  <p className="text-[11px] font-extrabold uppercase text-[#E65127]">Premio mayor al 7.° sello</p>
+                  <p className="text-[11px] font-extrabold uppercase text-[#E65127] flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" /> Premio mayor al 7.° sello
+                  </p>
                   <p className="font-black text-sm text-[#0A2239] mt-0.5">{REWARD_TEXT}</p>
                   <p className="text-[11px] text-[#64748B] mt-0.5">+1 sello desde S/ 20 · +2 sellos desde S/ 50 o referido con compra.</p>
                 </div>

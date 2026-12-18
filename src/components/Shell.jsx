@@ -130,6 +130,7 @@ export default function Shell({ children }) {
 
   const [chatInput, setChatInput] = useState('');
   const [activeTopicId, setActiveTopicId] = useState('promos');
+  const [showTopicsMobile, setShowTopicsMobile] = useState(true);
   const [chatMsgs, setChatMsgs] = useState([
     {
       from: 'bot',
@@ -770,7 +771,7 @@ export default function Shell({ children }) {
       {isAssistantOpen && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4">
           <div className="absolute inset-0 bg-[#06182B]/70 backdrop-blur-sm" onClick={() => setIsAssistantOpen(false)} />
-          <div className="relative w-full max-w-4xl h-[86vh] max-h-[680px] bg-white rounded-[24px] sm:rounded-[28px] overflow-hidden shadow-2xl flex flex-col border border-[#0A2239]/15 animate-pop-in">
+          <div className="relative w-full max-w-4xl h-[90dvh] max-h-[720px] bg-white rounded-[24px] sm:rounded-[28px] overflow-hidden shadow-2xl flex flex-col border border-[#0A2239]/15 animate-pop-in">
             <div className="bg-gradient-to-r from-[#06182B] via-[#0B2542] to-[#12385E] text-white px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <img src={IMAGES.mascot} alt="Cangrejito Chef" className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl object-cover ring-2 ring-[#FCD34D] shrink-0" />
@@ -792,29 +793,39 @@ export default function Shell({ children }) {
 
             <div className="flex-1 min-h-0 flex flex-col sm:grid sm:grid-cols-[240px_1fr]">
               <aside className="bg-[#FFF9F2] border-b sm:border-b-0 sm:border-r border-[#0A2239]/10 flex flex-col shrink-0 sm:min-h-0">
-                <div className="px-3.5 sm:px-3 py-2 sm:py-3 border-b border-[#0A2239]/10 bg-[#FFF3E6]">
-                  <p className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-[#E65127] flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 shrink-0" /> Presiona tu duda
-                  </p>
-                  <p className="hidden sm:block text-[11px] text-[#64748B] mt-0.5">Respuesta instantánea en 1 toque</p>
+                <div className="px-3.5 sm:px-3 py-2 sm:py-3 border-b border-[#0A2239]/10 bg-[#FFF3E6] flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-[#E65127] flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" /> Elige tu consulta
+                    </p>
+                    <p className="hidden sm:block text-[11px] text-[#64748B] mt-0.5">Respuesta instantánea en 1 toque</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowTopicsMobile((v) => !v)}
+                    className="sm:hidden px-2.5 py-1 rounded-full bg-white border border-[#0A2239]/15 text-[10px] font-black text-[#0A2239] cursor-pointer"
+                  >
+                    {showTopicsMobile ? 'Ocultar ▲' : 'Ver opciones ▼'}
+                  </button>
                 </div>
-                <div className="flex sm:flex-col sm:flex-1 overflow-x-auto sm:overflow-y-auto px-3 py-2 sm:p-2 gap-2 sm:gap-1.5 no-scrollbar">
-                  {ASSISTANT_TOPICS.map((topic) => {
+                <div className={`${showTopicsMobile ? 'grid' : 'hidden'} sm:flex grid-cols-2 sm:flex-col sm:flex-1 max-h-[38vh] sm:max-h-none overflow-y-auto px-2.5 py-2 sm:p-2 gap-1.5`}>
+                  {ASSISTANT_TOPICS.map((topic, idx) => {
                     const active = activeTopicId === topic.id;
+                    const isOddLast = ASSISTANT_TOPICS.length % 2 === 1 && idx === ASSISTANT_TOPICS.length - 1;
                     return (
                       <button
                         key={topic.id}
                         type="button"
                         onClick={() => selectTopic(topic)}
-                        className={`shrink-0 sm:shrink sm:w-full text-left px-3 py-2 sm:py-2.5 rounded-2xl border text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-1.5 whitespace-nowrap sm:whitespace-normal ${
+                        className={`${isOddLast ? 'col-span-2 sm:col-span-1' : ''} w-full text-left px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl sm:rounded-2xl border text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
                           active
                             ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-md'
-                            : 'bg-white text-[#0A2239] border-[#0A2239]/10 hover:border-[#E65127] hover:bg-[#FFF5EE]'
+                            : 'bg-white text-[#0A2239] border-[#0A2239]/12 hover:border-[#E65127] hover:bg-[#FFF5EE]'
                         }`}
                       >
-                        <span className="flex items-center gap-1.5 leading-tight">
+                        <span className="flex items-center gap-1.5 leading-tight min-w-0">
                           <TopicIcon3D id={topic.id} className="w-4 h-4 shrink-0" />
-                          <span>{topic.shortLabel}</span>
+                          <span className="truncate sm:whitespace-normal">{topic.shortLabel}</span>
                         </span>
                         <ChevronRight className={`w-3.5 h-3.5 shrink-0 hidden sm:block ${active ? 'text-[#FCD34D]' : 'text-[#94A3B8]'}`} />
                       </button>
