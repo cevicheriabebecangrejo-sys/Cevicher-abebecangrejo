@@ -50,7 +50,7 @@ export const metadata = {
     description: 'Pide Dúos (S/ 20–23), Tríos con Chicha Morada GRATIS (S/ 25–28) y Rondas Marinas por WhatsApp. Delivery S/ 2–4 en Jicamarca Anexo 8 · 5.0 ⭐ en Google Maps.',
     images: [
       {
-        url: '/og-portada.jpg',
+        url: '/og-portada.jpg?v=48',
         width: 1200,
         height: 630,
         type: 'image/jpeg',
@@ -62,7 +62,7 @@ export const metadata = {
     card: 'summary_large_image',
     title: 'Cevichería Bebé Cangrejo | Ceviche Fresco y Chicha Gratis en Jicamarca',
     description: 'Ceviches frescos, Dúos y Tríos con Chicha GRATIS y delivery S/ 2–4 en Jicamarca, Anexo 8.',
-    images: ['/og-portada.jpg'],
+    images: ['/og-portada.jpg?v=48'],
   },
 };
 
@@ -141,7 +141,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="es-PE">
       <head>
-        <meta property="og:image:secure_url" content={`${SITE_URL}/og-portada.jpg`} />
+        <meta property="og:image:secure_url" content={`${SITE_URL}/og-portada.jpg?v=48`} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body className={`${jakarta.className} ${outfit.variable}`}>
