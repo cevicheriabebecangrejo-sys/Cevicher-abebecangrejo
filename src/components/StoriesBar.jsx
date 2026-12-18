@@ -11,7 +11,7 @@ import { playTone } from '../utils/sounds';
 const STORY_DURATION = 5500;
 
 export default function StoriesBar() {
-  const { addToCart, getItemDetails, getDishImage, isSoldOut, soundEnabled } = useApp();
+  const { addToCart, getItemDetails, getDishImage, isSoldOut, soundEnabled, storeSettings } = useApp();
   const [activeIdx, setActiveIdx] = useState(null);
   const [viewed, setViewed] = useState({});
   const [progress, setProgress] = useState(0);
@@ -22,6 +22,7 @@ export default function StoriesBar() {
   }, []);
 
   const stories = useMemo(() => {
+    const ov = storeSettings?.imageOverrides || {};
     const ceviche = ALL_CATALOG.find((x) => x.id === 'ceviche-pescado');
     const duo = ALL_CATALOG.find((x) => x.id === 'duo-pota');
     const trio = ALL_CATALOG.find((x) => x.id === 'trio-pota');
@@ -39,7 +40,7 @@ export default function StoriesBar() {
         title: 'Ceviche de Pescado',
         subtitle: 'Pesca fresca del día marinada al instante con ají limo, camote, choclo y cancha.',
         thumb: ceviche ? getDishImage(ceviche) : IMAGES.cevichePescado,
-        image: '/images/flyers/ceviche-pescado-flyer.jpg',
+        image: ov.story_ceviche || '/images/flyers/ceviche-pescado-flyer.jpg',
         dish: ceviche,
       },
       {
@@ -49,7 +50,7 @@ export default function StoriesBar() {
         title: 'Dúo Marino con Pota',
         subtitle: 'Arroz con mariscos o chaufa + ceviche de pota fresco + chicha morada gratis.',
         thumb: duo ? getDishImage(duo) : IMAGES.duo,
-        image: '/images/flyers/duo-pota-flyer.jpg',
+        image: ov.story_duo || '/images/flyers/duo-pota-flyer.jpg',
         dish: duo,
       },
       {
@@ -59,7 +60,7 @@ export default function StoriesBar() {
         title: 'Trío Marino con Pota',
         subtitle: 'Arroz o chaufa de mariscos + ceviche de pota + chicharrón crocante + chicha gratis.',
         thumb: trio ? getDishImage(trio) : IMAGES.trio,
-        image: '/images/flyers/trio-pota-flyer.jpg',
+        image: ov.story_trio || '/images/flyers/trio-pota-flyer.jpg',
         dish: trio,
       },
       {
@@ -69,7 +70,7 @@ export default function StoriesBar() {
         title: 'Ronda Marina Familiar',
         subtitle: 'Bandeja completa con causa, ceviche, arroz, chaufa y chicharrón de pota (+2 sellos VIP).',
         thumb: ronda ? getDishImage(ronda) : IMAGES.ronda,
-        image: '/images/flyers/ronda-1-flyer.jpg',
+        image: ov.story_ronda || '/images/flyers/ronda-1-flyer.jpg',
         dish: ronda,
       },
       {
@@ -79,7 +80,7 @@ export default function StoriesBar() {
         title: 'Leche de Tigre',
         subtitle: 'Bien concentrada, cítrica y al punto perfecto de picante con cancha y chifles.',
         thumb: leche ? getDishImage(leche) : IMAGES.lecheCausa,
-        image: '/images/flyers/leche-tigre-flyer.jpg',
+        image: ov.story_leche || '/images/flyers/leche-tigre-flyer.jpg',
         dish: leche,
       },
       {
@@ -89,7 +90,7 @@ export default function StoriesBar() {
         title: 'Arroz con Mariscos',
         subtitle: 'Jugoso, aromático y lleno de sabor con mariscos seleccionados preparados al momento.',
         thumb: arroz ? getDishImage(arroz) : IMAGES.arroz,
-        image: '/images/flyers/arroz-mariscos-flyer.jpg',
+        image: ov.story_arroz || '/images/flyers/arroz-mariscos-flyer.jpg',
         dish: arroz,
       },
       {
@@ -99,7 +100,7 @@ export default function StoriesBar() {
         title: 'Chicharrón de Pota',
         subtitle: 'Pota bien crocante con yuca frita, porción de ceviche y mayonesa de la casa.',
         thumb: chicharron ? getDishImage(chicharron) : IMAGES.chicharronChicha,
-        image: '/images/flyers/chicharron-pota-flyer.jpg',
+        image: ov.story_chicharron || '/images/flyers/chicharron-pota-flyer.jpg',
         dish: chicharron,
       },
       {
@@ -109,7 +110,7 @@ export default function StoriesBar() {
         title: 'Chicha Morada Helada',
         subtitle: 'Preparada con maíz morado, piña, canela y clavo. Pídela en botella o jarra de 1 litro.',
         thumb: chicha ? getDishImage(chicha) : IMAGES.chicha,
-        image: '/images/flyers/chicha-morada-flyer.jpg',
+        image: ov.story_chicha || '/images/flyers/chicha-morada-flyer.jpg',
         dish: chicha,
       },
       {
@@ -118,12 +119,12 @@ export default function StoriesBar() {
         badge: '🏆 Hasta S/ 100',
         title: '¡Gira y gana hasta S/ 100!',
         subtitle: 'Junta 7 sellos (1.° gratis), gana Chicha en el 4.° y gira la Ruleta VIP en el 7.° sello.',
-        thumb: '/images/flyers/ruleta-vip-thumb.jpg',
-        image: '/images/flyers/ruleta-vip-flyer.jpg',
+        thumb: ov.story_ruleta || '/images/flyers/ruleta-vip-thumb.jpg',
+        image: ov.story_ruleta || '/images/flyers/ruleta-vip-flyer.jpg',
         href: '/club/',
       },
     ];
-  }, [getDishImage]);
+  }, [getDishImage, storeSettings?.imageOverrides]);
 
   const openStory = (idx) => {
     playTone('click', soundEnabled);

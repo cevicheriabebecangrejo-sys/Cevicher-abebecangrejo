@@ -182,21 +182,25 @@ export async function POST(req) {
     let priceOverrides = {};
     let soldOutIds = [];
     let stockCounts = {};
+    let customItems = [];
     try {
-      const stRows = await sql`SELECT price_overrides, sold_out_ids, stock_counts FROM store_settings WHERE id = 1 LIMIT 1`;
+      const stRows = await sql`SELECT price_overrides, sold_out_ids, stock_counts, custom_items FROM store_settings WHERE id = 1 LIMIT 1`;
       if (stRows.length) {
         priceOverrides = JSON.parse(stRows[0].price_overrides || '{}') || {};
         soldOutIds = JSON.parse(stRows[0].sold_out_ids || '[]') || [];
         stockCounts = JSON.parse(stRows[0].stock_counts || '{}') || {};
+        const parsedCustom = JSON.parse(stRows[0].custom_items || '[]');
+        if (Array.isArray(parsedCustom)) customItems = parsedCustom;
       }
     } catch {}
+    const fullCatalog = [...ALL_CATALOG, ...customItems];
 
     // Recompute every item's price & validate positive integer quantities + stock caps on the server
     const verifiedItems = [];
     const requestedByDish = {};
     let subtotal = 0;
     for (const raw of rawItems) {
-      const dish = ALL_CATALOG.find((d) => d.id === String(raw?.id || ''));
+      const dish = fullCatalog.find((d) => d.id === String(raw?.id || ''));
       if (!dish) {
         return NextResponse.json({ error: 'Uno de los platos del pedido no existe en la carta.' }, { status: 400 });
       }

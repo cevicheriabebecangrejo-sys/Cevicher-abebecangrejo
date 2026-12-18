@@ -14,6 +14,7 @@ const DEFAULT_STORE = {
   soldOutIds: [],
   promoBannerActive: false,
   promoBannerText: '',
+  customItems: [],
 };
 
 export function AppProvider({ children }) {
@@ -157,6 +158,11 @@ export function AppProvider({ children }) {
     setToast(msg);
     setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2400);
   }, []);
+
+  const fullCatalog = useMemo(() => [
+    ...ALL_CATALOG,
+    ...(Array.isArray(storeSettings?.customItems) ? storeSettings.customItems : []),
+  ], [storeSettings?.customItems]);
 
   const isSoldOut = useCallback((dishId) => {
     return Array.isArray(storeSettings.soldOutIds) && storeSettings.soldOutIds.includes(dishId);
@@ -494,7 +500,7 @@ export function AppProvider({ children }) {
     if (!latest?.items?.length) return;
     const restored = [];
     for (const old of latest.items) {
-      const dish = ALL_CATALOG.find((d) => d.id === old.id);
+      const dish = fullCatalog.find((d) => d.id === old.id);
       if (!dish || isSoldOut(dish.id)) continue;
       const { variantId, variantLabel, price } = getItemDetails(dish, old.variantId || null);
       const key = getCartKey(dish, variantId, old.spiceLabel || '');
@@ -533,7 +539,7 @@ export function AppProvider({ children }) {
       toast, showToast, addToCart, updateQty, getQtyInCart, getVariantQtyInCart, getCartKey, getItemDetails,
       totalItems, subtotal, couponDiscount, finalTotal, appliedCoupon, setAppliedCoupon, applyCouponCode,
       freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode, clearLastOrderCode,
-      storeSettings, isSoldOut, getDishImage, getStockLeft, repeatLastOrder, topDishIds, isTopToday, darkMode, toggleDarkMode, triggerInstallApp,
+      storeSettings, fullCatalog, isSoldOut, getDishImage, getStockLeft, repeatLastOrder, topDishIds, isTopToday, darkMode, toggleDarkMode, triggerInstallApp,
       canNativeInstall: Boolean(deferredInstallPrompt), isStandalone,
       notifEnabled, notifSupported, enablePromoNotifications, disablePromoNotifications,
     }}>

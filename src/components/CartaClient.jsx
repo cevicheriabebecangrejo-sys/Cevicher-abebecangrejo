@@ -7,14 +7,25 @@ import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sounds';
 import DishCard from './DishCard';
 
-const CATS = ['Todos', 'Promos', 'Ceviches', 'Calientes', 'Bebidas', 'Favoritos'];
+const BASE_CATS = ['Todos', 'Promos', 'Ceviches', 'Calientes', 'Bebidas'];
 
 export default function CartaClient() {
-  const { soundEnabled, favorites, orderHistory, repeatLastOrder } = useApp();
+  const { soundEnabled, favorites, orderHistory, repeatLastOrder, fullCatalog } = useApp();
   const [cat, setCat] = useState('Todos');
   const [query, setQuery] = useState('');
 
-  const allItems = useMemo(() => [...PROMOS, ...MENU_ITEMS], []);
+  const allItems = useMemo(() => (fullCatalog?.length ? fullCatalog : [...PROMOS, ...MENU_ITEMS]), [fullCatalog]);
+
+  const cats = useMemo(() => {
+    const extra = [];
+    for (const it of allItems) {
+      const c = it?.category;
+      if (c && c !== 'Rondas' && !BASE_CATS.includes(c) && !extra.includes(c)) {
+        extra.push(c);
+      }
+    }
+    return [...BASE_CATS, ...extra, 'Favoritos'];
+  }, [allItems]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -61,7 +72,7 @@ export default function CartaClient() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {CATS.map((c) => {
+          {cats.map((c) => {
             const active = cat === c;
             return (
               <button

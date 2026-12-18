@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   priceOverrides: {},
   imageOverrides: {},
   stockCounts: {},
+  customItems: [],
 };
 
 function serializeRow(row) {
@@ -21,10 +22,12 @@ function serializeRow(row) {
   let priceOverrides = {};
   let imageOverrides = {};
   let stockCounts = {};
+  let customItems = [];
   try { soldOutIds = JSON.parse(row.sold_out_ids || '[]'); } catch { soldOutIds = []; }
   try { priceOverrides = JSON.parse(row.price_overrides || '{}'); } catch { priceOverrides = {}; }
   try { imageOverrides = JSON.parse(row.image_overrides || '{}'); } catch { imageOverrides = {}; }
   try { stockCounts = JSON.parse(row.stock_counts || '{}'); } catch { stockCounts = {}; }
+  try { customItems = JSON.parse(row.custom_items || '[]'); } catch { customItems = []; }
   return {
     isClosedManual: Boolean(row.is_closed_manual),
     closedMessage: row.closed_message || DEFAULT_SETTINGS.closedMessage,
@@ -35,6 +38,7 @@ function serializeRow(row) {
     priceOverrides: priceOverrides && typeof priceOverrides === 'object' ? priceOverrides : {},
     imageOverrides: imageOverrides && typeof imageOverrides === 'object' ? imageOverrides : {},
     stockCounts: stockCounts && typeof stockCounts === 'object' ? stockCounts : {},
+    customItems: Array.isArray(customItems) ? customItems : [],
   };
 }
 
@@ -122,6 +126,32 @@ export async function POST(req) {
       }
     }
 
+    const rawCustom = Array.isArray(body.customItems) ? body.customItems.slice(0, 50) : [];
+    const cleanCustom = [];
+    const seenCustomIds = new Set();
+    for (const it of rawCustom) {
+      const id = String(it?.id || '').replace(/[^a-z0-9-]/gi, '').slice(0, 48);
+      const name = String(it?.name || '').replace(/[<>]/g, '').trim().slice(0, 60);
+      const category = String(it?.category || 'Extras').replace(/[<>]/g, '').trim().slice(0, 30) || 'Extras';
+      const price = Number(it?.price);
+      if (!id || !id.startsWith('custom-') || seenCustomIds.has(id) || !name || !Number.isFinite(price) || price <= 0 || price >= 1000) continue;
+      seenCustomIds.add(id);
+      const imgRaw = String(it?.image || '').trim();
+      const safeImage = (imgRaw.startsWith('/images/') || imgRaw.startsWith('https://')) ? imgRaw.slice(0, 200) : (category.toLowerCase() === 'bebidas' ? '/images/chicha-morada.jpg' : '/images/hero-ceviche.jpg');
+      cleanCustom.push({
+        id,
+        name,
+        category,
+        price: Math.round(price * 100) / 100,
+        badge: String(it?.badge || '').replace(/[<>]/g, '').trim().slice(0, 28),
+        serves: String(it?.serves || '').replace(/[<>]/g, '').trim().slice(0, 40),
+        description: String(it?.description || '').replace(/[<>]/g, '').trim().slice(0, 180),
+        image: safeImage,
+        customizableSpice: Boolean(it?.customizableSpice),
+        isCustom: true,
+      });
+    }
+
     const rows = await sql`
       UPDATE store_settings
       SET is_closed_manual = ${isClosedManual},
@@ -133,6 +163,7 @@ export async function POST(req) {
           price_overrides = ${JSON.stringify(cleanPrices)},
           image_overrides = ${JSON.stringify(cleanImages)},
           stock_counts = ${JSON.stringify(cleanStock)},
+          custom_items = ${JSON.stringify(cleanCustom)},
           updated_at = NOW()
       WHERE id = 1
       RETURNING *

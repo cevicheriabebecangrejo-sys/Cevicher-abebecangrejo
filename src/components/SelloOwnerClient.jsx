@@ -5,8 +5,7 @@ import {
   Star, Gift, Plus, Minus, Lock, Search, RefreshCw, UserPlus,
   ShoppingBag, Tag, Power, MessageCircle, Flame, Bike, PackageCheck,
   Trash2, Copy, Check, Utensils, TrendingUp, QrCode, X, ExternalLink,
-  Volume2, VolumeX, Megaphone, Printer, Ban, Share2, Camera, RotateCcw
-} from 'lucide-react';
+  Volume2, VolumeX, Megaphone, Printer, Ban, Share2, Camera, RotateCcw, Sparkles } from 'lucide-react';
 import { RESTAURANT, IMAGES, ALL_CATALOG, formatPEN } from '../data/restaurant';
 import QrBadge from './QrBadge';
 import { playTone } from '../utils/sounds';
@@ -22,6 +21,18 @@ const STATUS_META = {
   entregado: { label: 'Entregado', color: 'bg-[#DCFCE7] text-[#15803D]' },
   cancelado: { label: 'Cancelado', color: 'bg-[#FEE2E2] text-[#B91C1C]' },
 };
+
+const STORY_FLYER_SLOTS = [
+  { key: 'story_ceviche', label: 'Ceviche', defaultImg: '/images/flyers/ceviche-pescado-flyer.jpg' },
+  { key: 'story_duo', label: 'Dúo S/ 20', defaultImg: '/images/flyers/duo-pota-flyer.jpg' },
+  { key: 'story_trio', label: 'Trío S/ 25', defaultImg: '/images/flyers/trio-pota-flyer.jpg' },
+  { key: 'story_ronda', label: 'Ronda S/ 50', defaultImg: '/images/flyers/ronda-1-flyer.jpg' },
+  { key: 'story_leche', label: 'Leche Tigre', defaultImg: '/images/flyers/leche-tigre-flyer.jpg' },
+  { key: 'story_arroz', label: 'Arroz Mariscos', defaultImg: '/images/flyers/arroz-mariscos-flyer.jpg' },
+  { key: 'story_chicharron', label: 'Chicharrón', defaultImg: '/images/flyers/chicharron-pota-flyer.jpg' },
+  { key: 'story_chicha', label: 'Chicha', defaultImg: '/images/flyers/chicha-morada-flyer.jpg' },
+  { key: 'story_ruleta', label: 'Ruleta VIP', defaultImg: '/images/flyers/ruleta-vip-flyer.jpg' },
+];
 
 export default function SelloOwnerClient() {
   const [unlocked, setUnlocked] = useState(false);
@@ -54,7 +65,17 @@ export default function SelloOwnerClient() {
     priceOverrides: {},
     imageOverrides: {},
     stockCounts: {},
+    customItems: [],
   });
+
+  const [newProdName, setNewProdName] = useState('');
+  const [newProdPrice, setNewProdPrice] = useState('');
+  const [newProdCat, setNewProdCat] = useState('Bebidas');
+  const [newProdCustomCat, setNewProdCustomCat] = useState('');
+  const [newProdDesc, setNewProdDesc] = useState('');
+  const [newProdBadge, setNewProdBadge] = useState('');
+  const [newProdSpice, setNewProdSpice] = useState(false);
+  const [newProdImg, setNewProdImg] = useState('');
 
   // Coupons state
   const [coupons, setCoupons] = useState([]);
@@ -288,6 +309,127 @@ export default function SelloOwnerClient() {
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleUploadStoryFlyer = (storyKey, storyLabel, file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 900;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const targetW = Math.max(1, Math.round(img.width * scale));
+        const targetH = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        let compressed = canvas.toDataURL('image/jpeg', 0.8);
+        if (compressed.length > 300000) {
+          compressed = canvas.toDataURL('image/jpeg', 0.65);
+        }
+        const nextImages = { ...(settings.imageOverrides || {}), [storyKey]: compressed };
+        const nextSettings = { ...settings, imageOverrides: nextImages };
+        setSettings(nextSettings);
+        saveStoreSettings(nextSettings, `📲 Flyer de historia "${storyLabel}" actualizado en vivo`);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleNewProdPhoto = (file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const targetW = 640;
+        const targetH = 480;
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        const srcRatio = img.width / img.height;
+        const dstRatio = targetW / targetH;
+        let sx = 0, sy = 0, sw = img.width, sh = img.height;
+        if (srcRatio > dstRatio) {
+          sw = img.height * dstRatio;
+          sx = (img.width - sw) / 2;
+        } else {
+          sh = img.width / dstRatio;
+          sy = (img.height - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+        setNewProdImg(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAddCustomItem = (e) => {
+    e.preventDefault();
+    const name = newProdName.trim();
+    const price = Number(newProdPrice);
+    const category = (newProdCat === '__otra__' ? newProdCustomCat.trim() : newProdCat).trim() || 'Extras';
+    if (!name) {
+      setErr('Escribe el nombre del plato o bebida.');
+      return;
+    }
+    if (!Number.isFinite(price) || price <= 0 || price >= 1000) {
+      setErr('Ingresa un precio válido en soles (ej. 5 o 22).');
+      return;
+    }
+    const slug = name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'item';
+    const id = `custom-${slug}-${Date.now().toString(36).slice(-4)}`;
+    const newItem = {
+      id,
+      name,
+      category,
+      price: Math.round(price * 100) / 100,
+      badge: newProdBadge.trim(),
+      serves: '',
+      description: newProdDesc.trim() || `${name} preparado al momento.`,
+      image: category.toLowerCase() === 'bebidas' ? '/images/chicha-morada.jpg' : '/images/hero-ceviche.jpg',
+      customizableSpice: Boolean(newProdSpice),
+      isCustom: true,
+    };
+    const nextCustom = [...(settings.customItems || []), newItem];
+    const nextImages = { ...(settings.imageOverrides || {}) };
+    if (newProdImg) nextImages[id] = newProdImg;
+    const nextSettings = { ...settings, customItems: nextCustom, imageOverrides: nextImages };
+    setSettings(nextSettings);
+    saveStoreSettings(nextSettings, `➕ "${name}" agregado a tu carta en vivo`);
+    setNewProdName('');
+    setNewProdPrice('');
+    setNewProdCustomCat('');
+    setNewProdDesc('');
+    setNewProdBadge('');
+    setNewProdImg('');
+  };
+
+  const handleDeleteCustomItem = (itemId, itemName) => {
+    const nextCustom = (settings.customItems || []).filter((x) => x.id !== itemId);
+    const nextImages = { ...(settings.imageOverrides || {}) };
+    const nextPrices = { ...(settings.priceOverrides || {}) };
+    const nextStock = { ...(settings.stockCounts || {}) };
+    delete nextImages[itemId];
+    delete nextPrices[itemId];
+    delete nextStock[itemId];
+    const nextSoldOut = (settings.soldOutIds || []).filter((x) => x !== itemId);
+    const nextSettings = {
+      ...settings,
+      customItems: nextCustom,
+      imageOverrides: nextImages,
+      priceOverrides: nextPrices,
+      stockCounts: nextStock,
+      soldOutIds: nextSoldOut,
+    };
+    setSettings(nextSettings);
+    saveStoreSettings(nextSettings, `🗑️ "${itemName}" eliminado de la carta`);
   };
 
   const resetDishPhoto = (dishId, dishName) => {
@@ -1329,6 +1471,177 @@ export default function SelloOwnerClient() {
             </div>
           </div>
 
+          {/* Live Story Flyers Uploader */}
+          <div className="bg-white rounded-3xl p-5 border border-[#F59E0B]/40 shadow-sm space-y-3">
+            <div>
+              <h2 className="font-black text-base text-[#0A2239] flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-[#E65127]" /> Flyers de Historias en vivo (Inicio)
+              </h2>
+              <p className="text-xs text-[#64748B]">Sube un flyer nuevo desde tu celular para actualizar cualquier historia al instante sin tocar código.</p>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+              {STORY_FLYER_SLOTS.map((st) => {
+                const customSrc = settings.imageOverrides?.[st.key];
+                const previewSrc = customSrc || st.defaultImg;
+                return (
+                  <div key={st.key} className="p-2.5 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10 flex flex-col gap-2">
+                    <div className="relative w-full aspect-[3/4] rounded-xl overflow-hidden bg-[#06182B] border border-[#0A2239]/15">
+                      <img src={previewSrc} alt={st.label} className="w-full h-full object-cover" />
+                      {customSrc && (
+                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-[#E65127] text-white text-[9px] font-black shadow">
+                          EN VIVO
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-black text-xs text-[#0A2239] truncate text-center">{st.label}</p>
+                    <div className="flex flex-col gap-1">
+                      <label className="w-full py-1.5 px-2 rounded-xl bg-[#0A2239] hover:bg-[#13385C] text-white text-[10px] font-black flex items-center justify-center gap-1 cursor-pointer">
+                        <Camera className="w-3 h-3" /> {customSrc ? 'Cambiar' : 'Subir flyer'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleUploadStoryFlyer(st.key, st.label, f);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      {customSrc && (
+                        <button
+                          type="button"
+                          onClick={() => resetDishPhoto(st.key, `Historia ${st.label}`)}
+                          className="w-full py-1 px-2 rounded-xl bg-[#FEE2E2] text-[#B91C1C] text-[10px] font-bold cursor-pointer"
+                        >
+                          Restaurar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Add New Dish / Drink / Category Form */}
+          <form onSubmit={handleAddCustomItem} className="bg-white rounded-3xl p-5 border border-[#10B981]/40 shadow-sm space-y-3.5">
+            <div>
+              <h2 className="font-black text-base text-[#0A2239] flex items-center gap-1.5">
+                <Plus className="w-4 h-4 text-[#10B981]" /> Agregar nuevo plato, bebida o categoría
+              </h2>
+              <p className="text-xs text-[#64748B]">Crea gaseosas, cervezas, maracuyá, platos nuevos o secciones nuevas directo desde tu celular.</p>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <input
+                type="text"
+                value={newProdName}
+                onChange={(e) => setNewProdName(e.target.value)}
+                placeholder="Nombre (ej. Inca Kola 500 ml)"
+                maxLength={60}
+                className="h-10 px-3 rounded-xl border border-[#0A2239]/20 bg-[#FFFBF5] text-xs font-bold text-[#0A2239]"
+              />
+              <input
+                type="number"
+                step="0.5"
+                min="0.5"
+                max="999"
+                value={newProdPrice}
+                onChange={(e) => setNewProdPrice(e.target.value)}
+                placeholder="Precio S/ (ej. 4)"
+                className="h-10 px-3 rounded-xl border border-[#0A2239]/20 bg-[#FFFBF5] text-xs font-bold text-[#0A2239]"
+              />
+              <select
+                value={newProdCat}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setNewProdCat(val);
+                  if (['Bebidas', 'Tragos', 'Postres', 'Extras'].includes(val)) setNewProdSpice(false);
+                }}
+                className="h-10 px-3 rounded-xl border border-[#0A2239]/20 bg-[#FFFBF5] text-xs font-bold text-[#0A2239]"
+              >
+                <option value="Bebidas">🥤 Bebidas</option>
+                <option value="Ceviches">🐟 Ceviches</option>
+                <option value="Calientes">🔥 Calientes</option>
+                <option value="Promos">🎁 Promos</option>
+                <option value="Extras">🍟 Extras / Guarniciones</option>
+                <option value="Tragos">🍺 Cervezas / Tragos</option>
+                <option value="Postres">🍮 Postres</option>
+                <option value="__otra__">✏️ Otra categoría nueva...</option>
+              </select>
+              <input
+                type="text"
+                value={newProdBadge}
+                onChange={(e) => setNewProdBadge(e.target.value)}
+                placeholder="Etiqueta opcional (ej. Helada)"
+                maxLength={28}
+                className="h-10 px-3 rounded-xl border border-[#0A2239]/20 bg-[#FFFBF5] text-xs font-bold text-[#0A2239]"
+              />
+            </div>
+            {newProdCat === '__otra__' && (
+              <input
+                type="text"
+                value={newProdCustomCat}
+                onChange={(e) => setNewProdCustomCat(e.target.value)}
+                placeholder="Escribe el nombre de la nueva categoría (ej. Jaleas, Sudados, Desayunos)"
+                maxLength={30}
+                className="w-full h-10 px-3 rounded-xl border border-[#10B981]/50 bg-[#ECFDF5] text-xs font-bold text-[#0A2239]"
+              />
+            )}
+            <div className="grid sm:grid-cols-3 gap-2.5 items-center">
+              <input
+                type="text"
+                value={newProdDesc}
+                onChange={(e) => setNewProdDesc(e.target.value)}
+                placeholder="Descripción corta (ej. Botella personal bien helada)"
+                maxLength={180}
+                className="sm:col-span-2 h-10 px-3 rounded-xl border border-[#0A2239]/20 bg-[#FFFBF5] text-xs font-medium text-[#0A2239]"
+              />
+              <label className="flex items-center gap-2 text-xs font-bold text-[#0A2239] cursor-pointer px-1">
+                <input
+                  type="checkbox"
+                  checked={newProdSpice}
+                  onChange={(e) => setNewProdSpice(e.target.checked)}
+                  className="w-4 h-4 accent-[#E65127]"
+                />
+                Lleva selector de picante
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+              <div className="flex items-center gap-2.5">
+                {newProdImg && (
+                  <img src={newProdImg} alt="Vista previa" className="w-11 h-11 rounded-xl object-cover border border-[#0A2239]/15" />
+                )}
+                <label className="px-3.5 py-2 rounded-xl bg-[#FFFBF5] hover:bg-[#FFF3E8] border border-[#0A2239]/20 text-[#0A2239] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+                  <Camera className="w-3.5 h-3.5 text-[#E65127]" />
+                  {newProdImg ? 'Cambiar foto' : 'Subir foto (opcional)'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleNewProdPhoto(f);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+                {newProdImg && (
+                  <button type="button" onClick={() => setNewProdImg('')} className="text-[11px] font-bold text-[#B91C1C] cursor-pointer">
+                    Quitar foto
+                  </button>
+                )}
+              </div>
+              <button
+                type="submit"
+                disabled={busy}
+                className="px-5 py-2.5 rounded-2xl bg-[#10B981] hover:bg-[#059669] text-white font-black text-xs shadow flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" /> Agregar a la carta en vivo
+              </button>
+            </div>
+          </form>
+
           <div className="bg-white rounded-3xl p-5 border border-[#0A2239]/10 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -1345,7 +1658,7 @@ export default function SelloOwnerClient() {
               </button>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              {ALL_CATALOG.map((item) => {
+              {[...(settings.customItems || []), ...ALL_CATALOG].map((item) => {
                 const out = settings.soldOutIds.includes(item.id);
                 const livePrice = settings.priceOverrides?.[item.id] ?? item.price;
                 const liveImg = settings.imageOverrides?.[item.id] || item.image;
@@ -1359,7 +1672,7 @@ export default function SelloOwnerClient() {
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <img src={liveImg} alt={item.name} className={`w-12 h-12 rounded-xl object-cover shrink-0 border border-[#0A2239]/10 ${out ? 'grayscale opacity-60' : ''}`} />
                         <div className="min-w-0 flex-1">
-                          <p className="font-extrabold text-xs text-[#0A2239] truncate">{item.name}</p>
+                          <p className="font-extrabold text-xs text-[#0A2239] truncate">{item.name} {item.isCustom && <span className="ml-1 px-1.5 py-0.5 rounded bg-[#DCFCE7] text-[#15803D] text-[9px] font-black">{item.category}</span>}</p>
                           <div className="flex items-center gap-1 mt-1">
                             <span className="text-[11px] font-black text-[#64748B]">S/</span>
                             <input
@@ -1416,6 +1729,16 @@ export default function SelloOwnerClient() {
                           className="p-1.5 rounded-xl bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#64748B] cursor-pointer"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {item.isCustom && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCustomItem(item.id, item.name)}
+                          title="Eliminar plato/bebida de la carta"
+                          className="p-1.5 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
