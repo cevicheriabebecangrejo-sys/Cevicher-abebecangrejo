@@ -18,6 +18,7 @@ export function verifyOwnerPin(pin) {
   } catch {
     return false;
   }
+}
 
 export function verifyMasterPassword(pass) {
   const norm = (s) =>
@@ -35,7 +36,6 @@ export function verifyMasterPassword(pass) {
   } catch {
     return false;
   }
-}
 }
 
 // In-memory brute-force protection per IP for Owner PIN endpoints
