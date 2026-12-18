@@ -31,8 +31,8 @@ body {
 }
 
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes popIn {
@@ -217,4 +217,14 @@ html[data-theme="night"] .bg-\[\#FEF2F2\] {
 html[data-theme="night"] .text-\[\#0A2239\]\/70,
 html[data-theme="night"] .text-\[\#0A2239\]\/75 {
   color: #E2E8F0 !important;
+}
+
+/* Night Mode: crisp high-contrast active filter chips & variant buttons */
+html[data-theme="night"] button.bg-\[\#0A2239\] {
+  background-color: #E65127 !important;
+  color: #FFFFFF !important;
+  border-color: #E65127 !important;
+}
+html[data-theme="night"] button.bg-\[\#0A2239\]:hover {
+  background-color: #cf451f !important;
 }

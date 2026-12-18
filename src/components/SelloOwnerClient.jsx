@@ -62,25 +62,64 @@ export default function SelloOwnerClient() {
   const [cpMax, setCpMax] = useState('30');
   const [copiedMesa, setCopiedMesa] = useState(null);
   const [qrMesaModal, setQrMesaModal] = useState(null);
-  const [speakerMode, setSpeakerMode] = useState(false);
+  const [speakerMode, setSpeakerMode] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    try { return localStorage.getItem('bc_speaker_mode') !== '0'; } catch { return true; }
+  });
+  const [liveSyncTime, setLiveSyncTime] = useState('');
   const [orderFilter, setOrderFilter] = useState('activos');
   const [ticketOrder, setTicketOrder] = useState(null);
   const knownOrderCodesRef = useRef(new Set());
   const firstOrdersLoadRef = useRef(true);
+  const wakeLockRef = useRef(null);
 
   const flashOk = (msg) => {
     setOkMsg(msg);
     setTimeout(() => setOkMsg((c) => (c === msg ? '' : c)), 2500);
   };
 
-  // Auto-poll Neon every 15s when unlocked so new orders chime & speak automatically on Bluetooth speaker
+  // Keep kitchen screen awake while live speaker mode is ON
+  useEffect(() => {
+    if (!unlocked || !speakerMode) {
+      if (wakeLockRef.current) {
+        try { wakeLockRef.current.release(); } catch {}
+        wakeLockRef.current = null;
+      }
+      return;
+    }
+    const requestWake = async () => {
+      try {
+        if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+          wakeLockRef.current = await navigator.wakeLock.request('screen');
+        }
+      } catch {}
+    };
+    requestWake();
+    const onVis = () => { if (document.visibilityState === 'visible') requestWake(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      if (wakeLockRef.current) {
+        try { wakeLockRef.current.release(); } catch {}
+        wakeLockRef.current = null;
+      }
+    };
+  }, [unlocked, speakerMode]);
+
+  // Real-time auto-poll Neon every 4 seconds (auto-pauses 11pm–8am Lima & when tab is hidden to save Neon/Vercel free tier!)
   useEffect(() => {
     if (!unlocked || !savedPin) return;
-    const pollOrders = async () => {
+    let active = true;
+    const isNightSleepLima = () => {
+      const limaHour = new Date(Date.now() - 5 * 60 * 60 * 1000).getUTCHours();
+      return limaHour >= 23 || limaHour < 8;
+    };
+    const pollOrders = async (force = false) => {
+      if (!force && (isNightSleepLima() || document.visibilityState !== 'visible')) return;
       try {
-        const res = await fetch(`/api/orders/?pin=${encodeURIComponent(savedPin)}`, { cache: 'no-store' });
+        const res = await fetch(`/api/orders/?pin=${encodeURIComponent(savedPin)}&_t=${Date.now()}`, { cache: 'no-store' });
         const d = await res.json();
-        if (!res.ok || !Array.isArray(d.orders)) return;
+        if (!active || !res.ok || !Array.isArray(d.orders)) return;
         const incoming = d.orders;
         if (firstOrdersLoadRef.current) {
           incoming.forEach((o) => knownOrderCodesRef.current.add(o.orderCode));
@@ -90,19 +129,31 @@ export default function SelloOwnerClient() {
           if (brandNew.length > 0) {
             brandNew.forEach((o) => knownOrderCodesRef.current.add(o.orderCode));
             if (speakerMode) {
-              announceNewOrder(brandNew[0]);
+              brandNew.forEach((ord, idx) => {
+                setTimeout(() => announceNewOrder(ord), idx * 4200);
+              });
             } else {
               playTone('chime', true);
             }
-            flashOk(`🔔 ¡Nuevo pedido #${brandNew[0].orderCode} de ${brandNew[0].customerName}!`);
+            const first = brandNew[0];
+            const where = first.deliveryType === 'mesa' && first.tableNumber ? `Mesa ${first.tableNumber}` : first.customerName;
+            flashOk(`🔔 ¡Nuevo pedido en vivo (${where})!`);
           }
         }
         setOrders(incoming);
         if (d.summary) setSalesSummary(d.summary);
+        setLiveSyncTime(new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       } catch {}
     };
-    const timer = setInterval(pollOrders, 15000);
-    return () => clearInterval(timer);
+    pollOrders(true);
+    const timer = setInterval(() => pollOrders(false), 4000);
+    const onFocus = () => pollOrders(true);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [unlocked, savedPin, speakerMode]);
 
   useEffect(() => () => stopVoice(), []);
@@ -114,10 +165,11 @@ export default function SelloOwnerClient() {
     }
     const next = !speakerMode;
     setSpeakerMode(next);
+    try { localStorage.setItem('bc_speaker_mode', next ? '1' : '0'); } catch {}
     if (next) {
       playTone('chime', true);
-      speakText('Voz en vivo activada para Cevichería Bebé Cangrejo. Anunciaré cada pedido nuevo por el parlante.');
-      flashOk('🔊 Parlante con voz en vivo ACTIVADO');
+      speakText('Parlante en vivo activado. Escuchando pedidos en tiempo real.');
+      flashOk('🔊 Parlante EN VIVO activado (pantalla siempre encendida)');
     } else {
       stopVoice();
       flashOk('Voz en vivo desactivada');
@@ -530,7 +582,7 @@ export default function SelloOwnerClient() {
             }`}
           >
             {speakerMode ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            {speakerMode ? 'Parlante Voz: ON' : 'Activar Voz Parlante'}
+            {speakerMode ? '🔊 Voz en vivo: ON' : '🔇 Voz apagada'}
           </button>
           <button
             type="button"

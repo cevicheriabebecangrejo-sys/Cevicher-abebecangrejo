@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   ShoppingBag, Volume2, VolumeX, Download, MessageCircle, Home, UtensilsCrossed,
   Flame, Phone, X, Plus, Minus, Send, CheckCircle2, Sparkles, Clock, MapPin,
-  Star, Users, ChevronLeft, ChevronRight, Heart, ExternalLink, Smartphone, Tag, PackageCheck, Utensils, Moon, Sun
+  Star, Users, ChevronLeft, ChevronRight, Heart, ExternalLink, Smartphone, Tag, PackageCheck, Utensils, Moon, Sun, Bell, BellOff
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { RESTAURANT, IMAGES, ALL_CATALOG, GALLERY_ITEMS, ASSISTANT_TOPICS, SPICE_LEVELS, formatPEN } from '../data/restaurant';
@@ -25,6 +25,10 @@ const NAV = [
 
 export default function Shell({ children }) {
   const pathname = usePathname() || '/';
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
   const router = useRouter();
   const {
     cart, setCart, customer, setCustomer, orderHistory, soundEnabled, setSoundEnabled,
@@ -36,6 +40,7 @@ export default function Shell({ children }) {
     freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode,
     storeSettings, favorites, toggleFavorite, triggerInstallApp, canNativeInstall, isStandalone, showToast,
     darkMode, toggleDarkMode, getDishImage, getItemDetails,
+    notifEnabled, notifSupported, enablePromoNotifications, disablePromoNotifications,
   } = useApp();
 
   const [promoCountdown, setPromoCountdown] = useState('');
@@ -71,6 +76,13 @@ export default function Shell({ children }) {
   const [orderSentSuccess, setOrderSentSuccess] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
   const [hideInstallBanner, setHideInstallBanner] = useState(false);
+  const [hideNotifBanner, setHideNotifBanner] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('bc_hide_notif_banner') === '1') setHideNotifBanner(true);
+    } catch {}
+  }, []);
   const [couponInput, setCouponInput] = useState('');
   const [couponMsg, setCouponMsg] = useState('');
   const [couponBusy, setCouponBusy] = useState(false);
@@ -494,6 +506,17 @@ export default function Shell({ children }) {
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {notifSupported && (
+              <button
+                type="button"
+                onClick={() => (notifEnabled ? disablePromoNotifications() : enablePromoNotifications())}
+                title={notifEnabled ? 'Silenciar alertas de promos (9 a. m. – 4 p. m.)' : 'Activar alertas de promos (9 a. m. – 4 p. m.)'}
+                aria-label={notifEnabled ? 'Silenciar alertas' : 'Activar alertas'}
+                className={`hidden sm:flex w-10 h-10 rounded-xl border items-center justify-center transition-colors cursor-pointer shrink-0 ${notifEnabled ? 'bg-[#FFF3E8] border-[#E65127] text-[#E65127]' : 'bg-white border-[#0A2239]/15 text-[#0A2239] hover:border-[#E65127]'}`}
+              >
+                {notifEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4 text-[#94A3B8]" />}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => { toggleDarkMode(); playTone('click', soundEnabled); }}
@@ -559,6 +582,39 @@ export default function Shell({ children }) {
                 onClick={dismissInstallBanner}
                 aria-label="Cerrar aviso"
                 className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-white/70 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {notifSupported && !notifEnabled && !hideNotifBanner && !pathname.startsWith('/caja-bc-2026') && (
+        <div className="bg-[#FFF3E6] border-b border-[#E65127]/20 px-3.5 py-2">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <Bell className="w-4 h-4 text-[#E65127] shrink-0" />
+              <p className="text-[11px] sm:text-xs font-bold text-[#0A2239] truncate">
+                ¿Avisos de promos frescas con sonido? <span className="hidden sm:inline font-semibold opacity-75">(Solo 9 a. m. – 4 p. m., sin spam)</span>
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={enablePromoNotifications}
+                className="px-3 py-1 rounded-lg bg-[#E65127] hover:bg-[#cf451f] text-white font-black text-[11px] cursor-pointer whitespace-nowrap"
+              >
+                Activar 🔔
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setHideNotifBanner(true);
+                  try { localStorage.setItem('bc_hide_notif_banner', '1'); } catch {}
+                }}
+                aria-label="Ocultar aviso de notificaciones"
+                className="w-6 h-6 rounded-lg bg-[#0A2239]/10 flex items-center justify-center text-[#0A2239]/70 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

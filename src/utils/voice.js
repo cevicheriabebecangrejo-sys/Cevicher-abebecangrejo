@@ -53,15 +53,16 @@ export function announceNewOrder(ord) {
   if (!ord) return;
   playTone('chime', true);
   const itemsDesc = summarizeItemsForSpeech(ord.items);
+  const firstName = String(ord.customerName || '').trim().split(/\s+/)[0] || 'cliente';
   let text = '';
   if (ord.deliveryType === 'mesa' && ord.tableNumber) {
-    text = `Atención cocina. Nuevo pedido para la Mesa ${ord.tableNumber}: ${itemsDesc}.`;
+    text = `Pedido para Mesa ${ord.tableNumber}: ${itemsDesc}. ¡Atender!`;
   } else if (ord.deliveryType === 'pickup') {
-    text = `Atención caja. Nuevo pedido para recojo en tienda de ${ord.customerName}: ${itemsDesc}. Pago con ${ord.paymentMethod || 'Yape'}.`;
+    text = `Recojo de ${firstName}: ${itemsDesc}. ¡Atender!`;
   } else {
-    text = `Atención cocina. Nuevo pedido delivery de ${ord.customerName}: ${itemsDesc}. Pago con ${ord.paymentMethod || 'Yape'}.`;
+    text = `Delivery de ${firstName}: ${itemsDesc}. ¡Atender!`;
   }
-  setTimeout(() => speakText(text, { rate: 0.98, pitch: 1.02 }), 280);
+  setTimeout(() => speakText(text, { rate: 1.03, pitch: 1.02 }), 260);
 }
 
 export function announceOrderReady(ord) {
@@ -95,4 +96,18 @@ export function announceCustomerStatus(order) {
   };
   const text = map[order.status] || map.recibido;
   setTimeout(() => speakText(text, { rate: 1.0, pitch: 1.05 }), 240);
+}
+
+let voicePrimed = false;
+export function primeVoiceEngine() {
+  if (voicePrimed || !isVoiceSupported()) return;
+  voicePrimed = true;
+  try {
+    window.speechSynthesis.getVoices();
+    const silentUtter = new SpeechSynthesisUtterance('');
+    silentUtter.volume = 0;
+    window.speechSynthesis.speak(silentUtter);
+  } catch {
+    // ignore
+  }
 }

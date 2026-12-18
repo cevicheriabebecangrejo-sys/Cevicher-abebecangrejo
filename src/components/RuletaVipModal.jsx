@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Sparkles, Gift, MessageCircle, RotateCw, Download, Trophy } from 'lucide-react';
 import { RESTAURANT, IMAGES, ALL_CATALOG } from '../data/restaurant';
 import { useApp } from '../context/AppContext';
@@ -86,11 +87,14 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
   };
 
   useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e) => {
       if (e.key === 'Escape' && !spinning) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => {
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKey);
       tickTimersRef.current.forEach(clearTimeout);
     };
@@ -308,9 +312,9 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4">
-      <div className="absolute inset-0 bg-[#030D1A]/85 backdrop-blur-md" onClick={() => !spinning && onClose()} />
+  const modalContent = (
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
+      <div className="absolute inset-0 bg-[#020A14]/92 backdrop-blur-md" onClick={() => !spinning && onClose()} />
       <div className="relative w-full max-w-[440px] bg-gradient-to-b from-[#06182C] via-[#0B2542] to-[#051426] text-white rounded-[32px] p-4 sm:p-6 shadow-[0_24px_80px_rgba(0,0,0,0.8)] border-2 border-[#F59E0B]/50 max-h-[93vh] overflow-y-auto overflow-x-hidden animate-pop-in">
         <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-72 h-40 rounded-full bg-[#F59E0B]/25 blur-3xl" />
 
@@ -653,4 +657,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(modalContent, document.body);
 }

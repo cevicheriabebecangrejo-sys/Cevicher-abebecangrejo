@@ -24,7 +24,10 @@ export default function PedidoTrackerClient() {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [voiceOn, setVoiceOn] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    try { return localStorage.getItem('bc_tracker_voice') !== '0'; } catch { return true; }
+  });
   const lastAnnouncedStatusRef = useRef('');
 
   const fetchOrder = async (targetCode, { silent = false } = {}) => {
@@ -74,7 +77,7 @@ export default function PedidoTrackerClient() {
     if (!order?.orderCode || order.status === 'entregado' || order.status === 'cancelado') return;
     const id = setInterval(() => {
       fetchOrder(order.orderCode, { silent: true });
-    }, 12000);
+    }, 5000);
     return () => clearInterval(id);
   }, [order?.orderCode, order?.status, voiceOn]);
 
@@ -84,6 +87,7 @@ export default function PedidoTrackerClient() {
     if (!isVoiceSupported()) return;
     const next = !voiceOn;
     setVoiceOn(next);
+    try { localStorage.setItem('bc_tracker_voice', next ? '1' : '0'); } catch {}
     if (next && order) {
       lastAnnouncedStatusRef.current = order.status;
       announceCustomerStatus(order);
@@ -163,7 +167,7 @@ export default function PedidoTrackerClient() {
                 }`}
               >
                 {voiceOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-                {voiceOn ? 'Voz: ON' : 'Avisos con voz'}
+                {voiceOn ? '🔊 Voz: ON' : '🔇 Voz: OFF'}
               </button>
               <button
                 type="button"

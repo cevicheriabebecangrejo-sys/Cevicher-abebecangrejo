@@ -3,6 +3,8 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { ALL_CATALOG, RESTAURANT, formatPEN } from '../data/restaurant';
 import { playTone, getTomorrowLimaISO } from '../utils/sounds';
+import { primeVoiceEngine } from '../utils/voice';
+import { maybeFireScheduledPromoNotification, showLocalPromoNotification, playNotificationChime } from '../utils/notifications';
 
 const AppContext = createContext(null);
 
@@ -54,6 +56,8 @@ export function AppProvider({ children }) {
   const [lastOrderCode, setLastOrderCode] = useState('');
   const [topDishIds, setTopDishIds] = useState([]);
   const [darkMode, setDarkMode] = useState(false);
+  const [notifEnabled, setNotifEnabled] = useState(false);
+  const [notifSupported, setNotifSupported] = useState(false);
   const [submittingOrder, setSubmittingOrder] = useState(false);
 
   useEffect(() => {
@@ -96,6 +100,11 @@ export function AppProvider({ children }) {
         window.matchMedia('(display-mode: standalone)').matches ||
         window.navigator.standalone === true;
       setIsStandalone(standalone);
+      const hasNotif = 'Notification' in window;
+      setNotifSupported(hasNotif);
+      if (hasNotif && Notification.permission === 'granted' && localStorage.getItem('bc_notif_enabled') === '1') {
+        setNotifEnabled(true);
+      }
     }
 
     if ('serviceWorker' in navigator) {
@@ -112,6 +121,13 @@ export function AppProvider({ children }) {
     };
     window.addEventListener('beforeinstallprompt', onBip);
     window.addEventListener('appinstalled', onInstalled);
+    const onFirstGesture = () => {
+      primeVoiceEngine();
+      window.removeEventListener('pointerdown', onFirstGesture);
+      window.removeEventListener('keydown', onFirstGesture);
+    };
+    window.addEventListener('pointerdown', onFirstGesture, { passive: true });
+    window.addEventListener('keydown', onFirstGesture, { passive: true });
     return () => {
       window.removeEventListener('beforeinstallprompt', onBip);
       window.removeEventListener('appinstalled', onInstalled);
@@ -355,6 +371,57 @@ export function AppProvider({ children }) {
     return null;
   };
 
+  useEffect(() => {
+    if (!notifEnabled) return;
+    const id = setInterval(() => {
+      maybeFireScheduledPromoNotification({ soundEnabled });
+    }, 60000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        maybeFireScheduledPromoNotification({ soundEnabled });
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [notifEnabled, soundEnabled]);
+
+  const enablePromoNotifications = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      showToast('Tu navegador no soporta notificaciones');
+      return false;
+    }
+    try {
+      const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (perm !== 'granted') {
+        showToast('Permiso de notificaciones bloqueado en el navegador');
+        return false;
+      }
+      localStorage.setItem('bc_notif_enabled', '1');
+      localStorage.setItem('bc_notif_last_ts', String(Date.now()));
+      setNotifEnabled(true);
+      playNotificationChime();
+      await showLocalPromoNotification({
+        title: '🦀 ¡Alertas activadas en Bebé Cangrejo!',
+        body: 'Te avisaremos promos frescas cada 50 min solo de 9:00 a. m. a 4:00 p. m.',
+        url: '/promociones/',
+        withSound: false,
+      });
+      showToast('🔔 ¡Alertas activadas (9 a. m. – 4 p. m.)!');
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const disablePromoNotifications = () => {
+    try { localStorage.setItem('bc_notif_enabled', '0'); } catch {}
+    setNotifEnabled(false);
+    showToast('🔕 Alertas de promos silenciadas');
+  };
+
   const triggerInstallApp = async () => {
     if (deferredInstallPrompt) {
       deferredInstallPrompt.prompt();
@@ -382,6 +449,7 @@ export function AppProvider({ children }) {
       freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode,
       storeSettings, isSoldOut, getDishImage, topDishIds, isTopToday, darkMode, toggleDarkMode, triggerInstallApp,
       canNativeInstall: Boolean(deferredInstallPrompt), isStandalone,
+      notifEnabled, notifSupported, enablePromoNotifications, disablePromoNotifications,
     }}>
       {children}
     </AppContext.Provider>
