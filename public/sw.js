@@ -1,18 +1,9 @@
-const CACHE_NAME = 'bebe-cangrejo-v49';
+const CACHE_NAME = 'bebe-cangrejo-v51';
 const PRECACHE = [
   '/manifest.webmanifest',
   '/icon-192.png',
-  '/icon-512.png',
-  '/og-portada.jpg',
   '/images/ceviche-pescado.jpg',
-  '/images/ceviche-pota.jpg',
-  '/images/mascot-chef.jpg',
-  '/images/ronda-marina.jpg',
-  '/images/ronda-marina-2.jpg',
-  '/images/duo-marino.jpg',
-  '/images/duo-pescado.jpg',
-  '/images/trio-marino.jpg',
-  '/images/trio-pescado.jpg'
+  '/audio/pedido-registrado.mp3'
 ];
 
 self.addEventListener('install', (event) => {

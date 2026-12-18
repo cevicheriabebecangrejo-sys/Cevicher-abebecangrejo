@@ -23,6 +23,50 @@ const NAV = [
   { href: '/contacto/', label: 'Contacto', icon: Phone },
 ];
 
+function PromoCountdownBanner({ storeSettings }) {
+  const [countdown, setCountdown] = useState('');
+  const [expired, setExpired] = useState(false);
+
+  useEffect(() => {
+    const ends = storeSettings?.promoEndsAt;
+    if (!ends) {
+      setCountdown('');
+      setExpired(false);
+      return;
+    }
+    const tick = () => {
+      const diff = new Date(ends).getTime() - Date.now();
+      if (Number.isNaN(diff) || diff <= 0) {
+        setCountdown('');
+        setExpired(true);
+        return;
+      }
+      setExpired(false);
+      const hrs = Math.floor(diff / 3600000);
+      const mins = Math.floor((diff % 3600000) / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+      setCountdown(`${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [storeSettings?.promoEndsAt]);
+
+  if (storeSettings?.isClosedManual || !storeSettings?.promoBannerActive || !storeSettings?.promoBannerText || expired) {
+    return null;
+  }
+  return (
+    <div className="bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#F59E0B] text-[#06182B] text-xs sm:text-sm font-black py-2 px-4 text-center flex flex-wrap items-center justify-center gap-2">
+      <span>🔥 {storeSettings.promoBannerText}</span>
+      {countdown && (
+        <span className="px-2 py-0.5 rounded-lg bg-[#06182B] text-[#FCD34D] text-[11px] font-black tabular-nums">
+          ⏱️ {countdown}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function Shell({ children }) {
   const pathname = usePathname() || '/';
 
@@ -43,33 +87,7 @@ export default function Shell({ children }) {
     notifEnabled, notifSupported, enablePromoNotifications, disablePromoNotifications,
   } = useApp();
 
-  const [promoCountdown, setPromoCountdown] = useState('');
-  const [promoExpired, setPromoExpired] = useState(false);
 
-  useEffect(() => {
-    const ends = storeSettings?.promoEndsAt;
-    if (!ends) {
-      setPromoCountdown('');
-      setPromoExpired(false);
-      return;
-    }
-    const tick = () => {
-      const diff = new Date(ends).getTime() - Date.now();
-      if (Number.isNaN(diff) || diff <= 0) {
-        setPromoCountdown('');
-        setPromoExpired(true);
-        return;
-      }
-      setPromoExpired(false);
-      const hrs = Math.floor(diff / 3600000);
-      const mins = Math.floor((diff % 3600000) / 60000);
-      const secs = Math.floor((diff % 60000) / 1000);
-      setPromoCountdown(`${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
-    };
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [storeSettings?.promoEndsAt]);
 
   const [openStatus, setOpenStatus] = useState({ isOpen: false, label: 'Sáb y Dom · 9:00 a. m. – 6:00 p. m.' });
   const [formErr, setFormErr] = useState(null);
@@ -402,11 +420,40 @@ export default function Shell({ children }) {
     setCouponBusy(false);
   };
 
+  const playOrderConfirmedVoice = () => {
+    if (!soundEnabled || typeof window === 'undefined') return;
+    try {
+      const audio = new Audio('/audio/pedido-registrado.mp3');
+      audio.volume = 0.95;
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch {}
+  };
+
   const handleCheckoutSubmit = async () => {
+    // Unlock audio element synchronously inside the user tap gesture for iOS Safari & Android Chrome
+    let primedAudio = null;
+    if (soundEnabled && typeof window !== 'undefined') {
+      try {
+        primedAudio = new Audio('/audio/pedido-registrado.mp3');
+        primedAudio.preload = 'auto';
+        primedAudio.volume = 0.95;
+        primedAudio.load();
+      } catch {}
+    }
     const err = await sendWhatsAppOrder();
     setFormErr(err);
     if (!err) {
       setOrderSentSuccess(true);
+      playTone('chime', soundEnabled);
+      if (primedAudio) {
+        setTimeout(() => {
+          try {
+            const p = primedAudio.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch {}
+        }, 220);
+      }
       return;
     }
     if (err.field === 'name' && nameInputRef.current) {
@@ -491,16 +538,7 @@ export default function Shell({ children }) {
           🕒 {storeSettings.closedMessage}
         </div>
       )}
-      {!storeSettings.isClosedManual && storeSettings.promoBannerActive && storeSettings.promoBannerText && !promoExpired && (
-        <div className="bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#F59E0B] text-[#06182B] text-xs sm:text-sm font-black py-2 px-4 text-center flex flex-wrap items-center justify-center gap-2">
-          <span>🔥 {storeSettings.promoBannerText}</span>
-          {promoCountdown && (
-            <span className="px-2 py-0.5 rounded-lg bg-[#06182B] text-[#FCD34D] text-[11px] font-black tabular-nums">
-              ⏱️ {promoCountdown}
-            </span>
-          )}
-        </div>
-      )}
+      <PromoCountdownBanner storeSettings={storeSettings} />
       {customer.deliveryType === 'mesa' && customer.tableNumber && (
         <div className="bg-[#16A34A] text-white text-xs font-extrabold py-1.5 px-4 text-center flex items-center justify-center gap-2">
           <Utensils className="w-3.5 h-3.5" /> Modo Mesa en Local activo: <strong>Mesa {customer.tableNumber}</strong>
@@ -508,7 +546,7 @@ export default function Shell({ children }) {
       )}
 
       {/* Sticky Glass Header — Zero Text Wrapping */}
-      <header className="sticky top-0 z-40 bg-[#F5FBFF]/90 backdrop-blur-2xl border-b border-[#0284C7]/15 shadow-sm">
+      <header className="sticky top-0 z-40 bg-[#F5FBFF]/95 backdrop-blur-sm border-b border-[#0284C7]/15 shadow-xs">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 h-[68px] sm:h-[74px] flex items-center justify-between gap-2 sm:gap-3">
           <Link href="/" onClick={() => playTone('click', soundEnabled)} className="flex items-center gap-2.5 sm:gap-3 shrink-0 group min-w-0">
             <div className="relative shrink-0">
@@ -654,7 +692,7 @@ export default function Shell({ children }) {
         </div>
       )}
 
-      <main key={pathname} className="flex-1 animate-fade-in">{children}</main>
+      <main className="flex-1">{children}</main>
 
       {/* Ocean Wave Divider + Rich Footer */}
       <div className="mt-14 sm:mt-16">
@@ -769,7 +807,7 @@ export default function Shell({ children }) {
       )}
 
       {/* Floating iOS Glass Dock (Mobile 5-Tab Navigation) */}
-      <nav className="lg:hidden fixed bottom-3 left-3 right-3 z-40 rounded-[26px] bg-white/90 backdrop-blur-2xl border border-[#0284C7]/20 p-1.5 grid grid-cols-5 gap-1 shadow-[0_14px_38px_rgba(6,32,58,0.18)]">
+      <nav className="lg:hidden fixed bottom-3 left-3 right-3 z-40 rounded-[26px] bg-white/95 backdrop-blur-sm border border-[#0284C7]/20 p-1.5 grid grid-cols-5 gap-1 shadow-[0_10px_28px_rgba(6,32,58,0.14)]">
         {[
           { href: '/', label: 'Inicio', icon: Home },
           { href: '/carta/', label: 'Carta', icon: UtensilsCrossed },
@@ -1573,6 +1611,13 @@ export default function Shell({ children }) {
                       {lastOrderCode && (
                         <>
                           <p className="text-xs font-black text-[#166534]">✅ Pedido #{lastOrderCode} registrado en cocina</p>
+                          <button
+                            type="button"
+                            onClick={playOrderConfirmedVoice}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#86EFAC] text-[#15803D] text-[11px] font-extrabold cursor-pointer hover:bg-[#DCFCE7] transition-colors"
+                          >
+                            🔊 Escuchar confirmación
+                          </button>
                           <Link
                             href={`/pedido/?codigo=${lastOrderCode}`}
                             onClick={() => setIsCartOpen(false)}
