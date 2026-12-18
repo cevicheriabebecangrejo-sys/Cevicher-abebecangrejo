@@ -35,6 +35,7 @@ export function AppProvider({ children }) {
     payment: 'Yape',
     notes: '',
     causaDate: getTomorrowLimaISO(),
+    scheduledSlot: '',
     rememberInfo: true,
   });
   const [orderHistory, setOrderHistory] = useState([]);
@@ -73,7 +74,19 @@ export function AppProvider({ children }) {
       const s = localStorage.getItem('bc_next_sound');
       if (s !== null) setSoundEnabled(JSON.parse(s));
       const lo = localStorage.getItem('bc_last_order_code');
-      if (lo) setLastOrderCode(lo);
+      if (lo) {
+        setLastOrderCode(lo);
+        fetch(`/api/orders/?code=${encodeURIComponent(lo)}`, { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : { missing: true }))
+          .then((d) => {
+            const st = d?.order?.status;
+            if (d?.missing || st === 'entregado' || st === 'cancelado') {
+              setLastOrderCode('');
+              try { localStorage.removeItem('bc_last_order_code'); } catch {}
+            }
+          })
+          .catch(() => {});
+      }
       const dm = localStorage.getItem('bc_next_dark');
       if (dm === 'true') { setDarkMode(true); document.documentElement.setAttribute('data-theme', 'night'); }
 
@@ -156,6 +169,12 @@ export function AppProvider({ children }) {
   const isTopToday = useCallback((dishId) => {
     return Array.isArray(topDishIds) && topDishIds.includes(dishId);
   }, [topDishIds]);
+
+  const getStockLeft = useCallback((dishId) => {
+    const v = storeSettings?.stockCounts?.[dishId];
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? Math.trunc(n) : null;
+  }, [storeSettings?.stockCounts]);
 
   const toggleDarkMode = useCallback(() => {
     setDarkMode((prev) => {
@@ -305,13 +324,14 @@ export function AppProvider({ children }) {
           gpsUrl: customer.gpsUrl,
           paymentMethod: customer.payment,
           items: cart.map((c) => ({
-            id: c.id, name: c.name, variantLabel: c.variantLabel,
+            id: c.id, name: c.name, variantId: c.variantId, variantLabel: c.variantLabel,
             spiceLabel: c.spiceLabel, customNote: c.customNote,
             price: c.price, qty: c.qty,
           })),
           subtotal,
           couponCode: couponDiscount > 0 ? appliedCoupon?.code : '',
           notes: customer.notes,
+          scheduledSlot: customer.scheduledSlot || '',
         }),
       });
       clearTimeout(timer);
@@ -355,6 +375,7 @@ export function AppProvider({ children }) {
     }
     lines.push(`👤 *Cliente:* ${customer.name}`, `💳 *Pago:* ${customer.payment}`);
     if (effectivePhone) lines.push(`📱 *Celular:* ${effectivePhone}`);
+    if (customer.scheduledSlot) lines.push(`📅 *Reserva programada:* ${customer.scheduledSlot}`);
     if (hasCausa && customer.causaDate) lines.push(`📅 *Reserva Causa:* ${customer.causaDate}`);
     if (customer.notes.trim()) lines.push(`📝 *Notas:* ${customer.notes.trim()}`);
     if (clubMember?.code) lines.push('', `🦀 *Club Sellos:* Código ${clubMember.code} (Cel: ${clubMember.phone})`);
@@ -437,6 +458,45 @@ export function AppProvider({ children }) {
     }
   };
 
+  const clearLastOrderCode = () => {
+    setLastOrderCode('');
+    try { localStorage.removeItem('bc_last_order_code'); } catch {}
+  };
+
+  const repeatLastOrder = () => {
+    const latest = orderHistory?.[0];
+    if (!latest?.items?.length) return;
+    const restored = [];
+    for (const old of latest.items) {
+      const dish = ALL_CATALOG.find((d) => d.id === old.id);
+      if (!dish || isSoldOut(dish.id)) continue;
+      const { variantId, variantLabel, price } = getItemDetails(dish, old.variantId || null);
+      const key = getCartKey(dish, variantId, old.spiceLabel || '');
+      restored.push({
+        key,
+        id: dish.id,
+        name: dish.name,
+        variantId,
+        variantLabel,
+        spiceLabel: old.spiceLabel || '',
+        customNote: old.customNote || '',
+        price,
+        qty: Math.max(1, Math.min(30, Number(old.qty) || 1)),
+        image: getDishImage(dish),
+        freeChicha: Boolean(dish.freeChicha),
+        preOrderDays: dish.preOrderDays || 0,
+      });
+    }
+    if (!restored.length) {
+      showToast('Los platos de tu último pedido están agotados hoy.');
+      return;
+    }
+    setCart(restored);
+    setIsCartOpen(true);
+    playTone('pop', soundEnabled);
+    showToast('🔄 ¡Último pedido cargado en tu carrito!');
+  };
+
   return (
     <AppContext.Provider value={{
       cart, setCart, favorites, toggleFavorite, selectedVariants, setSelectedVariants,
@@ -446,8 +506,8 @@ export function AppProvider({ children }) {
       quickViewItem, setQuickViewItem, lightboxItem, setLightboxItem,
       toast, showToast, addToCart, updateQty, getQtyInCart, getVariantQtyInCart, getCartKey, getItemDetails,
       totalItems, subtotal, couponDiscount, finalTotal, appliedCoupon, setAppliedCoupon, applyCouponCode,
-      freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode,
-      storeSettings, isSoldOut, getDishImage, topDishIds, isTopToday, darkMode, toggleDarkMode, triggerInstallApp,
+      freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode, clearLastOrderCode,
+      storeSettings, isSoldOut, getDishImage, getStockLeft, repeatLastOrder, topDishIds, isTopToday, darkMode, toggleDarkMode, triggerInstallApp,
       canNativeInstall: Boolean(deferredInstallPrompt), isStandalone,
       notifEnabled, notifSupported, enablePromoNotifications, disablePromoNotifications,
     }}>

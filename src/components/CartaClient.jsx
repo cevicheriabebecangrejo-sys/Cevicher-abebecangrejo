@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Search, Heart } from 'lucide-react';
-import { PROMOS, MENU_ITEMS } from '../data/restaurant';
+import { Search, Heart, RotateCcw } from 'lucide-react';
+import { PROMOS, MENU_ITEMS, formatPEN } from '../data/restaurant';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sounds';
 import DishCard from './DishCard';
@@ -10,7 +10,7 @@ import DishCard from './DishCard';
 const CATS = ['Todos', 'Promos', 'Ceviches', 'Calientes', 'Bebidas', 'Favoritos'];
 
 export default function CartaClient() {
-  const { soundEnabled, favorites } = useApp();
+  const { soundEnabled, favorites, orderHistory, repeatLastOrder } = useApp();
   const [cat, setCat] = useState('Todos');
   const [query, setQuery] = useState('');
 
@@ -31,6 +31,23 @@ export default function CartaClient() {
 
   return (
     <div>
+      {orderHistory?.length > 0 && (
+        <div className="mb-5 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-[#0A2239] to-[#133B63] text-white flex flex-wrap items-center justify-between gap-3 shadow-md">
+          <div className="min-w-0">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#FCD34D]">⚡ Pedido exprés</p>
+            <p className="text-xs sm:text-sm font-black truncate">
+              Último pedido: {orderHistory[0].items.map((i) => `${i.qty}× ${i.name}`).join(', ')} ({formatPEN(orderHistory[0].subtotal)})
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={repeatLastOrder}
+            className="px-4 py-2 rounded-xl bg-[#E65127] hover:bg-[#cf451f] text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shrink-0 shadow"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> Repetir en 1 toque
+          </button>
+        </div>
+      )}
       {/* Search & Category Bar */}
       <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#0A2239]/10 shadow-sm mb-8 space-y-4">
         <div className="relative">

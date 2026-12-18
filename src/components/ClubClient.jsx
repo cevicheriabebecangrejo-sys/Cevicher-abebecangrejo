@@ -39,6 +39,7 @@ export default function ClubClient() {
   const [formRefName, setFormRefName] = useState('');
   const [formErr, setFormErr] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [wheelOpen, setWheelOpen] = useState(false);
 
   const syncFromCloud = useCallback(async (phone, silent = false) => {
@@ -134,13 +135,41 @@ export default function ClubClient() {
     setLoading(false);
   };
 
+  const getInviteLink = () => {
+    if (!member) return 'https://bebecangrejo-web.vercel.app/club/';
+    const baseUrl = typeof window !== 'undefined' ? `${window.location.origin}/club/` : 'https://bebecangrejo-web.vercel.app/club/';
+    return `${baseUrl}?ref=${member.code}&de=${encodeURIComponent(member.name)}`;
+  };
+
   const shareReferralWhatsApp = () => {
     if (!member) return;
     playTone('pop', soundEnabled);
-    const baseUrl = typeof window !== 'undefined' ? `${window.location.origin}/club/` : 'https://www.cevicheriabebecangrejo.com/club/';
-    const inviteLink = `${baseUrl}?ref=${member.code}&de=${encodeURIComponent(member.name)}`;
-    const msg = `🦀 ¡Hola! Te invito a pedir en *${RESTAURANT.name}*.\n\nActiva tu Tarjeta de Sellos con mi código *${member.code}* aquí:\n${inviteLink}\n\n¡Arrancas con tu Sello 1 GRATIS, en el Sello 4 ganas Chicha + cancha y chifles GRATIS, y en el Sello 7 giras la Ruleta VIP (platos gratis y hasta S/ 100)! 🍋🎁`;
+    const inviteLink = getInviteLink();
+    const msg = `🎁 ¡Hola! Te regalé tu *Sello 1 GRATIS* en *${RESTAURANT.name}* 🦀🍋\n\nActiva tu Tarjeta VIP con mi enlace aquí:\n${inviteLink}\n\n✨ En el Sello 4 llevas Chicha + cancha y chifles GRATIS, y al completar 7 sellos giras la *Ruleta VIP* (platos gratis, Delivery 1 mes y vales de hasta S/ 100) 🎡`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const copyInviteLink = () => {
+    if (!member) return;
+    const link = getInviteLink();
+    try { navigator.clipboard?.writeText(link); } catch {}
+    setCopiedLink(true);
+    playTone('pop', soundEnabled);
+    showToast('🔗 ¡Tu enlace de invitación fue copiado!');
+    setTimeout(() => setCopiedLink(false), 2500);
+  };
+
+  const shareInviteNative = async () => {
+    if (!member) return;
+    const link = getInviteLink();
+    const text = `🎁 ¡Te regalé tu Sello 1 GRATIS en ${RESTAURANT.name}! Activa tu Tarjeta VIP y gira la Ruleta de hasta S/ 100 🦀🎡`;
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({ title: `Invitación VIP · ${RESTAURANT.name}`, text, url: link });
+        return;
+      } catch {}
+    }
+    copyInviteLink();
   };
 
   const requestStampWhatsApp = () => {
@@ -203,6 +232,19 @@ export default function ClubClient() {
       {!member ? (
         <div className="grid lg:grid-cols-12 gap-8 items-center">
           <form onSubmit={activateCard} className="lg:col-span-6 bg-white rounded-[28px] p-6 sm:p-8 border border-[#0A2239]/10 shadow-xl space-y-4">
+            {formRef && (
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-[#FFF7ED] via-[#FEF3C7] to-[#DCFCE7] border-2 border-[#F59E0B]/50 space-y-1 shadow-sm">
+                <p className="text-xs font-black uppercase text-[#B45309] flex items-center gap-1.5">
+                  <Gift className="w-4 h-4 text-[#E65127]" /> ¡Invitación VIP recibida!
+                </p>
+                <p className="text-sm font-black text-[#0A2239]">
+                  {formRefName ? `¡${formRefName} te regaló tu Sello 1 GRATIS en Bebé Cangrejo! 🦀` : '¡Un amigo te regaló tu Sello 1 GRATIS en Bebé Cangrejo! 🦀'}
+                </p>
+                <p className="text-xs font-bold text-[#166534]">
+                  Código <strong>#{formRef}</strong> aplicado · Activa tu tarjeta abajo en 10 segundos.
+                </p>
+              </div>
+            )}
             <h2 className="text-2xl font-black text-[#0A2239]">Crea o consulta tu Tarjeta del Club</h2>
             <p className="text-sm text-[#64748B]">Si ya tienes tarjeta, pon tu mismo celular para ver tus sellos al instante.</p>
 
@@ -376,9 +418,18 @@ export default function ClubClient() {
           </div>
 
           <div className="lg:col-span-5 bg-white rounded-[28px] p-6 border border-[#0A2239]/10 shadow-xl space-y-4">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#16A34A]/15 text-[#15803D] text-xs font-black"><Users className="w-3.5 h-3.5" /> Invita y gana +2 sellos extra</div>
-            <h3 className="font-black text-2xl text-[#0A2239]">Tu enlace y código de invitación</h3>
-            <p className="text-sm text-[#475569] leading-relaxed">Cuando un amigo abra tu enlace de WhatsApp y haga su primer pedido, te sumamos <strong>+2 sellos extra</strong> directo en tu tarjeta.</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#16A34A]/15 text-[#15803D] text-xs font-black">
+                <Users className="w-3.5 h-3.5" /> Invita y gana +2 sellos extra
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-[#FFF3E8] text-[#B45309] text-[11px] font-black">
+                🤝 {member.referralsCount || 0} amigo(s) invitado(s)
+              </span>
+            </div>
+            <h3 className="font-black text-2xl text-[#0A2239]">Regala Sello 1 GRATIS y gana +2 sellos</h3>
+            <p className="text-sm text-[#475569] leading-relaxed">
+              Comparte tu enlace personal: tu amigo arranca con su <strong>Sello 1 GRATIS</strong> y apenas haga su primer pedido confirmado, el sistema te suma <strong>+2 sellos automáticos</strong>. ¡Con 3 amigos ya casi giras la Ruleta VIP!
+            </p>
             <div className="p-4 rounded-2xl bg-[#0A2239] text-white flex items-center justify-between">
               <div>
                 <span className="block text-[10px] uppercase tracking-wider text-white/60 font-bold">Tu código de invitación</span>
@@ -389,9 +440,18 @@ export default function ClubClient() {
                 {copiedCode ? 'Copiado' : 'Copiar'}
               </button>
             </div>
-            <button type="button" onClick={shareReferralWhatsApp} className="w-full min-h-[48px] rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer">
-              <Share2 className="w-4 h-4" /> Enviar mi enlace por WhatsApp
+            <button type="button" onClick={shareReferralWhatsApp} className="w-full min-h-[50px] rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer">
+              <MessageCircle className="w-4 h-4" /> Regalar Sello 1 por WhatsApp
             </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={copyInviteLink} className="py-2.5 px-3 rounded-xl bg-[#FFFBF5] hover:bg-[#FFF3E8] border border-[#0A2239]/15 text-[#0A2239] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">
+                {copiedLink ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5 text-[#E65127]" />}
+                {copiedLink ? '¡Enlace copiado!' : 'Copiar enlace'}
+              </button>
+              <button type="button" onClick={shareInviteNative} className="py-2.5 px-3 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+                <Share2 className="w-3.5 h-3.5" /> Más apps
+              </button>
+            </div>
           </div>
         </div>
       )}

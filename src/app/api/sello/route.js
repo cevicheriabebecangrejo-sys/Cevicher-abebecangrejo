@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { ensureClubTable } from '../../../lib/db';
+import { ensureClubTable, verifyOwnerPin, checkPinRateLimit, recordPinFailure, clearPinFailures, cleanText } from '../../../lib/db';
 
-const MAX_STAMPS = 6;
+const MAX_STAMPS = 7;
 
 function genCode(phone) {
   const digits = String(phone).replace(/\D/g, '');
@@ -13,17 +13,23 @@ function genCode(phone) {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const expectedPin = process.env.OWNER_PIN || '7667';
-    if (String(body?.pin || '').trim() !== expectedPin) {
+    const rl = checkPinRateLimit(request);
+    if (!rl.allowed) {
+      return NextResponse.json({ error: 'Demasiados intentos fallidos. Espera unos minutos.' }, { status: 429 });
+    }
+    if (!verifyOwnerPin(body?.pin)) {
+      recordPinFailure(request);
       return NextResponse.json({ error: 'Clave incorrecta.' }, { status: 401 });
     }
+    clearPinFailures(request);
 
     const sql = await ensureClubTable();
     const action = body?.action || 'list';
 
     if (action === 'stamp') {
       const phone = String(body?.phone || '').replace(/\D/g, '');
-      const delta = Number(body?.delta || 1);
+      const rawDelta = Math.trunc(Number(body?.delta || 1));
+      const delta = Math.max(-MAX_STAMPS, Math.min(MAX_STAMPS, Number.isFinite(rawDelta) ? rawDelta : 1));
       const isReferral = Boolean(body?.isReferral);
       if (phone.length < 9) return NextResponse.json({ error: 'Celular inválido.' }, { status: 400 });
 
@@ -46,7 +52,7 @@ export async function POST(request) {
         WHERE phone = ${phone} AND stamps >= ${MAX_STAMPS}
       `;
     } else if (action === 'create') {
-      const name = String(body?.name || '').trim().slice(0, 60);
+      const name = cleanText(body?.name, 60);
       const phone = String(body?.phone || '').replace(/\D/g, '').slice(0, 15);
       const initialStamps = Math.max(0, Math.min(MAX_STAMPS, Number(body?.stamps || 1)));
       if (name.length < 2 || phone.length < 9) {

@@ -23,6 +23,7 @@ export default function PedidoTrackerClient() {
   const [code, setCode] = useState(initialCode);
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [copiedPay, setCopiedPay] = useState(false);
   const [error, setError] = useState('');
   const [voiceOn, setVoiceOn] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -222,6 +223,41 @@ export default function PedidoTrackerClient() {
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {/* Quick Yape / Plin Payment & Screenshot Box */}
+          {!['entregado', 'cancelado'].includes(order.status) && /yape|plin/i.test(order.paymentMethod || '') && (
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-[#FAF5FF] to-[#F0FDFA] border border-[#C084FC]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-black text-[#581C87]">
+                  💜 Pago rápido con {order.paymentMethod}: {formatPEN(order.total)}
+                </p>
+                <p className="text-[11px] font-bold text-[#475569] mt-0.5">
+                  Número: <strong>{RESTAURANT.phoneDisplay}</strong> ({RESTAURANT.name})
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    try { navigator.clipboard?.writeText('943534956'); } catch {}
+                    setCopiedPay(true);
+                    setTimeout(() => setCopiedPay(false), 2500);
+                  }}
+                  className="px-3 py-2 rounded-xl bg-[#7E22CE] hover:bg-[#6B21A8] text-white text-xs font-black cursor-pointer"
+                >
+                  {copiedPay ? '✓ Copiado' : '📋 Copiar 943 534 956'}
+                </button>
+                <a
+                  href={`https://wa.me/${RESTAURANT.whatsappNumber}?text=${encodeURIComponent(`¡Hola! Envío mi captura de pago ${order.paymentMethod} por ${formatPEN(order.total)} del pedido #${order.orderCode} (${order.customerName}) 🦀`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-black"
+                >
+                  📲 Enviar captura
+                </a>
+              </div>
             </div>
           )}
 

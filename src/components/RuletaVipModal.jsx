@@ -183,7 +183,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       const res = await fetch('/api/club/spin/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: member.phone }),
+        body: JSON.stringify({ phone: member.phone, code: member.code }),
       });
       const data = await res.json();
       if (!res.ok || !data.prize) {

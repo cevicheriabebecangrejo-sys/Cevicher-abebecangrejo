@@ -15,7 +15,7 @@ import { announceNewOrder, announceOrderReady, speakText, isVoiceSupported, stop
 const MAX_STAMPS = 7;
 
 const STATUS_META = {
-  recibido: { label: 'Recibido', color: 'bg-[#FEF3C7] text-[#B45309]' },
+  recibido: { label: 'Por confirmar pago', color: 'bg-[#FEF3C7] text-[#B45309]' },
   preparando: { label: 'En cocina', color: 'bg-[#FFEDD5] text-[#C2410C]' },
   en_camino: { label: 'En camino', color: 'bg-[#DBEAFE] text-[#1D4ED8]' },
   entregado: { label: 'Entregado', color: 'bg-[#DCFCE7] text-[#15803D]' },
@@ -52,6 +52,7 @@ export default function SelloOwnerClient() {
     promoEndsAt: '',
     priceOverrides: {},
     imageOverrides: {},
+    stockCounts: {},
   });
 
   // Coupons state
@@ -68,6 +69,7 @@ export default function SelloOwnerClient() {
   });
   const [liveSyncTime, setLiveSyncTime] = useState('');
   const [orderFilter, setOrderFilter] = useState('activos');
+  const [kitchenMode, setKitchenMode] = useState(false);
   const [ticketOrder, setTicketOrder] = useState(null);
   const knownOrderCodesRef = useRef(new Set());
   const firstOrdersLoadRef = useRef(true);
@@ -460,6 +462,18 @@ export default function SelloOwnerClient() {
     );
   };
 
+  const updateStockCount = (dishId, rawVal) => {
+    const nextCounts = { ...(settings.stockCounts || {}) };
+    if (rawVal === '' || rawVal === null || rawVal === undefined) {
+      delete nextCounts[dishId];
+    } else {
+      const n = Math.max(0, Math.min(99, Math.trunc(Number(rawVal) || 0)));
+      if (n === 0) delete nextCounts[dishId];
+      else nextCounts[dishId] = n;
+    }
+    setSettings((prev) => ({ ...prev, stockCounts: nextCounts }));
+  };
+
   // Coupon actions
   const handleCreateCoupon = async (e) => {
     e.preventDefault();
@@ -631,11 +645,16 @@ export default function SelloOwnerClient() {
           {/* Caja del Día KPIs */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-white rounded-2xl p-4 border border-[#0A2239]/10 shadow-sm">
-              <p className="text-[11px] font-bold text-[#64748B]">Ventas de hoy</p>
+              <p className="text-[11px] font-bold text-[#64748B]">Ventas confirmadas hoy</p>
               <p className="text-2xl font-black text-[#16A34A] tabular-nums">{formatPEN(salesSummary.todaySales)}</p>
+              {salesSummary.pendingCount > 0 && (
+                <p className="text-[10px] font-extrabold text-[#B45309] mt-0.5">
+                  ⏳ {salesSummary.pendingCount} por confirmar ({formatPEN(salesSummary.pendingSales || 0)})
+                </p>
+              )}
             </div>
             <div className="bg-white rounded-2xl p-4 border border-[#0A2239]/10 shadow-sm">
-              <p className="text-[11px] font-bold text-[#64748B]">Pedidos hoy</p>
+              <p className="text-[11px] font-bold text-[#64748B]">Pedidos confirmados hoy</p>
               <p className="text-2xl font-black text-[#0A2239] tabular-nums">{salesSummary.todayCount}</p>
             </div>
             <div className="bg-white rounded-2xl p-4 border border-[#0A2239]/10 shadow-sm col-span-2">
@@ -698,7 +717,20 @@ export default function SelloOwnerClient() {
                 </button>
               ))}
             </div>
-            <span className="text-[11px] font-bold text-[#64748B]">Auto-actualiza cada 15 s</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => { setKitchenMode((k) => !k); playTone('click', true); }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all ${
+                  kitchenMode
+                    ? 'bg-[#0A2239] text-[#FCD34D] shadow-md ring-2 ring-[#FCD34D]/40'
+                    : 'bg-[#FFF3E8] text-[#C2410C] border border-[#F59E0B]/30'
+                }`}
+              >
+                <Flame className="w-3.5 h-3.5" /> {kitchenMode ? '✓ Modo Cocina ON' : 'Modo Cocina'}
+              </button>
+              <span className="text-[11px] font-bold text-[#64748B]">En vivo cada 4 s</span>
+            </div>
           </div>
 
           {/* Orders Feed */}
@@ -717,6 +749,86 @@ export default function SelloOwnerClient() {
                   </div>
                 );
               }
+              if (kitchenMode) {
+                const activeKds = orders.filter((o) => !['entregado', 'cancelado'].includes(o.status));
+                if (!activeKds.length) {
+                  return (
+                    <div className="bg-[#0A2239] text-white rounded-3xl p-10 text-center">
+                      <p className="font-black text-xl text-[#4ADE80] mb-1">✅ Cocina al día</p>
+                      <p className="text-xs text-white/75">Sin comandas pendientes. Apenas entre un pedido sonará aquí.</p>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="grid md:grid-cols-2 gap-3.5">
+                    {activeKds.map((ord) => {
+                      const mins = Math.max(0, Math.round((Date.now() - new Date(ord.createdAt).getTime()) / 60000));
+                      const nextStep =
+                        ord.status === 'recibido'
+                          ? { status: 'preparando', label: '🔥 Empezar a preparar', cls: 'bg-[#EA580C] hover:bg-[#C2410C]' }
+                          : ord.status === 'preparando'
+                            ? { status: 'en_camino', label: '🛵 Listo · En camino', cls: 'bg-[#1D4ED8] hover:bg-[#1E40AF]' }
+                            : { status: 'entregado', label: '✅ Marcar Entregado', cls: 'bg-[#16A34A] hover:bg-[#15803D]' };
+                      return (
+                        <div key={ord.orderCode} className="bg-[#0A2239] text-white rounded-3xl p-4 sm:p-5 border-2 border-[#FCD34D]/35 shadow-xl flex flex-col justify-between gap-3">
+                          <div>
+                            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/15">
+                              <div>
+                                <span className="font-black text-xl text-[#FCD34D]">#{ord.orderCode}</span>
+                                <span className="ml-2 text-xs font-extrabold text-white/80">
+                                  {ord.deliveryType === 'mesa' ? `🪑 MESA ${ord.tableNumber}` : ord.deliveryType === 'pickup' ? '🏪 RECOJO' : '🛵 DELIVERY'}
+                                </span>
+                              </div>
+                              <span className={`px-2.5 py-1 rounded-full text-[11px] font-black ${mins >= 15 ? 'bg-[#DC2626] text-white' : 'bg-white/15 text-[#FCD34D]'}`}>
+                                ⏱ {mins} min
+                              </span>
+                            </div>
+                            <p className="text-xs font-bold text-white/80 mt-2">{ord.customerName} · {ord.paymentMethod} ({formatPEN(ord.total)}) {ord.scheduledSlot ? `· 📅 ${ord.scheduledSlot}` : ''}</p>
+                            <div className="mt-3 space-y-2">
+                              {ord.items.map((it, idx) => (
+                                <div key={idx} className="p-2.5 rounded-2xl bg-white/10 border border-white/10">
+                                  <p className="font-black text-base leading-snug">
+                                    <span className="text-[#FCD34D]">{it.qty}×</span> {it.name}
+                                  </p>
+                                  {(it.variantLabel || it.spiceLabel || it.customNote) && (
+                                    <p className="text-xs font-bold text-[#FDE68A] mt-0.5">
+                                      {[it.variantLabel, it.spiceLabel, it.customNote].filter(Boolean).join(' · ')}
+                                    </p>
+                                  )}
+                                </div>
+                              ))}
+                              {ord.notes && (
+                                <p className="p-2.5 rounded-xl bg-[#FEF3C7] text-[#92400E] text-xs font-black">
+                                  📝 NOTA: {ord.notes}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => updateOrderStatus(ord.orderCode, nextStep.status)}
+                              className={`flex-1 py-3 rounded-2xl text-white font-black text-sm cursor-pointer shadow-lg transition-all ${nextStep.cls}`}
+                            >
+                              {nextStep.label}
+                            </button>
+                            {ord.customerPhone && (
+                              <button
+                                type="button"
+                                onClick={() => openOrderWhatsApp(ord)}
+                                title="Avisar por WhatsApp"
+                                className="px-3.5 py-3 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white cursor-pointer"
+                              >
+                                <MessageCircle className="w-5 h-5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              }
               return visibleOrders.map((ord) => {
                 const st = STATUS_META[ord.status] || STATUS_META.recibido;
                 return (
@@ -726,6 +838,7 @@ export default function SelloOwnerClient() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-black text-base text-[#0A2239]">#{ord.orderCode}</span>
                           <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black ${st.color}`}>{st.label}</span>
+                          {ord.scheduledSlot && <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#EDE9FE] text-[#6D28D9]">📅 {ord.scheduledSlot}</span>}
                           <span className="text-[11px] font-bold text-[#64748B]">
                             {new Date(ord.createdAt).toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                           </span>
@@ -808,7 +921,7 @@ export default function SelloOwnerClient() {
                       )}
                       {!ord.stamped ? (
                         <button type="button" onClick={() => stampFromOrder(ord)} className="px-3 py-2 rounded-xl bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#B45309] text-xs font-black cursor-pointer">
-                          ⭐ +1 Sello
+                          ⭐ {ord.total >= 50 ? '+2 Sellos' : '+1 Sello'}
                         </button>
                       ) : (
                         <span className="px-3 py-2 rounded-xl bg-[#F0FDF4] text-[#16A34A] text-xs font-extrabold">✓ Sellado</span>
@@ -855,15 +968,15 @@ export default function SelloOwnerClient() {
       {/* TAB 2: CLUB VIP & RADAR */}
       {activeTab === 'club' && (
         <div className="space-y-5">
-          {/* VIP Radar (4 or 5 stamps — 1 tap WhatsApp reactivation) */}
+          {/* VIP Radar (4-6 stamps — 1 tap WhatsApp reactivation) */}
           {vipRadar.length > 0 && (
             <div className="bg-gradient-to-r from-[#FFF7ED] to-[#FEF3C7] rounded-3xl p-4 sm:p-5 border border-[#F59E0B]/40 space-y-3">
-              <p className="text-xs font-black uppercase text-[#B45309]">🔥 Radar VIP: A punto de ganar premio (4–5 sellos)</p>
+              <p className="text-xs font-black uppercase text-[#B45309]">🔥 Radar VIP: A un paso de la Ruleta VIP (4–6 sellos)</p>
               <div className="grid sm:grid-cols-2 gap-2.5">
                 {vipRadar.map((m) => {
                   const missing = MAX_STAMPS - Number(m.stamps);
                   const waNum = m.phone.length === 9 ? `51${m.phone}` : m.phone;
-                  const msg = `¡Hola ${m.name}! 🦀💛 En Cevichería Bebé Cangrejo te falta solo ${missing} sello(s) para tu Dúo con Pota + Chicha GRATIS (o S/ 15 de descuento). ¡Te esperamos hoy!`;
+                  const msg = `¡Hola ${m.name}! 🦀🎡 En Cevichería Bebé Cangrejo te falta(n) solo ${missing} sello(s) para girar tu Ruleta VIP y ganar platos gratis, Delivery GRATIS 1 mes o vales de hasta S/ 100. ¡Te esperamos este finde!`;
                   return (
                     <div key={m.phone} className="bg-white rounded-2xl p-3 flex items-center justify-between gap-2 border border-[#F59E0B]/30">
                       <div className="min-w-0">
@@ -884,6 +997,41 @@ export default function SelloOwnerClient() {
               </div>
             </div>
           )}
+
+          {/* Dormant Customers Radar (+14 days inactive) */}
+          {(() => {
+            const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+            const dormant = members.filter((m) => m.updated_at && new Date(m.updated_at).getTime() < cutoff).slice(0, 8);
+            if (!dormant.length) return null;
+            return (
+              <div className="bg-gradient-to-r from-[#EFF6FF] to-[#E0F2FE] rounded-3xl p-4 sm:p-5 border border-[#38BDF8]/40 space-y-3">
+                <p className="text-xs font-black uppercase text-[#0369A1]">💤 Caseros por reactivar (+14 días sin pedir)</p>
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  {dormant.map((m) => {
+                    const daysAgo = Math.max(14, Math.floor((Date.now() - new Date(m.updated_at).getTime()) / 86400000));
+                    const waNum = m.phone.length === 9 ? `51${m.phone}` : m.phone;
+                    const msg = `¡Hola ${m.name}! 🦀🍋 Te extrañamos en Cevichería Bebé Cangrejo. Tienes ${m.stamps}/7 sellos en tu tarjeta VIP y este fin de semana tenemos ceviches fresquitos, Dúos y Tríos con Chicha GRATIS. ¿Te separamos tu pedido?`;
+                    return (
+                      <div key={m.phone} className="bg-white rounded-2xl p-3 flex items-center justify-between gap-2 border border-[#38BDF8]/30">
+                        <div className="min-w-0">
+                          <p className="font-black text-sm text-[#0A2239] truncate">{m.name}</p>
+                          <p className="text-xs text-[#0369A1] font-bold">Hace {daysAgo} días · {m.stamps}/7 sellos</p>
+                        </div>
+                        <a
+                          href={`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-extrabold flex items-center gap-1 shrink-0"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" /> Reactivar
+                        </a>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Top Customers Ranking from Neon */}
           {salesSummary.topCustomers?.length > 0 && (
@@ -1124,6 +1272,17 @@ export default function SelloOwnerClient() {
                               onChange={(e) => updatePriceOverride(item.id, e.target.value)}
                               aria-label={`Precio de ${item.name}`}
                               className="w-16 h-6 px-1.5 rounded-lg border border-[#0A2239]/20 bg-white text-xs font-black text-[#0A2239] tabular-nums"
+                            />
+                            <span className="text-[10px] font-extrabold text-[#64748B] ml-1">Stock:</span>
+                            <input
+                              type="number"
+                              min="0"
+                              max="99"
+                              placeholder="∞"
+                              value={settings.stockCounts?.[item.id] ?? ''}
+                              onChange={(e) => updateStockCount(item.id, e.target.value)}
+                              aria-label={`Porciones restantes de ${item.name}`}
+                              className="w-12 h-6 px-1.5 rounded-lg border border-[#0A2239]/20 bg-white text-xs font-black text-[#E65127] tabular-nums text-center"
                             />
                           </div>
                         </div>

@@ -10,7 +10,7 @@ export default function DishCard({ item }) {
   const {
     selectedVariants, setSelectedVariants, addToCart, updateQty,
     getQtyInCart, getVariantQtyInCart, getCartKey, getItemDetails, soundEnabled,
-    favorites, toggleFavorite, setQuickViewItem, isSoldOut, getDishImage, isTopToday,
+    favorites, toggleFavorite, setQuickViewItem, isSoldOut, getDishImage, getStockLeft, isTopToday,
   } = useApp();
 
   const vId = selectedVariants[item.id] || (item.variants?.[0]?.id ?? null);
@@ -20,6 +20,7 @@ export default function DishCard({ item }) {
   const isFav = favorites.includes(item.id);
   const soldOut = isSoldOut(item.id);
   const topToday = isTopToday(item.id);
+  const stockLeft = getStockLeft(item.id);
 
   return (
     <article className={`group bg-white rounded-3xl overflow-hidden border border-[#0A2239]/10 shadow-[0_10px_30px_rgba(10,34,57,0.06)] transition-all duration-300 flex flex-col ${soldOut ? 'opacity-80' : 'hover:shadow-[0_22px_48px_rgba(10,34,57,0.14)] hover:-translate-y-1'}`}>
@@ -48,6 +49,11 @@ export default function DishCard({ item }) {
               {topToday && (
                 <span className="px-2.5 py-1 rounded-full text-[11px] font-black shadow-md bg-gradient-to-r from-[#F59E0B] to-[#FBBF24] text-[#06182B]">
                   🔥 Top Hoy
+                </span>
+              )}
+              {stockLeft !== null && stockLeft <= 12 && (
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-black shadow-md bg-[#DC2626] text-white animate-pulse">
+                  ⏳ {stockLeft === 1 ? '¡Última porción!' : `¡Solo quedan ${stockLeft}!`}
                 </span>
               )}
             </>

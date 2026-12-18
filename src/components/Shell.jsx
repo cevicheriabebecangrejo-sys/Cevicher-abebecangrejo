@@ -37,7 +37,7 @@ export default function Shell({ children }) {
     quickViewItem, setQuickViewItem, lightboxItem, setLightboxItem,
     toast, addToCart, updateQty, totalItems, subtotal, couponDiscount, finalTotal,
     appliedCoupon, setAppliedCoupon, applyCouponCode,
-    freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode,
+    freeChichas, hasCausa, sendWhatsAppOrder, submittingOrder, lastOrderCode, clearLastOrderCode,
     storeSettings, favorites, toggleFavorite, triggerInstallApp, canNativeInstall, isStandalone, showToast,
     darkMode, toggleDarkMode, getDishImage, getItemDetails,
     notifEnabled, notifSupported, enablePromoNotifications, disablePromoNotifications,
@@ -86,6 +86,7 @@ export default function Shell({ children }) {
   const [couponInput, setCouponInput] = useState('');
   const [couponMsg, setCouponMsg] = useState('');
   const [couponBusy, setCouponBusy] = useState(false);
+  const [copiedYape, setCopiedYape] = useState(false);
 
   const nameInputRef = useRef(null);
   const addressInputRef = useRef(null);
@@ -430,6 +431,19 @@ export default function Shell({ children }) {
               <span className={`w-2 h-2 rounded-full shrink-0 ${storeSettings.isClosedManual ? 'bg-[#EF4444]' : openStatus.isOpen ? 'bg-[#22C55E] animate-pulse' : 'bg-[#F59E0B]'}`} />
               <span className="truncate">{storeSettings.isClosedManual ? 'Cerrado temporalmente hoy' : openStatus.label}</span>
             </span>
+            {!openStatus.isOpen && !storeSettings.isClosedManual && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomer((p) => ({ ...p, scheduledSlot: p.scheduledSlot || 'Sábado · 1:00 p. m.' }));
+                  setIsCartOpen(true);
+                  playTone('pop', soundEnabled);
+                }}
+                className="px-2.5 py-0.5 rounded-full bg-[#E65127] hover:bg-[#cf451f] text-white text-[10px] sm:text-[11px] font-black whitespace-nowrap cursor-pointer shrink-0"
+              >
+                📅 Reservar finde
+              </button>
+            )}
             <span className="hidden md:inline text-white/30">•</span>
             <span className="hidden md:inline-flex items-center gap-1 text-[#FCD34D] whitespace-nowrap">
               <Gift3D className="w-4 h-4 shrink-0" /> Chicha Morada GRATIS en Dúos y Tríos
@@ -437,12 +451,23 @@ export default function Shell({ children }) {
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {lastOrderCode && (
-              <Link
-                href={`/pedido/?codigo=${lastOrderCode}`}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#16A34A]/25 border border-[#4ADE80]/40 text-[#86EFAC] hover:text-white text-[10px] sm:text-[11px] font-extrabold whitespace-nowrap"
-              >
-                <PackageCheck className="w-3 h-3" /> Seguir #{lastOrderCode}
-              </Link>
+              <div className="inline-flex items-center rounded-full bg-[#16A34A]/25 border border-[#4ADE80]/40 text-[#86EFAC] text-[10px] sm:text-[11px] font-extrabold whitespace-nowrap overflow-hidden">
+                <Link
+                  href={`/pedido/?codigo=${lastOrderCode}`}
+                  className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-0.5 hover:text-white transition-colors"
+                >
+                  <PackageCheck className="w-3 h-3" /> Seguir #{lastOrderCode}
+                </Link>
+                <button
+                  type="button"
+                  onClick={clearLastOrderCode}
+                  title="Ocultar seguimiento"
+                  aria-label="Ocultar seguimiento"
+                  className="px-1.5 py-0.5 hover:bg-white/15 hover:text-white transition-colors border-l border-[#4ADE80]/30 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
             )}
             <button
               type="button"
@@ -1180,6 +1205,37 @@ export default function Shell({ children }) {
                     {couponMsg && !appliedCoupon && <p className="text-[11px] font-bold text-[#DC2626]">{couponMsg}</p>}
                   </div>
 
+                  {/* VIP Stamp Progress Upsell Meter */}
+                  {(() => {
+                    const toOne = Math.max(0, 20 - finalTotal);
+                    const toTwo = Math.max(0, 50 - finalTotal);
+                    const pct = finalTotal < 20
+                      ? Math.min(100, Math.round((finalTotal / 20) * 100))
+                      : Math.min(100, Math.round((finalTotal / 50) * 100));
+                    return (
+                      <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#0A2239] to-[#12365A] text-white space-y-2 shadow-sm">
+                        <div className="flex items-center justify-between gap-2 text-xs font-black">
+                          <span>
+                            {finalTotal < 20
+                              ? `⭐ Te faltan ${formatPEN(toOne)} para ganar +1 sello VIP`
+                              : finalTotal < 50
+                                ? `⭐ ¡+1 sello asegurado! Te faltan ${formatPEN(toTwo)} para +2 sellos`
+                                : '🏆 ¡DOBLE SELLO VIP (+2 sellos) asegurado!'}
+                          </span>
+                          <span className="text-[#FCD34D] tabular-nums shrink-0">
+                            {finalTotal >= 50 ? '2/2 ⭐' : finalTotal >= 20 ? '1/2 ⭐' : `${pct}%`}
+                          </span>
+                        </div>
+                        <div className="h-2 rounded-full bg-white/15 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${finalTotal >= 50 ? 'bg-[#4ADE80]' : 'bg-gradient-to-r from-[#F59E0B] to-[#FCD34D]'}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* Context-Aware Smart Cart Upsell */}
                   {(() => {
                     const hasChicha = cart.some((c) => c.id === 'chicha-morada');
@@ -1320,12 +1376,65 @@ export default function Shell({ children }) {
                     )}
 
                     <div>
+                      <label className="block text-[11px] font-extrabold uppercase text-[#64748B] mb-1">
+                        📅 ¿Para cuándo lo quieres? {!openStatus.isOpen && <span className="text-[#E65127]">(Preventa Finde)</span>}
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { val: '', label: openStatus.isOpen ? '⚡ Ahora mismo' : 'Próximo turno' },
+                          { val: 'Sábado · 12:00 p. m.', label: 'Sáb 12 p.m.' },
+                          { val: 'Sábado · 1:00 p. m.', label: 'Sáb 1 p.m.' },
+                          { val: 'Sábado · 2:00 p. m.', label: 'Sáb 2 p.m.' },
+                          { val: 'Domingo · 12:00 p. m.', label: 'Dom 12 p.m.' },
+                          { val: 'Domingo · 1:00 p. m.', label: 'Dom 1 p.m.' },
+                          { val: 'Domingo · 2:00 p. m.', label: 'Dom 2 p.m.' },
+                        ].map((sl) => (
+                          <button
+                            key={sl.label}
+                            type="button"
+                            onClick={() => { setCustomer((p) => ({ ...p, scheduledSlot: sl.val })); playTone('click', soundEnabled); }}
+                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border cursor-pointer transition-all ${
+                              (customer.scheduledSlot || '') === sl.val
+                                ? 'bg-[#0A2239] text-[#FCD34D] border-[#0A2239] shadow-sm'
+                                : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15 hover:border-[#E65127]'
+                            }`}
+                          >
+                            {sl.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
                       <label className="block text-[11px] font-extrabold uppercase text-[#64748B] mb-1">Método de pago</label>
                       <div className="grid grid-cols-4 gap-1.5">
                         {RESTAURANT.paymentMethods.map((pm) => (
                           <button key={pm} type="button" onClick={() => setCustomer((p) => ({ ...p, payment: pm }))} className={`py-2 rounded-xl text-[11px] font-extrabold border cursor-pointer ${customer.payment === pm ? 'bg-[#E65127] text-white border-[#E65127]' : 'bg-[#FFFBF5] border-[#0A2239]/15'}`}>{pm}</button>
                         ))}
                       </div>
+                      {(customer.payment === 'Yape' || customer.payment === 'Plin') && (
+                        <div className={`mt-2 p-3 rounded-2xl border flex items-center justify-between gap-2 ${customer.payment === 'Yape' ? 'bg-[#FAF5FF] border-[#D8B4FE] text-[#581C87]' : 'bg-[#F0FDFA] border-[#99F6E4] text-[#115E59]'}`}>
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-black">
+                              {customer.payment === 'Yape' ? '💜 Yapea' : '🩵 Plinea'} {formatPEN(finalTotal)} al {RESTAURANT.phoneDisplay}
+                            </p>
+                            <p className="text-[10px] font-bold opacity-80 truncate">Titular: {RESTAURANT.name} · Envía captura por WhatsApp</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              try { navigator.clipboard?.writeText('943534956'); } catch {}
+                              setCopiedYape(true);
+                              playTone('pop', soundEnabled);
+                              showToast('📋 Número 943 534 956 copiado');
+                              setTimeout(() => setCopiedYape(false), 2500);
+                            }}
+                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black shrink-0 cursor-pointer ${customer.payment === 'Yape' ? 'bg-[#7E22CE] text-white' : 'bg-[#0F766E] text-white'}`}
+                          >
+                            {copiedYape ? '✓ Copiado' : 'Copiar N°'}
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     <div>

@@ -35,6 +35,7 @@ export async function POST(req) {
   try {
     const body = await req.json();
     const phone = String(body?.phone || '').replace(/\D/g, '');
+    const code = String(body?.code || '').replace(/\D/g, '').slice(0, 6);
     if (phone.length < 9) {
       return NextResponse.json({ error: 'Celular inválido.' }, { status: 400 });
     }
@@ -46,6 +47,9 @@ export async function POST(req) {
     }
 
     const member = rows[0];
+    if (!code || String(member.code || '').trim() !== code) {
+      return NextResponse.json({ error: 'Código VIP inválido para girar esta tarjeta.' }, { status: 403 });
+    }
     if (Number(member.stamps || 0) < 7) {
       return NextResponse.json({ error: 'Necesitas 7 sellos completos para girar la Ruleta VIP (¡el 1.° va gratis al activar!).' }, { status: 400 });
     }
@@ -61,16 +65,20 @@ export async function POST(req) {
       });
     }
 
+    // Atomic deduction prevents concurrent double-spin exploits
     const updated = await sql`
       UPDATE club_members
-      SET stamps = GREATEST(0, stamps - 7),
+      SET stamps = stamps - 7,
           redeemed_count = redeemed_count + 1,
           last_prize = ${slice.label},
           last_prize_at = NOW(),
           updated_at = NOW()
-      WHERE phone = ${phone}
+      WHERE phone = ${phone} AND code = ${code} AND stamps >= 7
       RETURNING *
     `;
+    if (!updated.length) {
+      return NextResponse.json({ error: 'Tus sellos ya fueron canjeados en otro giro.' }, { status: 409 });
+    }
 
     return NextResponse.json({
       prize: slice,

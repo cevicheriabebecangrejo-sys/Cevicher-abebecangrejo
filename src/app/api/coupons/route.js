@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { ensureAllTables, verifyOwnerPin } from '../../../lib/db';
+import { ensureAllTables, verifyOwnerPin, checkPinRateLimit, recordPinFailure, clearPinFailures } from '../../../lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,9 +37,15 @@ export async function GET(req) {
       });
     }
 
+    const rl = checkPinRateLimit(req);
+    if (!rl.allowed) {
+      return NextResponse.json({ error: 'Demasiados intentos fallidos. Espera unos minutos.' }, { status: 429 });
+    }
     if (!verifyOwnerPin(pin)) {
+      recordPinFailure(req);
       return NextResponse.json({ error: 'PIN incorrecto.' }, { status: 401 });
     }
+    clearPinFailures(req);
     const coupons = await sql`SELECT * FROM coupons ORDER BY created_at DESC`;
     return NextResponse.json({
       coupons: coupons.map((c) => ({
@@ -60,9 +66,15 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     const body = await req.json();
+    const rl = checkPinRateLimit(req);
+    if (!rl.allowed) {
+      return NextResponse.json({ error: 'Demasiados intentos fallidos. Espera unos minutos.' }, { status: 429 });
+    }
     if (!verifyOwnerPin(body?.pin)) {
+      recordPinFailure(req);
       return NextResponse.json({ error: 'PIN incorrecto.' }, { status: 401 });
     }
+    clearPinFailures(req);
     const sql = await ensureAllTables();
     const action = body.action || 'create';
 

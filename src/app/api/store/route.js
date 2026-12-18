@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { ensureAllTables, verifyOwnerPin } from '../../../lib/db';
+import { ensureAllTables, verifyOwnerPin, checkPinRateLimit, recordPinFailure, clearPinFailures } from '../../../lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +12,7 @@ const DEFAULT_SETTINGS = {
   promoEndsAt: '',
   priceOverrides: {},
   imageOverrides: {},
+  stockCounts: {},
 };
 
 function serializeRow(row) {
@@ -19,9 +20,11 @@ function serializeRow(row) {
   let soldOutIds = [];
   let priceOverrides = {};
   let imageOverrides = {};
+  let stockCounts = {};
   try { soldOutIds = JSON.parse(row.sold_out_ids || '[]'); } catch { soldOutIds = []; }
   try { priceOverrides = JSON.parse(row.price_overrides || '{}'); } catch { priceOverrides = {}; }
   try { imageOverrides = JSON.parse(row.image_overrides || '{}'); } catch { imageOverrides = {}; }
+  try { stockCounts = JSON.parse(row.stock_counts || '{}'); } catch { stockCounts = {}; }
   return {
     isClosedManual: Boolean(row.is_closed_manual),
     closedMessage: row.closed_message || DEFAULT_SETTINGS.closedMessage,
@@ -31,6 +34,7 @@ function serializeRow(row) {
     promoEndsAt: row.promo_ends_at || '',
     priceOverrides: priceOverrides && typeof priceOverrides === 'object' ? priceOverrides : {},
     imageOverrides: imageOverrides && typeof imageOverrides === 'object' ? imageOverrides : {},
+    stockCounts: stockCounts && typeof stockCounts === 'object' ? stockCounts : {},
   };
 }
 
@@ -73,9 +77,15 @@ export async function GET() {
 export async function POST(req) {
   try {
     const body = await req.json();
+    const rl = checkPinRateLimit(req);
+    if (!rl.allowed) {
+      return NextResponse.json({ error: 'Demasiados intentos fallidos. Espera unos minutos.' }, { status: 429 });
+    }
     if (!verifyOwnerPin(body?.pin)) {
+      recordPinFailure(req);
       return NextResponse.json({ error: 'PIN incorrecto.' }, { status: 401 });
     }
+    clearPinFailures(req);
     const sql = await ensureAllTables();
     const isClosedManual = Boolean(body.isClosedManual);
     const closedMessage = String(body.closedMessage || DEFAULT_SETTINGS.closedMessage).slice(0, 200);
@@ -102,6 +112,16 @@ export async function POST(req) {
       }
     }
 
+    const rawStock = body.stockCounts && typeof body.stockCounts === 'object' ? body.stockCounts : {};
+    const cleanStock = {};
+    for (const [k, v] of Object.entries(rawStock)) {
+      if (v === '' || v === null || v === undefined) continue;
+      const n = Math.trunc(Number(v));
+      if (Number.isFinite(n) && n >= 1 && n <= 99) {
+        cleanStock[String(k)] = n;
+      }
+    }
+
     const rows = await sql`
       UPDATE store_settings
       SET is_closed_manual = ${isClosedManual},
@@ -112,6 +132,7 @@ export async function POST(req) {
           promo_ends_at = ${promoEndsAt},
           price_overrides = ${JSON.stringify(cleanPrices)},
           image_overrides = ${JSON.stringify(cleanImages)},
+          stock_counts = ${JSON.stringify(cleanStock)},
           updated_at = NOW()
       WHERE id = 1
       RETURNING *

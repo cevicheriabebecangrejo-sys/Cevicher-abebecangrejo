@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { ensureClubTable } from '../../../lib/db';
+import { ensureClubTable, cleanText } from '../../../lib/db';
 
 function genCode(phone) {
   const digits = String(phone).replace(/\D/g, '');
@@ -29,10 +29,10 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const name = String(body?.name || '').trim().slice(0, 60);
+    const name = cleanText(body?.name, 60);
     const phone = String(body?.phone || '').replace(/\D/g, '').slice(0, 15);
     const invitedBy = String(body?.invitedBy || '').replace(/\D/g, '').slice(0, 4) || null;
-    const invitedByName = String(body?.invitedByName || '').trim().slice(0, 40) || null;
+    const invitedByName = cleanText(body?.invitedByName, 40) || null;
 
     if (name.length < 2 || phone.length < 9) {
       return NextResponse.json({ error: 'Ingresa tu nombre y celular (9 dígitos).' }, { status: 400 });

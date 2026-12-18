@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { ensureAllTables, verifyOwnerPin } from '../../../lib/db';
+import { ensureAllTables, verifyOwnerPin, checkPinRateLimit, recordPinFailure, clearPinFailures, cleanText, cleanGpsUrl } from '../../../lib/db';
+import { ALL_CATALOG } from '../../../data/restaurant';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,7 @@ export async function GET(req) {
     // Public single-order tracking by code
     if (code) {
       const rows = await sql`
-        SELECT order_code, customer_name, delivery_type, table_number, payment_method, items_json, subtotal, discount, total, coupon_code, status, created_at, updated_at
+        SELECT order_code, customer_name, delivery_type, table_number, payment_method, items_json, subtotal, discount, total, coupon_code, status, scheduled_slot, created_at, updated_at
         FROM orders
         WHERE UPPER(order_code) = ${code}
         LIMIT 1
@@ -44,6 +45,7 @@ export async function GET(req) {
           total: Number(r.total),
           couponCode: r.coupon_code || '',
           status: r.status,
+          scheduledSlot: r.scheduled_slot || '',
           createdAt: r.created_at,
           updatedAt: r.updated_at,
         },
@@ -51,9 +53,15 @@ export async function GET(req) {
     }
 
     // Owner dashboard orders + daily sales summary
+    const rl = checkPinRateLimit(req);
+    if (!rl.allowed) {
+      return NextResponse.json({ error: 'Demasiados intentos fallidos. Espera unos minutos.' }, { status: 429 });
+    }
     if (!verifyOwnerPin(pin)) {
+      recordPinFailure(req);
       return NextResponse.json({ error: 'PIN incorrecto.' }, { status: 401 });
     }
+    clearPinFailures(req);
 
     const orders = await sql`
       SELECT * FROM orders
@@ -67,14 +75,17 @@ export async function GET(req) {
 
     let todaySales = 0;
     let todayCount = 0;
+    let pendingSales = 0;
+    let pendingCount = 0;
     const byPayment = {};
     const dishCounts = {};
+    const confirmedStatuses = new Set(['preparando', 'en_camino', 'entregado']);
 
     const formatted = orders.map((r) => {
       let items = [];
       try { items = JSON.parse(r.items_json || '[]'); } catch {}
       const createdLima = new Date(new Date(r.created_at).getTime() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
-      if (createdLima === todayStr && r.status !== 'cancelado') {
+      if (createdLima === todayStr && confirmedStatuses.has(r.status)) {
         todaySales += Number(r.total || 0);
         todayCount += 1;
         const pm = r.payment_method || 'Otro';
@@ -82,6 +93,9 @@ export async function GET(req) {
         items.forEach((it) => {
           dishCounts[it.name] = (dishCounts[it.name] || 0) + Number(it.qty || 1);
         });
+      } else if (createdLima === todayStr && r.status === 'recibido') {
+        pendingSales += Number(r.total || 0);
+        pendingCount += 1;
       }
       return {
         id: r.id,
@@ -102,6 +116,7 @@ export async function GET(req) {
         notes: r.notes || '',
         status: r.status,
         stamped: Boolean(r.stamped),
+        scheduledSlot: r.scheduled_slot || '',
         createdAt: r.created_at,
       };
     });
@@ -121,7 +136,7 @@ export async function GET(req) {
           COUNT(*)::int AS orders_count,
           COALESCE(SUM(total), 0)::numeric(10,2) AS total_spent
         FROM orders
-        WHERE status != 'cancelado'
+        WHERE status IN ('preparando', 'en_camino', 'entregado')
         GROUP BY COALESCE(NULLIF(customer_phone, ''), LOWER(customer_name)), customer_phone
         ORDER BY total_spent DESC
         LIMIT 10
@@ -140,6 +155,8 @@ export async function GET(req) {
         todayStr,
         todaySales,
         todayCount,
+        pendingSales,
+        pendingCount,
         byPayment,
         topDishes,
         topCustomers,
@@ -153,60 +170,133 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     const body = await req.json();
-    const customerName = String(body?.customerName || '').trim().slice(0, 100);
-    const items = Array.isArray(body?.items) ? body.items : [];
-    if (!customerName || !items.length) {
-      return NextResponse.json({ error: 'Datos del pedido incompletos.' }, { status: 400 });
+    const customerName = cleanText(body?.customerName, 100);
+    const rawItems = Array.isArray(body?.items) ? body.items : [];
+    if (!customerName || !rawItems.length || rawItems.length > 40) {
+      return NextResponse.json({ error: 'Datos del pedido incompletos o inválidos.' }, { status: 400 });
     }
 
     const sql = await ensureAllTables();
-    const orderCode = makeOrderCode();
-    const subtotal = Number(body.subtotal || 0);
-    const couponCode = String(body.couponCode || '').trim().toUpperCase();
-    let discount = 0;
 
+    // Load live store settings (price overrides & sold out items) from Neon
+    let priceOverrides = {};
+    let soldOutIds = [];
+    try {
+      const stRows = await sql`SELECT price_overrides, sold_out_ids FROM store_settings WHERE id = 1 LIMIT 1`;
+      if (stRows.length) {
+        priceOverrides = JSON.parse(stRows[0].price_overrides || '{}') || {};
+        soldOutIds = JSON.parse(stRows[0].sold_out_ids || '[]') || [];
+      }
+    } catch {}
+
+    // Recompute every item's price & validate positive integer quantities strictly on the server
+    const verifiedItems = [];
+    let subtotal = 0;
+    for (const raw of rawItems) {
+      const dish = ALL_CATALOG.find((d) => d.id === String(raw?.id || ''));
+      if (!dish) {
+        return NextResponse.json({ error: 'Uno de los platos del pedido no existe en la carta.' }, { status: 400 });
+      }
+      if (Array.isArray(soldOutIds) && soldOutIds.includes(dish.id)) {
+        return NextResponse.json({ error: `${dish.name} está agotado en este momento.` }, { status: 400 });
+      }
+      const qty = Number(raw?.qty);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 30) {
+        return NextResponse.json({ error: 'La cantidad de cada plato debe ser un número entero entre 1 y 30.' }, { status: 400 });
+      }
+
+      const liveOv = Number(priceOverrides?.[dish.id]);
+      const hasOverride = Number.isFinite(liveOv) && liveOv > 0;
+      let unitPrice = dish.price;
+      let variantLabel = null;
+      let variantId = null;
+
+      if (Array.isArray(dish.variants) && dish.variants.length) {
+        const chosen =
+          dish.variants.find((v) => v.id === raw?.variantId) ||
+          dish.variants.find((v) => (v.cartLabel || v.label) === raw?.variantLabel) ||
+          dish.variants[0];
+        variantId = chosen.id;
+        variantLabel = chosen.cartLabel || chosen.label;
+        unitPrice = hasOverride ? liveOv : chosen.price;
+      } else {
+        unitPrice = hasOverride ? liveOv : dish.price;
+      }
+
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+        return NextResponse.json({ error: 'Error validando el precio del plato.' }, { status: 400 });
+      }
+
+      subtotal += unitPrice * qty;
+      verifiedItems.push({
+        id: dish.id,
+        name: dish.name,
+        variantId,
+        variantLabel,
+        spiceLabel: cleanText(raw?.spiceLabel, 40),
+        customNote: cleanText(raw?.customNote, 120),
+        price: unitPrice,
+        qty,
+      });
+    }
+
+    subtotal = Math.round(subtotal * 100) / 100;
+    const orderCode = makeOrderCode();
+    const couponCode = cleanText(body.couponCode, 24).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    let discount = 0;
+    let appliedCode = '';
+
+    // Atomic coupon redemption (prevents concurrent race-condition reuse)
     if (couponCode) {
-      const cpRows = await sql`
-        SELECT * FROM coupons
-        WHERE UPPER(code) = ${couponCode} AND active = TRUE AND used_count < max_uses
-        LIMIT 1
+      const claimed = await sql`
+        UPDATE coupons
+        SET used_count = used_count + 1
+        WHERE UPPER(code) = ${couponCode}
+          AND active = TRUE
+          AND used_count < max_uses
+          AND ${subtotal} >= min_order
+        RETURNING code, discount_amount
       `;
-      if (cpRows.length && subtotal >= Number(cpRows[0].min_order || 0)) {
-        discount = Math.min(subtotal, Number(cpRows[0].discount_amount || 0));
-        await sql`UPDATE coupons SET used_count = used_count + 1 WHERE id = ${cpRows[0].id}`;
+      if (claimed.length) {
+        discount = Math.min(subtotal, Math.max(0, Number(claimed[0].discount_amount || 0)));
+        appliedCode = claimed[0].code;
       }
     }
 
-    const total = Math.max(0, subtotal - discount);
+    const total = Math.max(0, Math.round((subtotal - discount) * 100) / 100);
     const cleanPhone = String(body.customerPhone || '').replace(/\D/g, '').slice(0, 15);
     const deliveryType = ['delivery', 'pickup', 'mesa'].includes(body.deliveryType) ? body.deliveryType : 'delivery';
+    const allowedPayments = ['Yape', 'Plin', 'Efectivo', 'Yape / Plin', 'Tarjeta'];
+    const rawPay = cleanText(body.paymentMethod, 40);
+    const paymentMethod = allowedPayments.includes(rawPay) ? rawPay : 'Yape';
 
     await sql`
       INSERT INTO orders (
         order_code, customer_name, customer_phone, delivery_type, table_number,
         address, reference, gps_url, payment_method, items_json,
-        subtotal, discount, total, coupon_code, notes, status
+        subtotal, discount, total, coupon_code, notes, scheduled_slot, status
       ) VALUES (
         ${orderCode},
         ${customerName},
         ${cleanPhone},
         ${deliveryType},
-        ${String(body.tableNumber || '').slice(0, 20)},
-        ${String(body.address || '').slice(0, 200)},
-        ${String(body.reference || '').slice(0, 200)},
-        ${String(body.gpsUrl || '').slice(0, 250)},
-        ${String(body.paymentMethod || 'Yape').slice(0, 40)},
-        ${JSON.stringify(items)},
+        ${cleanText(body.tableNumber, 20)},
+        ${cleanText(body.address, 200)},
+        ${cleanText(body.reference, 200)},
+        ${cleanGpsUrl(body.gpsUrl)},
+        ${paymentMethod},
+        ${JSON.stringify(verifiedItems)},
         ${subtotal},
         ${discount},
         ${total},
-        ${couponCode},
-        ${String(body.notes || '').slice(0, 300)},
+        ${appliedCode},
+        ${cleanText(body.notes, 300)},
+        ${cleanText(body.scheduledSlot, 60)},
         'recibido'
       )
     `;
 
-    return NextResponse.json({ orderCode, status: 'recibido', discount, total });
+    return NextResponse.json({ orderCode, status: 'recibido', subtotal, discount, total });
   } catch (e) {
     return NextResponse.json({ error: e.message || 'No se pudo registrar el pedido.' }, { status: 500 });
   }
@@ -215,9 +305,15 @@ export async function POST(req) {
 export async function PATCH(req) {
   try {
     const body = await req.json();
+    const rl = checkPinRateLimit(req);
+    if (!rl.allowed) {
+      return NextResponse.json({ error: 'Demasiados intentos fallidos. Espera unos minutos.' }, { status: 429 });
+    }
     if (!verifyOwnerPin(body?.pin)) {
+      recordPinFailure(req);
       return NextResponse.json({ error: 'PIN incorrecto.' }, { status: 401 });
     }
+    clearPinFailures(req);
     const sql = await ensureAllTables();
     const orderCode = String(body.orderCode || '').trim().toUpperCase();
     if (!orderCode) {
@@ -233,12 +329,33 @@ export async function PATCH(req) {
         const cleanPhone = String(body.phone || ord.customer_phone || '').replace(/\D/g, '');
         if (cleanPhone.length >= 9) {
           const code = cleanPhone.slice(-4);
+          const stampBonus = Number(ord.total || 0) >= 50 ? 2 : 1;
+          const initialStamps = Math.min(7, 1 + stampBonus);
           await sql`
             INSERT INTO club_members (phone, name, code, stamps)
-            VALUES (${cleanPhone}, ${ord.customer_name}, ${code}, 1)
+            VALUES (${cleanPhone}, ${ord.customer_name}, ${code}, ${initialStamps})
             ON CONFLICT (phone) DO UPDATE
-            SET stamps = LEAST(6, club_members.stamps + 1), updated_at = NOW()
+            SET stamps = LEAST(7, club_members.stamps + ${stampBonus}), updated_at = NOW()
           `;
+          // Auto-reward referrer (+2 stamps) once on referred friend's first stamped purchase
+          const refClaim = await sql`
+            UPDATE club_members
+            SET referral_rewarded = TRUE, updated_at = NOW()
+            WHERE phone = ${cleanPhone}
+              AND invited_by IS NOT NULL
+              AND invited_by != ''
+              AND referral_rewarded = FALSE
+            RETURNING invited_by
+          `;
+          if (refClaim.length && refClaim[0].invited_by) {
+            await sql`
+              UPDATE club_members
+              SET stamps = LEAST(7, stamps + 2),
+                  referrals_count = referrals_count + 1,
+                  updated_at = NOW()
+              WHERE code = ${refClaim[0].invited_by} AND phone != ${cleanPhone}
+            `;
+          }
         }
       }
       return NextResponse.json({ ok: true, stamped: true });
@@ -250,12 +367,58 @@ export async function PATCH(req) {
       return NextResponse.json({ error: 'Estado no válido.' }, { status: 400 });
     }
 
-    await sql`
+    const updatedRows = await sql`
       UPDATE orders
       SET status = ${nextStatus}, updated_at = NOW()
       WHERE UPPER(order_code) = ${orderCode}
+      RETURNING id, items_json, stock_deducted
     `;
-    return NextResponse.json({ ok: true, status: nextStatus });
+
+    let stockUpdated = false;
+    if (updatedRows.length && !updatedRows[0].stock_deducted && ['preparando', 'en_camino', 'entregado'].includes(nextStatus)) {
+      const claimedStock = await sql`
+        UPDATE orders
+        SET stock_deducted = TRUE
+        WHERE id = ${updatedRows[0].id} AND stock_deducted = FALSE
+        RETURNING id
+      `;
+      if (claimedStock.length) {
+        try {
+          const stRows = await sql`SELECT stock_counts, sold_out_ids FROM store_settings WHERE id = 1 LIMIT 1`;
+          if (stRows.length) {
+            const stockCounts = JSON.parse(stRows[0].stock_counts || '{}') || {};
+            const soldOutSet = new Set(JSON.parse(stRows[0].sold_out_ids || '[]') || []);
+            const ordItems = JSON.parse(updatedRows[0].items_json || '[]') || [];
+            let changed = false;
+            for (const it of ordItems) {
+              const cur = Number(stockCounts[it.id]);
+              if (Number.isFinite(cur) && cur > 0) {
+                const next = Math.max(0, cur - Math.max(1, Number(it.qty) || 1));
+                if (next === 0) {
+                  delete stockCounts[it.id];
+                  soldOutSet.add(it.id);
+                } else {
+                  stockCounts[it.id] = next;
+                }
+                changed = true;
+              }
+            }
+            if (changed) {
+              await sql`
+                UPDATE store_settings
+                SET stock_counts = ${JSON.stringify(stockCounts)},
+                    sold_out_ids = ${JSON.stringify(Array.from(soldOutSet))},
+                    updated_at = NOW()
+                WHERE id = 1
+              `;
+              stockUpdated = true;
+            }
+          }
+        } catch {}
+      }
+    }
+
+    return NextResponse.json({ ok: true, status: nextStatus, stockUpdated });
   } catch (e) {
     return NextResponse.json({ error: e.message || 'Error actualizando pedido.' }, { status: 500 });
   }
