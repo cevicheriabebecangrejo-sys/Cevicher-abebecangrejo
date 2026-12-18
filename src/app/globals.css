@@ -228,3 +228,37 @@ html[data-theme="night"] button.bg-\[\#0A2239\] {
 html[data-theme="night"] button.bg-\[\#0A2239\]:hover {
   background-color: #cf451f !important;
 }
+
+/* Clean Kitchen Ticket / Comanda Printing */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .print-ticket-card,
+  .print-ticket-card * {
+    visibility: visible !important;
+  }
+  .print-ticket-card .no-print,
+  .print-ticket-card .no-print *,
+  .print-ticket-card button {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  .print-ticket-overlay {
+    position: static !important;
+    padding: 0 !important;
+  }
+  .print-ticket-card {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 80mm !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 8px !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}

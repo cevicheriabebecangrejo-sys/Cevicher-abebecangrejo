@@ -71,7 +71,7 @@ export default function Shell({ children }) {
     return () => clearInterval(id);
   }, [storeSettings?.promoEndsAt]);
 
-  const [openStatus, setOpenStatus] = useState({ isOpen: true, label: 'Abierto hoy · 9:00 a. m. – 9:00 p. m.' });
+  const [openStatus, setOpenStatus] = useState({ isOpen: false, label: 'Sáb y Dom · 9:00 a. m. – 6:00 p. m.' });
   const [formErr, setFormErr] = useState(null);
   const [orderSentSuccess, setOrderSentSuccess] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -785,10 +785,12 @@ export default function Shell({ children }) {
         </button>
       </nav>
 
-      {/* Toast Notification */}
+      {/* Toast Notification (properly centered on narrow mobile screens) */}
       {toast && (
-        <div className="fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-4 sm:px-5 py-2.5 rounded-full bg-[#0A2239] text-white text-xs sm:text-sm font-extrabold shadow-2xl flex items-center gap-2 border border-white/15 animate-pop-in">
-          <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" /> <span className="truncate">{toast}</span>
+        <div className="fixed top-20 sm:top-24 inset-x-3 z-50 flex justify-center pointer-events-none">
+          <div className="max-w-full sm:max-w-md px-4 sm:px-5 py-2.5 rounded-full bg-[#0A2239] text-white text-xs sm:text-sm font-extrabold shadow-2xl flex items-center gap-2 border border-white/15 animate-pop-in pointer-events-auto">
+            <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" /> <span className="truncate">{toast}</span>
+          </div>
         </div>
       )}
 
@@ -1412,29 +1414,52 @@ export default function Shell({ children }) {
                           <button key={pm} type="button" onClick={() => setCustomer((p) => ({ ...p, payment: pm }))} className={`py-2 rounded-xl text-[11px] font-extrabold border cursor-pointer ${customer.payment === pm ? 'bg-[#E65127] text-white border-[#E65127]' : 'bg-[#FFFBF5] border-[#0A2239]/15'}`}>{pm}</button>
                         ))}
                       </div>
-                      {(customer.payment === 'Yape' || customer.payment === 'Plin') && (
-                        <div className={`mt-2 p-3 rounded-2xl border flex items-center justify-between gap-2 ${customer.payment === 'Yape' ? 'bg-[#FAF5FF] border-[#D8B4FE] text-[#581C87]' : 'bg-[#F0FDFA] border-[#99F6E4] text-[#115E59]'}`}>
-                          <div className="min-w-0">
-                            <p className="text-[11px] font-black">
-                              {customer.payment === 'Yape' ? '💜 Yapea' : '🩵 Plinea'} {formatPEN(finalTotal)} al {RESTAURANT.phoneDisplay}
-                            </p>
-                            <p className="text-[10px] font-bold opacity-80 truncate">Titular: {RESTAURANT.name} · Envía captura por WhatsApp</p>
+                      {(customer.payment === 'Yape' || customer.payment === 'Plin') && (() => {
+                        const isYape = customer.payment === 'Yape';
+                        const qrSrc = isYape ? storeSettings?.imageOverrides?.yape_qr : storeSettings?.imageOverrides?.plin_qr;
+                        return (
+                          <div className={`mt-2 p-3 rounded-2xl border space-y-2.5 ${isYape ? 'bg-[#FAF5FF] border-[#D8B4FE] text-[#581C87]' : 'bg-[#F0FDFA] border-[#99F6E4] text-[#115E59]'}`}>
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-black">
+                                  {isYape ? '💜 Yapea' : '🩵 Plinea'} {formatPEN(finalTotal)} al {RESTAURANT.phoneDisplay}
+                                </p>
+                                <p className="text-[10px] font-bold opacity-80 truncate">Titular: {RESTAURANT.name} · Envía captura por WhatsApp</p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  try { navigator.clipboard?.writeText('943534956'); } catch {}
+                                  setCopiedYape(true);
+                                  playTone('pop', soundEnabled);
+                                  showToast('📋 Número 943 534 956 copiado');
+                                  setTimeout(() => setCopiedYape(false), 2500);
+                                }}
+                                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black shrink-0 cursor-pointer ${isYape ? 'bg-[#7E22CE] text-white' : 'bg-[#0F766E] text-white'}`}
+                              >
+                                {copiedYape ? '✓ Copiado' : 'Copiar N°'}
+                              </button>
+                            </div>
+                            {qrSrc && (
+                              <div className="flex items-center gap-3 pt-2 border-t border-current/15">
+                                <img src={qrSrc} alt={`QR ${customer.payment} ${RESTAURANT.name}`} className="w-24 h-24 rounded-xl bg-white p-1 border border-current/20 object-contain shrink-0 shadow-sm" />
+                                <div className="space-y-1.5 min-w-0">
+                                  <p className="text-[11px] font-extrabold leading-snug">
+                                    Escanea el QR o guárdalo para subirlo desde tu app de {customer.payment}.
+                                  </p>
+                                  <a
+                                    href={qrSrc}
+                                    download={`QR-${customer.payment}-Bebe-Cangrejo.jpg`}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black text-white ${isYape ? 'bg-[#7E22CE]' : 'bg-[#0F766E]'}`}
+                                  >
+                                    ⬇️ Guardar QR
+                                  </a>
+                                </div>
+                              </div>
+                            )}
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              try { navigator.clipboard?.writeText('943534956'); } catch {}
-                              setCopiedYape(true);
-                              playTone('pop', soundEnabled);
-                              showToast('📋 Número 943 534 956 copiado');
-                              setTimeout(() => setCopiedYape(false), 2500);
-                            }}
-                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black shrink-0 cursor-pointer ${customer.payment === 'Yape' ? 'bg-[#7E22CE] text-white' : 'bg-[#0F766E] text-white'}`}
-                          >
-                            {copiedYape ? '✓ Copiado' : 'Copiar N°'}
-                          </button>
-                        </div>
-                      )}
+                        );
+                      })()}
                     </div>
 
                     <div>
@@ -1509,6 +1534,11 @@ export default function Shell({ children }) {
                     </div>
                   )}
                 </div>
+                {formErr?.field === 'stock' && (
+                  <p className="p-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs font-extrabold text-[#B91C1C]">
+                    ⚠️ {formErr.message}
+                  </p>
+                )}
                 <button
                   type="button"
                   disabled={submittingOrder}

@@ -8,16 +8,19 @@ import {
   RefreshCw, MessageCircle, ArrowLeft, Volume2, VolumeX, Play
 } from 'lucide-react';
 import { RESTAURANT, formatPEN } from '../data/restaurant';
+import { useApp } from '../context/AppContext';
 import { announceCustomerStatus, isVoiceSupported, stopVoice } from '../utils/voice';
+import { shareOrDownloadOrderReceipt } from '../utils/receipt';
 
 const STEPS = [
-  { id: 'recibido', label: 'Recibido', sub: 'Confirmado en caja', icon: CheckCircle2 },
+  { id: 'recibido', label: 'Recibido', sub: 'Por confirmar pago', icon: CheckCircle2 },
   { id: 'preparando', label: 'En cocina', sub: 'Chef preparando al instante', icon: Flame },
   { id: 'en_camino', label: 'En camino', sub: 'Saliendo a tu dirección', icon: Bike },
   { id: 'entregado', label: 'Entregado', sub: '¡Buen provecho!', icon: PackageCheck },
 ];
 
 export default function PedidoTrackerClient() {
+  const { storeSettings } = useApp();
   const searchParams = useSearchParams();
   const initialCode = (searchParams.get('codigo') || '').toUpperCase();
   const [code, setCode] = useState(initialCode);
@@ -73,12 +76,14 @@ export default function PedidoTrackerClient() {
     }
   }, [initialCode]);
 
-  // Auto-refresh every 12 seconds while the order is active
+  // Auto-refresh every 10 seconds while active (pauses when tab is hidden to save Neon free tier)
   useEffect(() => {
     if (!order?.orderCode || order.status === 'entregado' || order.status === 'cancelado') return;
     const id = setInterval(() => {
-      fetchOrder(order.orderCode, { silent: true });
-    }, 5000);
+      if (document.visibilityState === 'visible') {
+        fetchOrder(order.orderCode, { silent: true });
+      }
+    }, 10000);
     return () => clearInterval(id);
   }, [order?.orderCode, order?.status, voiceOn]);
 
@@ -184,7 +189,7 @@ export default function PedidoTrackerClient() {
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10">
             <p className="text-[11px] sm:text-xs font-bold text-[#475569]">
               {voiceOn
-                ? '🔊 Te avisaremos con voz automáticamente cuando cambie de estado (actualiza cada 12 s).'
+                ? '🔊 Te avisaremos con voz automáticamente cuando cambie de estado (actualiza cada 10 s).'
                 : '🎧 Activa los avisos con voz o escucha tu estado actual con un toque.'}
             </p>
             <button
@@ -226,40 +231,63 @@ export default function PedidoTrackerClient() {
             </div>
           )}
 
-          {/* Quick Yape / Plin Payment & Screenshot Box */}
-          {!['entregado', 'cancelado'].includes(order.status) && /yape|plin/i.test(order.paymentMethod || '') && (
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-[#FAF5FF] to-[#F0FDFA] border border-[#C084FC]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-black text-[#581C87]">
-                  💜 Pago rápido con {order.paymentMethod}: {formatPEN(order.total)}
-                </p>
-                <p className="text-[11px] font-bold text-[#475569] mt-0.5">
-                  Número: <strong>{RESTAURANT.phoneDisplay}</strong> ({RESTAURANT.name})
-                </p>
+          {/* Quick Yape / Plin Payment, QR & Screenshot Box */}
+          {!['entregado', 'cancelado'].includes(order.status) && /yape|plin/i.test(order.paymentMethod || '') && (() => {
+            const isPlin = /plin/i.test(order.paymentMethod || '') && !/yape/i.test(order.paymentMethod || '');
+            const qrSrc = isPlin ? storeSettings?.imageOverrides?.plin_qr : storeSettings?.imageOverrides?.yape_qr;
+            return (
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-[#FAF5FF] to-[#F0FDFA] border border-[#C084FC]/40 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-black text-[#581C87]">
+                      💜 Pago rápido con {order.paymentMethod}: {formatPEN(order.total)}
+                    </p>
+                    <p className="text-[11px] font-bold text-[#475569] mt-0.5">
+                      Número: <strong>{RESTAURANT.phoneDisplay}</strong> ({RESTAURANT.name})
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try { navigator.clipboard?.writeText('943534956'); } catch {}
+                        setCopiedPay(true);
+                        setTimeout(() => setCopiedPay(false), 2500);
+                      }}
+                      className="px-3 py-2 rounded-xl bg-[#7E22CE] hover:bg-[#6B21A8] text-white text-xs font-black cursor-pointer"
+                    >
+                      {copiedPay ? '✓ Copiado' : '📋 Copiar 943 534 956'}
+                    </button>
+                    <a
+                      href={`https://wa.me/${RESTAURANT.whatsappNumber}?text=${encodeURIComponent(`¡Hola! Envío mi captura de pago ${order.paymentMethod} por ${formatPEN(order.total)} del pedido #${order.orderCode} (${order.customerName}) 🦀`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-black"
+                    >
+                      📲 Enviar captura
+                    </a>
+                  </div>
+                </div>
+                {qrSrc && (
+                  <div className="flex items-center gap-3.5 pt-3 border-t border-[#C084FC]/30">
+                    <img src={qrSrc} alt={`QR ${order.paymentMethod}`} className="w-28 h-28 rounded-2xl bg-white p-1.5 border border-[#C084FC]/40 object-contain shrink-0 shadow-sm" />
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-extrabold text-[#0A2239]">
+                        Escanea nuestro QR oficial o guárdalo para abrirlo directo en {isPlin ? 'Plin' : 'Yape'}.
+                      </p>
+                      <a
+                        href={qrSrc}
+                        download={`QR-${isPlin ? 'Plin' : 'Yape'}-Bebe-Cangrejo.jpg`}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0A2239] hover:bg-[#7E22CE] text-white text-[11px] font-black transition-colors"
+                      >
+                        ⬇️ Guardar QR
+                      </a>
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="flex flex-wrap gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    try { navigator.clipboard?.writeText('943534956'); } catch {}
-                    setCopiedPay(true);
-                    setTimeout(() => setCopiedPay(false), 2500);
-                  }}
-                  className="px-3 py-2 rounded-xl bg-[#7E22CE] hover:bg-[#6B21A8] text-white text-xs font-black cursor-pointer"
-                >
-                  {copiedPay ? '✓ Copiado' : '📋 Copiar 943 534 956'}
-                </button>
-                <a
-                  href={`https://wa.me/${RESTAURANT.whatsappNumber}?text=${encodeURIComponent(`¡Hola! Envío mi captura de pago ${order.paymentMethod} por ${formatPEN(order.total)} del pedido #${order.orderCode} (${order.customerName}) 🦀`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-black"
-                >
-                  📲 Enviar captura
-                </a>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Smart Post-Delivery Satisfaction Filter */}
           {order.status === 'entregado' && (
@@ -288,7 +316,16 @@ export default function PedidoTrackerClient() {
           )}
 
           <div className="bg-[#FFFBF5] rounded-2xl p-4 border border-[#0A2239]/10 space-y-2">
-            <p className="text-xs font-black uppercase text-[#64748B]">Detalle de platos</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-black uppercase text-[#64748B]">Detalle de platos</p>
+              <button
+                type="button"
+                onClick={() => shareOrDownloadOrderReceipt(order)}
+                className="px-2.5 py-1 rounded-lg bg-[#0A2239] hover:bg-[#E65127] text-white text-[11px] font-black cursor-pointer transition-colors"
+              >
+                🧾 Guardar Nota (Imagen)
+              </button>
+            </div>
             {order.items.map((it, i) => (
               <div key={i} className="flex justify-between items-start gap-3 text-sm">
                 <span className="font-bold text-[#0A2239]">

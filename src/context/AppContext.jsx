@@ -212,7 +212,7 @@ export function AppProvider({ children }) {
       return {
         variantId: ch.id,
         variantLabel: ch.cartLabel || ch.label,
-        price: hasOverride ? Number(liveOverride) : ch.price,
+        price: (hasOverride && Number(ch.price) === Number(item.price)) ? Number(liveOverride) : ch.price,
       };
     }
     return {
@@ -225,6 +225,11 @@ export function AppProvider({ children }) {
   const addToCart = (item, explicitVariantId = null, spiceLabel = '', customNote = '') => {
     if (isSoldOut(item.id)) {
       showToast(`${item.name} está agotado por hoy.`);
+      return;
+    }
+    const stockLeft = getStockLeft(item.id);
+    if (stockLeft !== null && getQtyInCart(item) >= stockLeft) {
+      showToast(`⏳ Solo quedan ${stockLeft} porción(es) de ${item.name} hoy`);
       return;
     }
     const vId = explicitVariantId || selectedVariants[item.id] || (item.variants?.[0]?.id ?? null);
@@ -246,6 +251,17 @@ export function AppProvider({ children }) {
   };
 
   const updateQty = (key, delta) => {
+    if (delta > 0) {
+      const target = cart.find((c) => c.key === key);
+      if (target) {
+        const stockLeft = getStockLeft(target.id);
+        const currentTotal = cart.filter((c) => c.id === target.id).reduce((a, c) => a + c.qty, 0);
+        if (stockLeft !== null && currentTotal + delta > stockLeft) {
+          showToast(`⏳ Solo quedan ${stockLeft} porción(es) de ${target.name} hoy`);
+          return;
+        }
+      }
+    }
     setCart((prev) => prev.map((c) => (c.key === key ? { ...c, qty: c.qty + delta } : c)).filter((c) => c.qty > 0));
     playTone(delta > 0 ? 'pop' : 'remove', soundEnabled);
   };
@@ -342,6 +358,16 @@ export function AppProvider({ children }) {
           setLastOrderCode(orderCode);
           try { localStorage.setItem('bc_last_order_code', orderCode); } catch {}
         }
+      } else if (res.status === 400) {
+        const errData = await res.json().catch(() => ({}));
+        setSubmittingOrder(false);
+        fetch('/api/store/', { cache: 'no-store' })
+          .then((r) => r.json())
+          .then((d) => { if (d?.settings) setStoreSettings(d.settings); })
+          .catch(() => {});
+        const msg = errData?.error || 'Revisa los platos de tu carrito (alguno se agotó).';
+        showToast(msg);
+        return { field: 'stock', message: msg };
       }
     } catch {}
 

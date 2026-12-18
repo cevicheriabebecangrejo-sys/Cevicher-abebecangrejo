@@ -278,7 +278,7 @@ export default function ClubClient() {
             {[
               { step: '01', title: 'Activa tu tarjeta en 10 segundos', desc: 'Solo pones tu nombre y celular. Se genera tu QR personal y tu código de 4 dígitos.' },
               { step: '02', title: 'Suma +1 sello desde S/ 20 (+2 desde S/ 50)', desc: 'Nuestro equipo marca tu sello desde caja y al instante aparece dorado en tu teléfono.' },
-              { step: '03', title: 'Al 4.° y 7.° sello: ¡Giras la Ruleta VIP y ganas al instante!', desc: 'Además, cada amigo que pida usando tu código te regala +2 sellos extra.' },
+              { step: '03', title: 'Sello 4: Botella de Chicha + cancha y chifles · Sello 7: ¡Ruleta VIP!', desc: 'Además, cada amigo que pida usando tu código te regala +2 sellos extra.' },
             ].map((s) => (
               <div key={s.step} className="bg-white rounded-3xl p-5 border border-[#0A2239]/10 shadow-sm flex gap-4 items-start">
                 <span className="w-11 h-11 rounded-2xl bg-[#0A2239] text-[#FCD34D] font-black text-sm flex items-center justify-center shrink-0">{s.step}</span>
@@ -345,7 +345,7 @@ export default function ClubClient() {
                         </div>
                       ) : isFourth ? (
                         <div className="relative w-full h-full rounded-[13px] overflow-hidden">
-                          <img src={IMAGES.chicha} alt="Chicha gratis" className="w-full h-full object-cover opacity-90" />
+                          <img src={IMAGES.premioSello4} alt="Botella de Chicha con cancha y chifles" className="w-full h-full object-cover opacity-95" />
                           <span className="absolute inset-x-0 bottom-0 bg-[#06182B]/80 text-[#86EFAC] text-[8px] font-black text-center leading-tight py-0.5">4.°</span>
                         </div>
                       ) : (
@@ -358,7 +358,7 @@ export default function ClubClient() {
 
               {member.stamps >= 4 && member.stamps < MAX_STAMPS && (
                 <div className="mb-5 p-3 rounded-2xl bg-[#16A34A]/20 border border-[#4ADE80]/45 text-xs text-[#DCFCE7] font-bold flex items-center gap-3">
-                  <img src={IMAGES.chicha} alt="Chicha gratis" className="w-10 h-10 rounded-xl object-cover ring-2 ring-[#4ADE80] shrink-0" />
+                  <img src={IMAGES.premioSello4} alt="Botella de Chicha con cancha y chifles" className="w-10 h-10 rounded-xl object-cover ring-2 ring-[#4ADE80] shrink-0" />
                   <span>
                     <strong className="text-[#86EFAC]">¡Sello 4 desbloqueado!</strong> Llevas <strong>Botella de Chicha + cancha y chifles GRATIS</strong> en tu próximo pedido (y solo te faltan {MAX_STAMPS - member.stamps} para girar la Ruleta VIP).
                   </span>
@@ -392,7 +392,7 @@ export default function ClubClient() {
             <div className="grid sm:grid-cols-2 gap-3.5">
               <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#16A34A]/30 shadow-sm flex items-center gap-3.5">
                 <div className="relative w-16 h-16 rounded-2xl overflow-hidden ring-2 ring-[#16A34A]/50 shadow-md shrink-0">
-                  <img src={IMAGES.chicha} alt="Botella de Chicha Morada" className="w-full h-full object-cover" />
+                  <img src={IMAGES.premioSello4} alt="Botella de Chicha con cancha y chifles" className="w-full h-full object-cover" />
                   <span className="absolute inset-x-0 bottom-0 bg-[#15803D]/90 text-white text-[9px] font-black text-center py-0.5">GRATIS</span>
                 </div>
                 <div>

@@ -11,6 +11,7 @@ import { RESTAURANT, IMAGES, ALL_CATALOG, formatPEN } from '../data/restaurant';
 import QrBadge from './QrBadge';
 import { playTone } from '../utils/sounds';
 import { announceNewOrder, announceOrderReady, speakText, isVoiceSupported, stopVoice } from '../utils/voice';
+import { shareOrDownloadOrderReceipt } from '../utils/receipt';
 
 const MAX_STAMPS = 7;
 
@@ -184,8 +185,9 @@ export default function SelloOwnerClient() {
     const lines = [
       `📊 *CIERRE DEL DÍA — CEVICHERÍA BEBÉ CANGREJO*`,
       `📅 Fecha: ${salesSummary.todayStr || new Date().toLocaleDateString('es-PE')}`,
-      `💰 *Total vendido hoy:* ${formatPEN(salesSummary.todaySales)}`,
-      `🧾 *Pedidos válidos:* ${salesSummary.todayCount}`,
+      `💰 *Total confirmado hoy:* ${formatPEN(salesSummary.todaySales)}`,
+      `🧾 *Pedidos confirmados:* ${salesSummary.todayCount}`,
+      ...(salesSummary.pendingCount > 0 ? [`⏳ *Por confirmar pago:* ${salesSummary.pendingCount} (${formatPEN(salesSummary.pendingSales || 0)})`] : []),
       '',
       '💳 *Por método de pago:*',
       ...(payLines.length ? payLines : ['• Sin ventas hoy']),
@@ -254,6 +256,34 @@ export default function SelloOwnerClient() {
         const nextSettings = { ...settings, imageOverrides: nextImages };
         setSettings(nextSettings);
         saveStoreSettings(nextSettings, `📷 Foto real de ${dishName} guardada en vivo`);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleUploadPaymentQr = (qrKey, label, file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 600;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, size, size);
+        const scale = Math.min((size - 24) / img.width, (size - 24) / img.height);
+        const dw = img.width * scale;
+        const dh = img.height * scale;
+        ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+        const compressed = canvas.toDataURL('image/jpeg', 0.9);
+        const nextImages = { ...(settings.imageOverrides || {}), [qrKey]: compressed };
+        const nextSettings = { ...settings, imageOverrides: nextImages };
+        setSettings(nextSettings);
+        saveStoreSettings(nextSettings, `💜 ${label} guardado y visible en el carrito`);
       };
       img.src = reader.result;
     };
@@ -406,7 +436,7 @@ export default function SelloOwnerClient() {
       if (res.ok) {
         playTone('stamp', true, 3);
         await loadAll();
-        flashOk(`+1 sello aplicado al pedido #${ord.orderCode}`);
+        flashOk(`${Number(ord.total || 0) >= 50 ? '+2 sellos aplicados' : '+1 sello aplicado'} al pedido #${ord.orderCode}`);
       }
     } catch {}
     setBusy(false);
@@ -741,14 +771,6 @@ export default function SelloOwnerClient() {
                 if (orderFilter === 'entregado') return o.status === 'entregado';
                 return true;
               });
-              if (visibleOrders.length === 0) {
-                return (
-                  <div className="bg-white rounded-3xl p-8 text-center border border-[#0A2239]/10">
-                    <p className="font-black text-base text-[#0A2239] mb-1">No hay pedidos en esta vista</p>
-                    <p className="text-xs text-[#64748B]">Apenas entre un pedido nuevo aparecerá aquí y sonará automáticamente.</p>
-                  </div>
-                );
-              }
               if (kitchenMode) {
                 const activeKds = orders.filter((o) => !['entregado', 'cancelado'].includes(o.status));
                 if (!activeKds.length) {
@@ -826,6 +848,14 @@ export default function SelloOwnerClient() {
                         </div>
                       );
                     })}
+                  </div>
+                );
+              }
+              if (visibleOrders.length === 0) {
+                return (
+                  <div className="bg-white rounded-3xl p-8 text-center border border-[#0A2239]/10">
+                    <p className="font-black text-base text-[#0A2239] mb-1">No hay pedidos en esta vista</p>
+                    <p className="text-xs text-[#64748B]">Apenas entre un pedido nuevo aparecerá aquí y sonará automáticamente.</p>
                   </div>
                 );
               }
@@ -1171,7 +1201,11 @@ export default function SelloOwnerClient() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSettings((p) => ({ ...p, isClosedManual: !p.isClosedManual }))}
+                  onClick={() => {
+                    const next = { ...settings, isClosedManual: !settings.isClosedManual };
+                    setSettings(next);
+                    saveStoreSettings(next, next.isClosedManual ? 'Local marcado como CERRADO HOY en vivo' : 'Local vuelto a ABIERTO en vivo');
+                  }}
                   className={`px-4 py-2 rounded-xl text-xs font-black cursor-pointer ${settings.isClosedManual ? 'bg-[#DC2626] text-white' : 'bg-[#16A34A] text-white'}`}
                 >
                   {settings.isClosedManual ? 'CERRADO HOY' : 'ABIERTO'}
@@ -1193,7 +1227,11 @@ export default function SelloOwnerClient() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSettings((p) => ({ ...p, promoBannerActive: !p.promoBannerActive }))}
+                  onClick={() => {
+                    const next = { ...settings, promoBannerActive: !settings.promoBannerActive };
+                    setSettings(next);
+                    saveStoreSettings(next, next.promoBannerActive ? '🔥 Banner Promo Relámpago ACTIVADO en vivo' : 'Banner Promo Relámpago apagado');
+                  }}
                   className={`px-4 py-2 rounded-xl text-xs font-black cursor-pointer ${settings.promoBannerActive ? 'bg-[#F59E0B] text-[#06182B]' : 'bg-[#E2E8F0] text-[#64748B]'}`}
                 >
                   {settings.promoBannerActive ? 'ACTIVO' : 'APAGADO'}
@@ -1228,6 +1266,66 @@ export default function SelloOwnerClient() {
                   </button>
                 ))}
               </div>
+            </div>
+          </div>
+
+          {/* Live Yape / Plin QR Uploader */}
+          <div className="bg-white rounded-3xl p-5 border border-[#C084FC]/40 shadow-sm space-y-3">
+            <div>
+              <h2 className="font-black text-base text-[#0A2239] flex items-center gap-1.5">
+                <QrCode className="w-4 h-4 text-[#7E22CE]" /> QR de Yape y Plin en vivo (Carrito y Seguimiento)
+              </h2>
+              <p className="text-xs text-[#64748B]">Sube la captura de tu QR real de Yape (y Plin si usas): aparecerá al instante para que tus clientes paguen en segundos.</p>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {[
+                { key: 'yape_qr', label: 'QR de Yape', badge: '💜 Más usado en Perú', btnCls: 'bg-[#7E22CE] hover:bg-[#6B21A8]' },
+                { key: 'plin_qr', label: 'QR de Plin (opcional)', badge: '🩵 Alternativo', btnCls: 'bg-[#0F766E] hover:bg-[#115E59]' },
+              ].map((q) => {
+                const src = settings.imageOverrides?.[q.key];
+                return (
+                  <div key={q.key} className="p-3.5 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10 flex items-center gap-3.5">
+                    {src ? (
+                      <img src={src} alt={q.label} className="w-20 h-20 rounded-xl object-contain bg-white border border-[#0A2239]/15 p-1 shrink-0" />
+                    ) : (
+                      <div className="w-20 h-20 rounded-xl bg-[#F1F5F9] border border-dashed border-[#94A3B8] flex flex-col items-center justify-center text-[#64748B] shrink-0">
+                        <QrCode className="w-6 h-6 mb-0.5 opacity-60" />
+                        <span className="text-[9px] font-bold">Sin QR</span>
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div>
+                        <p className="font-black text-xs text-[#0A2239]">{q.label}</p>
+                        <p className="text-[10px] font-bold text-[#64748B]">{q.badge}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <label className={`px-3 py-1.5 rounded-xl text-white text-[11px] font-black flex items-center gap-1 cursor-pointer ${q.btnCls}`}>
+                          <Camera className="w-3.5 h-3.5" /> {src ? 'Cambiar QR' : 'Subir QR'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handleUploadPaymentQr(q.key, q.label, f);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                        {src && (
+                          <button
+                            type="button"
+                            onClick={() => resetDishPhoto(q.key, q.label)}
+                            className="px-2.5 py-1.5 rounded-xl bg-[#FEE2E2] text-[#B91C1C] text-[11px] font-bold cursor-pointer"
+                          >
+                            Quitar
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -1421,9 +1519,9 @@ export default function SelloOwnerClient() {
       )}
       {/* Kitchen Ticket / Comanda Modal */}
       {ticketOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-[#06182B]/75 backdrop-blur-sm" onClick={() => setTicketOrder(null)} />
-          <div className="relative w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-[#0A2239]/15 space-y-4 animate-pop-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 print-ticket-overlay">
+          <div className="absolute inset-0 bg-[#06182B]/75 backdrop-blur-sm no-print" onClick={() => setTicketOrder(null)} />
+          <div className="relative w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-[#0A2239]/15 space-y-4 animate-pop-in print-ticket-card">
             <button
               type="button"
               onClick={() => setTicketOrder(null)}
@@ -1470,21 +1568,34 @@ export default function SelloOwnerClient() {
               <span>TOTAL</span>
               <span className="text-[#E65127]">{formatPEN(ticketOrder.total)}</span>
             </div>
-            <div className="flex gap-2">
+            <div className="space-y-2 no-print">
               <button
                 type="button"
-                onClick={() => copyKitchenTicket(ticketOrder)}
-                className="flex-1 py-2.5 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                onClick={async () => {
+                  const r = await shareOrDownloadOrderReceipt(ticketOrder);
+                  if (r === 'shared') flashOk(`🧾 Nota #${ticketOrder.orderCode} lista para enviar`);
+                  else if (r === 'downloaded') flashOk(`🧾 Nota #${ticketOrder.orderCode} guardada en imagen`);
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
               >
-                <Copy className="w-3.5 h-3.5" /> Copiar Cocina
+                <Share2 className="w-3.5 h-3.5" /> Enviar Nota en Imagen (WA)
               </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="flex-1 py-2.5 rounded-xl bg-[#E65127] hover:bg-[#cf451f] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" /> Imprimir
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => copyKitchenTicket(ticketOrder)}
+                  className="flex-1 py-2.5 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Copiar Cocina
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="flex-1 py-2.5 rounded-xl bg-[#E65127] hover:bg-[#cf451f] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Imprimir / PDF
+                </button>
+              </div>
             </div>
           </div>
         </div>

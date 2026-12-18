@@ -2,8 +2,8 @@ let audioCtx = null;
 let clickIdx = 0;
 let popIdx = 0;
 
-// Warm coastal pentatonic frequencies (C5, D5, E5, G5, A5, C6)
-const PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+// Warm coastal 7-step frequencies for 7/7 VIP stamps (C5, D5, E5, G5, A5, B5, C6)
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5];
 
 export function playTone(type = 'pop', enabled = true, stepIndex = null) {
   if (!enabled || typeof window === 'undefined') return;
@@ -47,7 +47,7 @@ export function playTone(type = 'pop', enabled = true, stepIndex = null) {
       note(f, 0, 0.14, 0.08, 'sine');
       note(f * 2, 0.01, 0.09, 0.025, 'triangle');
       if (idx === PENTA.length - 1) {
-        // Celebratory 6/6 chord!
+        // Celebratory 7/7 chord!
         note(523.25, 0.08, 0.28, 0.06, 'sine');
         note(659.25, 0.14, 0.28, 0.06, 'sine');
         note(783.99, 0.20, 0.30, 0.06, 'sine');
@@ -78,15 +78,17 @@ export function getOpenStatusLima() {
     const wd = parts.find((p) => p.type === 'weekday')?.value || 'Mon';
     const hr = parseInt(parts.find((p) => p.type === 'hour')?.value || '12', 10);
     const isWknd = wd === 'Sat' || wd === 'Sun';
-    const closeH = isWknd ? 18 : 21;
-    const isOpen = hr >= 9 && hr < closeH;
-    return {
-      isOpen,
-      label: isOpen
-        ? `Abierto ahora · Hasta ${isWknd ? '6:00 p. m.' : '9:00 p. m.'}`
-        : 'Cerrado ahora · Abrimos 9:00 a. m.',
-    };
+    const isOpen = isWknd && hr >= 9 && hr < 18;
+    let label = 'Cerrado · Abrimos Sábado 9:00 a. m.';
+    if (isOpen) {
+      label = 'Abierto ahora · Hasta 6:00 p. m.';
+    } else if (isWknd && hr < 9) {
+      label = 'Cerrado ahora · Abrimos hoy 9:00 a. m.';
+    } else if (wd === 'Sat' && hr >= 18) {
+      label = 'Cerrado ahora · Abrimos Domingo 9:00 a. m.';
+    }
+    return { isOpen, label };
   } catch {
-    return { isOpen: true, label: 'Abierto hoy · 9:00 a. m. – 9:00 p. m.' };
+    return { isOpen: false, label: 'Sáb y Dom · 9:00 a. m. – 6:00 p. m.' };
   }
 }

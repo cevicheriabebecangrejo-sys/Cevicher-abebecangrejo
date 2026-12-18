@@ -107,7 +107,7 @@ export async function POST(req) {
     const cleanImages = {};
     for (const [k, v] of Object.entries(rawImages)) {
       const s = String(v || '').trim();
-      if ((s.startsWith('data:image/') || s.startsWith('https://')) && s.length < 220000) {
+      if ((s.startsWith('data:image/') || s.startsWith('https://')) && s.length < 350000) {
         cleanImages[String(k)] = s;
       }
     }

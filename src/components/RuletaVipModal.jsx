@@ -15,7 +15,7 @@ const SLICES = [
   { id: 's30', amount: '30', label: 'Cupón S/ 30 en consumo', shortLabel: 'Cupón S/ 30', radialLabel: 'Cupón S/ 30', gradStart: '#EC4899', gradEnd: '#831843', textColor: '#FCE7F3', kind: 'bill' },
   { id: 'retry-1', label: '¡Casi! Gira otra vez', shortLabel: 'Otra vez', radialLabel: 'Otra vez', gradStart: '#475569', gradEnd: '#1E293B', textColor: '#F8FAFC', kind: 'retry' },
   { id: 'ceviche-pescado', dishId: 'ceviche-pescado', fallbackImg: IMAGES.cevichePescado, label: 'Ceviche de Pescado GRATIS', shortLabel: 'Cev. Pescado', radialLabel: 'Cev. Pescado', gradStart: '#EF4444', gradEnd: '#991B1B', textColor: '#FFFFFF', kind: 'dish' },
-  { id: 'combo-delivery-chicha', fallbackImg: IMAGES.chicha, label: 'Delivery GRATIS 1 Mes + Chicha en cada pedido', shortLabel: 'Delivery 1 Mes', radialLabel: 'Delivery 1 Mes', gradStart: '#14B8A6', gradEnd: '#115E59', textColor: '#CCFBF1', kind: 'vip-pass' },
+  { id: 'combo-delivery-chicha', fallbackImg: IMAGES.premioSello4, label: 'Delivery GRATIS 1 Mes + Chicha en cada pedido', shortLabel: 'Delivery 1 Mes', radialLabel: 'Delivery 1 Mes', gradStart: '#14B8A6', gradEnd: '#115E59', textColor: '#CCFBF1', kind: 'vip-pass' },
   { id: 'chicharron-pota', dishId: 'chicharron-pota', fallbackImg: IMAGES.chicharronChicha, label: 'Chicharrón de Pota GRATIS', shortLabel: 'Chicharrón', radialLabel: 'Chicharrón', gradStart: '#F59E0B', gradEnd: '#92400E', textColor: '#FEF3C7', kind: 'dish' },
   { id: 's50', amount: '50', label: 'S/ 50 en consumo', shortLabel: 'S/ 50', radialLabel: 'Vale S/ 50', gradStart: '#EA580C', gradEnd: '#7C2D12', textColor: '#FEF3C7', kind: 'bill' },
   { id: 'duo', dishId: 'duo-pota', fallbackImg: IMAGES.duo, label: 'Dúo con Pota + Chicha', shortLabel: 'Dúo + Chicha', radialLabel: 'Dúo + Chicha', gradStart: '#16A34A', gradEnd: '#14532D', textColor: '#FFFFFF', kind: 'dish' },
@@ -229,7 +229,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
       const slice = result.slice || SLICES.find((s) => s.id === result.prize.id) || null;
       const isDish = slice?.kind === 'dish';
       const isVipPass = slice?.kind === 'vip-pass';
-      const primarySrc = isDish ? getSliceImage(slice) : isVipPass ? IMAGES.chicha : IMAGES.ronda;
+      const primarySrc = isDish ? getSliceImage(slice) : isVipPass ? IMAGES.premioSello4 : IMAGES.ronda;
       const fallbackSrc = isDish ? (slice?.fallbackImg || IMAGES.cevichePescado) : IMAGES.cevichePescado;
 
       const [mascotImg, loadedPrimary, fallbackImg] = await Promise.all([
@@ -1042,8 +1042,8 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
                       </p>
                     </div>
                     <img
-                      src={IMAGES.chicha}
-                      alt="Chicha Morada Gratis"
+                      src={IMAGES.premioSello4}
+                      alt="Botella de Chicha Morada Gratis"
                       className="w-16 h-16 rounded-full object-cover border-2 border-[#FEF08A] shadow-xl shrink-0"
                     />
                   </div>

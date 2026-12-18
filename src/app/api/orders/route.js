@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { ensureAllTables, verifyOwnerPin, checkPinRateLimit, recordPinFailure, clearPinFailures, cleanText, cleanGpsUrl } from '../../../lib/db';
+import { ensureAllTables, verifyOwnerPin, checkPinRateLimit, recordPinFailure, clearPinFailures, cleanText, cleanGpsUrl, genVipCode } from '../../../lib/db';
 import { ALL_CATALOG } from '../../../data/restaurant';
 
 export const dynamic = 'force-dynamic';
@@ -178,19 +178,22 @@ export async function POST(req) {
 
     const sql = await ensureAllTables();
 
-    // Load live store settings (price overrides & sold out items) from Neon
+    // Load live store settings (price overrides, sold out items & stock counts) from Neon
     let priceOverrides = {};
     let soldOutIds = [];
+    let stockCounts = {};
     try {
-      const stRows = await sql`SELECT price_overrides, sold_out_ids FROM store_settings WHERE id = 1 LIMIT 1`;
+      const stRows = await sql`SELECT price_overrides, sold_out_ids, stock_counts FROM store_settings WHERE id = 1 LIMIT 1`;
       if (stRows.length) {
         priceOverrides = JSON.parse(stRows[0].price_overrides || '{}') || {};
         soldOutIds = JSON.parse(stRows[0].sold_out_ids || '[]') || [];
+        stockCounts = JSON.parse(stRows[0].stock_counts || '{}') || {};
       }
     } catch {}
 
-    // Recompute every item's price & validate positive integer quantities strictly on the server
+    // Recompute every item's price & validate positive integer quantities + stock caps on the server
     const verifiedItems = [];
+    const requestedByDish = {};
     let subtotal = 0;
     for (const raw of rawItems) {
       const dish = ALL_CATALOG.find((d) => d.id === String(raw?.id || ''));
@@ -203,6 +206,11 @@ export async function POST(req) {
       const qty = Number(raw?.qty);
       if (!Number.isInteger(qty) || qty < 1 || qty > 30) {
         return NextResponse.json({ error: 'La cantidad de cada plato debe ser un número entero entre 1 y 30.' }, { status: 400 });
+      }
+      requestedByDish[dish.id] = (requestedByDish[dish.id] || 0) + qty;
+      const maxStock = Number(stockCounts?.[dish.id]);
+      if (Number.isFinite(maxStock) && maxStock > 0 && requestedByDish[dish.id] > maxStock) {
+        return NextResponse.json({ error: `Solo quedan ${Math.trunc(maxStock)} porción(es) disponibles de ${dish.name} hoy.` }, { status: 400 });
       }
 
       const liveOv = Number(priceOverrides?.[dish.id]);
@@ -218,7 +226,7 @@ export async function POST(req) {
           dish.variants[0];
         variantId = chosen.id;
         variantLabel = chosen.cartLabel || chosen.label;
-        unitPrice = hasOverride ? liveOv : chosen.price;
+        unitPrice = (hasOverride && Number(chosen.price) === Number(dish.price)) ? liveOv : chosen.price;
       } else {
         unitPrice = hasOverride ? liveOv : dish.price;
       }
@@ -266,7 +274,7 @@ export async function POST(req) {
     const total = Math.max(0, Math.round((subtotal - discount) * 100) / 100);
     const cleanPhone = String(body.customerPhone || '').replace(/\D/g, '').slice(0, 15);
     const deliveryType = ['delivery', 'pickup', 'mesa'].includes(body.deliveryType) ? body.deliveryType : 'delivery';
-    const allowedPayments = ['Yape', 'Plin', 'Efectivo', 'Yape / Plin', 'Tarjeta'];
+    const allowedPayments = ['Yape', 'Plin', 'Efectivo', 'Transferencia', 'Yape / Plin', 'Tarjeta'];
     const rawPay = cleanText(body.paymentMethod, 40);
     const paymentMethod = allowedPayments.includes(rawPay) ? rawPay : 'Yape';
 
@@ -328,7 +336,7 @@ export async function PATCH(req) {
         await sql`UPDATE orders SET stamped = TRUE, updated_at = NOW() WHERE id = ${ord.id}`;
         const cleanPhone = String(body.phone || ord.customer_phone || '').replace(/\D/g, '');
         if (cleanPhone.length >= 9) {
-          const code = cleanPhone.slice(-4);
+          const code = genVipCode(cleanPhone);
           const stampBonus = Number(ord.total || 0) >= 50 ? 2 : 1;
           const initialStamps = Math.min(7, 1 + stampBonus);
           await sql`
@@ -367,11 +375,19 @@ export async function PATCH(req) {
       return NextResponse.json({ error: 'Estado no válido.' }, { status: 400 });
     }
 
+    const prevRows = await sql`
+      SELECT id, status, items_json, stock_deducted, coupon_code
+      FROM orders
+      WHERE UPPER(order_code) = ${orderCode}
+      LIMIT 1
+    `;
+    const prevOrder = prevRows[0] || null;
+
     const updatedRows = await sql`
       UPDATE orders
       SET status = ${nextStatus}, updated_at = NOW()
       WHERE UPPER(order_code) = ${orderCode}
-      RETURNING id, items_json, stock_deducted
+      RETURNING id, items_json, stock_deducted, coupon_code
     `;
 
     let stockUpdated = false;
@@ -415,6 +431,56 @@ export async function PATCH(req) {
             }
           }
         } catch {}
+      }
+    }
+
+    // Rollback coupon use & deducted stock when cancelling a non-cancelled order
+    if (prevOrder && prevOrder.status !== 'cancelado' && nextStatus === 'cancelado') {
+      if (prevOrder.coupon_code) {
+        try {
+          await sql`
+            UPDATE coupons
+            SET used_count = GREATEST(0, used_count - 1)
+            WHERE UPPER(code) = ${String(prevOrder.coupon_code).toUpperCase()}
+          `;
+        } catch {}
+      }
+      if (prevOrder.stock_deducted) {
+        const released = await sql`
+          UPDATE orders
+          SET stock_deducted = FALSE
+          WHERE id = ${prevOrder.id} AND stock_deducted = TRUE
+          RETURNING id
+        `;
+        if (released.length) {
+          try {
+            const stRows = await sql`SELECT stock_counts, sold_out_ids FROM store_settings WHERE id = 1 LIMIT 1`;
+            if (stRows.length) {
+              const stockCounts = JSON.parse(stRows[0].stock_counts || '{}') || {};
+              const soldOutSet = new Set(JSON.parse(stRows[0].sold_out_ids || '[]') || []);
+              const ordItems = JSON.parse(prevOrder.items_json || '[]') || [];
+              let changed = false;
+              for (const it of ordItems) {
+                const qty = Math.max(1, Number(it.qty) || 1);
+                if (stockCounts[it.id] !== undefined || soldOutSet.has(it.id)) {
+                  stockCounts[it.id] = Math.min(99, (Number(stockCounts[it.id]) || 0) + qty);
+                  soldOutSet.delete(it.id);
+                  changed = true;
+                }
+              }
+              if (changed) {
+                await sql`
+                  UPDATE store_settings
+                  SET stock_counts = ${JSON.stringify(stockCounts)},
+                      sold_out_ids = ${JSON.stringify(Array.from(soldOutSet))},
+                      updated_at = NOW()
+                  WHERE id = 1
+                `;
+                stockUpdated = true;
+              }
+            }
+          } catch {}
+        }
       }
     }
 

@@ -19,7 +19,6 @@ export default function HomePage() {
     address: { '@type': 'PostalAddress', streetAddress: 'Los Jazmines Mz. J5, San Antonio de Jicamarca, Anexo 8', addressLocality: 'Lurigancho-Chosica', addressRegion: 'Lima', postalCode: '15461', addressCountry: 'PE' },
     aggregateRating: { '@type': 'AggregateRating', ratingValue: '5.0', reviewCount: '10' },
     openingHoursSpecification: [
-      { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '09:00', closes: '21:00' },
       { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Saturday', 'Sunday'], opens: '09:00', closes: '18:00' },
     ],
   };
