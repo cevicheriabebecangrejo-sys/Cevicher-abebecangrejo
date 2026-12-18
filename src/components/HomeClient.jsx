@@ -33,6 +33,7 @@ export default function HomeClient() {
 
   return (
     <div className="overflow-x-hidden">
+      <StoriesBar />
       {/* EDITORIAL BENTO HERO */}
       <section className="relative bg-gradient-to-br from-[#06182B] via-[#0A2239] to-[#11355A] text-white overflow-hidden">
         <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#E65127]/20 blur-3xl pointer-events-none" />
@@ -324,7 +325,7 @@ export default function HomeClient() {
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B]/20 text-[#FCD34D] text-xs font-black">
               <Gift3D className="w-4 h-4 shrink-0" /> NUEVO · TARJETA DIGITAL DE SELLOS
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black leading-tight">Junta 6 sellos: Dúo con Pota + Chicha GRATIS o S/ 15 dscto.</h2>
+            <h2 className="text-2xl sm:text-3xl font-black leading-tight">Junta 6 sellos y gira la Ruleta VIP: Platos GRATIS, S/ 10 y hasta S/ 100</h2>
             <p className="text-sm text-white/80">
               Activa tu tarjeta digital con QR en 10 segundos y gana <strong>+2 sellos extra</strong> por cada amigo que invites con tu código.
             </p>

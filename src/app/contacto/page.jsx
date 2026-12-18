@@ -19,7 +19,7 @@ export default function ContactoPage() {
       </div>
 
       <div className="grid md:grid-cols-3 gap-5 sm:gap-6">
-        <div className="bg-white rounded-3xl p-6 border border-[#0A2239]/10 shadow-sm">
+        <div className="bg-white rounded-3xl p-6 border border-[#0A2239]/10 shadow-sm flex flex-col justify-between">
           <p className="text-xs font-black uppercase text-[#E65127] mb-2">WhatsApp Pedidos</p>
           <p className="text-2xl font-black mb-2">{RESTAURANT.phoneDisplay}</p>
           <p className="text-sm text-[#64748B] mb-4">Confirmación rápida sin pagos online. Aceptamos Yape, Plin, efectivo y transferencia.</p>
@@ -28,14 +28,14 @@ export default function ContactoPage() {
           </a>
         </div>
 
-        <div className="bg-white rounded-3xl p-6 border border-[#0A2239]/10 shadow-sm">
+        <div className="bg-white rounded-3xl p-6 border border-[#0A2239]/10 shadow-sm flex flex-col justify-between">
           <p className="text-xs font-black uppercase text-[#E65127] mb-2">Horario Oficial</p>
           <p className="text-sm font-bold text-[#0A2239] mb-1">{RESTAURANT.schedule.weekdays}</p>
           <p className="text-sm font-bold text-[#0A2239] mb-4">{RESTAURANT.schedule.weekends}</p>
           <p className="text-xs font-bold text-[#16A34A] bg-[#16A34A]/10 px-3 py-2 rounded-xl">🛵 Delivery: {RESTAURANT.deliveryRange} · Recojo gratis</p>
         </div>
 
-        <div className="bg-white rounded-3xl p-6 border border-[#0A2239]/10 shadow-sm">
+        <div className="bg-white rounded-3xl p-6 border border-[#0A2239]/10 shadow-sm flex flex-col justify-between">
           <p className="text-xs font-black uppercase text-[#E65127] mb-2">Ubicación</p>
           <p className="text-sm font-bold text-[#0A2239] mb-4">{RESTAURANT.address}</p>
           <a href={RESTAURANT.mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center w-full min-h-[46px] rounded-2xl bg-[#0A2239] hover:bg-[#E65127] text-white font-extrabold text-sm transition-colors">

@@ -73,10 +73,10 @@ export default function ReviewWidget({ compact = false }) {
                 key={idx}
                 type="button"
                 onClick={() => copyText(tpl, idx)}
-                className={`text-left p-3 rounded-2xl border text-xs leading-relaxed transition-all cursor-pointer flex items-start justify-between gap-2 ${isSel ? 'bg-white text-[#0A2239] border-white font-bold shadow-lg' : 'bg-white/10 text-white/90 border-white/15 hover:bg-white/15'}`}
+                className={`text-left p-3 rounded-2xl border text-xs leading-relaxed transition-all cursor-pointer flex items-start justify-between gap-2 ${isSel ? 'bg-[#FCD34D] text-[#06182B] border-[#FCD34D] font-bold shadow-lg' : 'bg-white/10 text-white/90 border-white/15 hover:bg-white/15'}`}
               >
                 <span>“{tpl}”</span>
-                <span className={`shrink-0 p-1.5 rounded-lg ${isSel ? 'bg-[#16A34A]/15 text-[#16A34A]' : 'bg-white/10 text-white/70'}`}>
+                <span className={`shrink-0 p-1.5 rounded-lg ${isSel ? 'bg-[#06182B]/15 text-[#06182B]' : 'bg-white/10 text-white/70'}`}>
                   {isSel && copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 </span>
               </button>
@@ -92,7 +92,7 @@ export default function ReviewWidget({ compact = false }) {
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => playTone('chime', soundEnabled)}
-          className="inline-flex items-center justify-center gap-2 min-h-[52px] px-6 rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#E65127] hover:from-[#D97706] hover:to-[#cf451f] text-white font-black text-sm sm:text-base shadow-xl shadow-[#E65127]/30 transition-all"
+          className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-2xl bg-gradient-to-r from-[#F59E0B] to-[#E65127] hover:from-[#D97706] hover:to-[#cf451f] text-white font-black text-xs sm:text-sm whitespace-nowrap shrink-0 shadow-xl shadow-[#E65127]/30 transition-all"
         >
           <Star className="w-5 h-5 fill-current" /> Publicar mis 5 ⭐ en Google Maps <ExternalLink className="w-4 h-4" />
         </a>

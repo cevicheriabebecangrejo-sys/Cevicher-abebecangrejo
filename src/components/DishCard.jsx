@@ -109,7 +109,7 @@ export default function DishCard({ item }) {
                     onClick={() => { setSelectedVariants((p) => ({ ...p, [item.id]: v.id })); playTone('click', soundEnabled); }}
                     className={`relative min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${active ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-sm' : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15 hover:border-[#E65127]'}`}
                   >
-                    <span className="truncate">{v.label}</span>
+                    <span className="text-[11px] sm:text-xs leading-tight">{v.label}</span>
                     {vCount > 0 && (
                       <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black shrink-0 ${active ? 'bg-[#E65127] text-white' : 'bg-[#E65127]/15 text-[#E65127]'}`}>
                         {vCount}

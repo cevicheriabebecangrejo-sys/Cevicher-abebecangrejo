@@ -172,3 +172,49 @@ html[data-theme="night"] select {
   color: #F8FAFC !important;
   border-color: rgba(255, 255, 255, 0.18) !important;
 }
+
+@keyframes pointerTick {
+  0%, 100% { transform: translateX(-50%) rotate(0deg); }
+  40% { transform: translateX(-50%) rotate(-16deg); }
+  70% { transform: translateX(-50%) rotate(4deg); }
+}
+
+.animate-pointer-tick {
+  animation: pointerTick 0.22s ease-in-out infinite;
+}
+
+@keyframes ledPulse {
+  0%, 100% { opacity: 1; transform: scale(1.1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+.animate-led-slow {
+  animation: ledPulse 1.6s ease-in-out infinite;
+}
+
+.animate-led-fast {
+  animation: ledPulse 0.35s ease-in-out infinite;
+}
+
+/* Night Mode contrast fixes for desktop nav links, muted cards, and alerts */
+html[data-theme="night"] header nav a {
+  color: #E2E8F0 !important;
+}
+html[data-theme="night"] header nav a.bg-\[\#0A2239\] {
+  background-color: #E65127 !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="night"] .bg-\[\#FAF6F0\] {
+  background-color: #132C4A !important;
+}
+html[data-theme="night"] .bg-red-50,
+html[data-theme="night"] .bg-\[\#FEF2F2\] {
+  background-color: rgba(220, 38, 38, 0.18) !important;
+  color: #FECACA !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+}
+
+html[data-theme="night"] .text-\[\#0A2239\]\/70,
+html[data-theme="night"] .text-\[\#0A2239\]\/75 {
+  color: #E2E8F0 !important;
+}

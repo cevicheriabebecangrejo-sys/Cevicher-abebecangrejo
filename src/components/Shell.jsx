@@ -6,10 +6,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   ShoppingBag, Volume2, VolumeX, Download, MessageCircle, Home, UtensilsCrossed,
   Flame, Phone, X, Plus, Minus, Send, CheckCircle2, Sparkles, Clock, MapPin,
-  Star, Users, ChevronRight, Heart, ExternalLink, Smartphone, Tag, PackageCheck, Utensils, Moon, Sun
+  Star, Users, ChevronLeft, ChevronRight, Heart, ExternalLink, Smartphone, Tag, PackageCheck, Utensils, Moon, Sun
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { RESTAURANT, IMAGES, ALL_CATALOG, ASSISTANT_TOPICS, SPICE_LEVELS, formatPEN } from '../data/restaurant';
+import { RESTAURANT, IMAGES, ALL_CATALOG, GALLERY_ITEMS, ASSISTANT_TOPICS, SPICE_LEVELS, formatPEN } from '../data/restaurant';
 import { playTone, getOpenStatusLima } from '../utils/sounds';
 import ReviewWidget from './ReviewWidget';
 import { Crab3D, Gift3D, Scooter3D, Store3D, Lock3D, TopicIcon3D } from './Icons3D';
@@ -80,6 +80,39 @@ export default function Shell({ children }) {
   const causaDateRef = useRef(null);
 
   const [qvVariant, setQvVariant] = useState(null);
+  const swipeStartXRef = useRef(null);
+
+  const lightboxIndex = lightboxItem
+    ? GALLERY_ITEMS.findIndex((g) => g.id === lightboxItem.id || g.title === lightboxItem.title)
+    : -1;
+
+  const stepLightbox = (dir) => {
+    if (!GALLERY_ITEMS.length) return;
+    const baseIdx = lightboxIndex >= 0 ? lightboxIndex : 0;
+    const nextIdx = (baseIdx + dir + GALLERY_ITEMS.length) % GALLERY_ITEMS.length;
+    const nextItem = GALLERY_ITEMS[nextIdx];
+    const dish = nextItem.dishId ? ALL_CATALOG.find((d) => d.id === nextItem.dishId) : null;
+    playTone('click', soundEnabled);
+    setLightboxItem({ ...nextItem, image: dish ? getDishImage(dish) : nextItem.image, index: nextIdx });
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (lightboxItem) setLightboxItem(null);
+        else if (isReviewOpen) setIsReviewOpen(false);
+        else if (quickViewItem) setQuickViewItem(null);
+        else if (isAssistantOpen) setIsAssistantOpen(false);
+        else if (isCartOpen) setIsCartOpen(false);
+      } else if (lightboxItem && e.key === 'ArrowRight') {
+        stepLightbox(1);
+      } else if (lightboxItem && e.key === 'ArrowLeft') {
+        stepLightbox(-1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxItem, isReviewOpen, quickViewItem, isAssistantOpen, isCartOpen, lightboxIndex]);
   const [qvSpice, setQvSpice] = useState('Picante suave');
   const [qvNote, setQvNote] = useState('');
 
@@ -482,7 +515,7 @@ export default function Shell({ children }) {
               type="button"
               onClick={() => { playTone('click', soundEnabled); triggerInstallApp(); }}
               title="Instalar App en tu celular"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-9 sm:h-10 rounded-xl bg-white border border-[#0A2239]/15 text-xs font-extrabold hover:border-[#E65127] cursor-pointer whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-white border border-[#0A2239]/15 text-xs font-extrabold hover:border-[#E65127] cursor-pointer whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5 text-[#E65127] shrink-0" />
               <span className="hidden sm:inline">Instalar App</span>
@@ -490,7 +523,7 @@ export default function Shell({ children }) {
             <button
               type="button"
               onClick={() => { playTone('click', soundEnabled); setIsCartOpen(true); }}
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 h-10 sm:h-11 rounded-2xl bg-gradient-to-r from-[#E65127] to-[#D9431A] hover:from-[#cf451f] hover:to-[#b83714] text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-[#E65127]/25 transition-all cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 h-9 sm:h-11 rounded-2xl bg-gradient-to-r from-[#E65127] to-[#D9431A] hover:from-[#cf451f] hover:to-[#b83714] text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-[#E65127]/25 transition-all cursor-pointer whitespace-nowrap shrink-0"
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
               <span className="hidden md:inline">Pedido</span>
@@ -633,7 +666,7 @@ export default function Shell({ children }) {
       </div>
 
       {/* Compact Non-Intrusive Floating Cangrejito Chef Button (hidden in owner panel /sello/) */}
-      {!pathname.startsWith('/caja-bc-2026') && !pathname.startsWith('/sello') && !isCartOpen && !isAssistantOpen && (
+      {!pathname.startsWith('/caja-bc-2026') && !pathname.startsWith('/sello') && !isCartOpen && !isAssistantOpen && !isReviewOpen && !lightboxItem && !quickViewItem && (
         <button
           type="button"
           onClick={() => { playTone('pop', soundEnabled); setIsAssistantOpen(true); }}
@@ -679,7 +712,7 @@ export default function Shell({ children }) {
 
       {/* SIDE-BY-SIDE CANGREJITO CHEF ASSISTANT MODAL */}
       {isAssistantOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4">
           <div className="absolute inset-0 bg-[#06182B]/70 backdrop-blur-sm" onClick={() => setIsAssistantOpen(false)} />
           <div className="relative w-full max-w-4xl h-[86vh] max-h-[680px] bg-white rounded-[24px] sm:rounded-[28px] overflow-hidden shadow-2xl flex flex-col border border-[#0A2239]/15 animate-pop-in">
             <div className="bg-gradient-to-r from-[#06182B] via-[#0B2542] to-[#12385E] text-white px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between shrink-0">
@@ -804,7 +837,7 @@ export default function Shell({ children }) {
 
       {/* QUICK-VIEW DISH CUSTOMIZER BOTTOM SHEET */}
       {quickViewItem && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="absolute inset-0 bg-[#06182B]/70 backdrop-blur-sm" onClick={() => setQuickViewItem(null)} />
           <div className="relative w-full max-w-lg bg-white rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl border-t sm:border border-[#0A2239]/10 animate-sheet-up sm:animate-pop-in max-h-[90vh] overflow-y-auto pb-[env(safe-area-inset-bottom)]">
             <div className="sm:hidden flex justify-center pt-2.5 pb-1.5 bg-white sticky top-0 z-10">
@@ -899,23 +932,60 @@ export default function Shell({ children }) {
         </div>
       )}
 
-      {/* GALLERY LIGHTBOX MODAL */}
+      {/* GALLERY LIGHTBOX CAROUSEL MODAL */}
       {lightboxItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-[#06182B]/85 backdrop-blur-md" onClick={() => setLightboxItem(null)} />
-          <div className="relative w-full max-w-2xl bg-[#0A2239] rounded-[28px] overflow-hidden shadow-2xl border border-white/15 animate-pop-in">
-            <img src={lightboxItem.image} alt={lightboxItem.title} className="w-full max-h-[65vh] object-cover" />
-            <button
-              type="button"
-              onClick={() => setLightboxItem(null)}
-              className="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/60 text-white flex items-center justify-center cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <div className="p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h4 className="font-black text-xl">{lightboxItem.title}</h4>
-                <p className="text-sm text-white/75">{lightboxItem.caption}</p>
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4">
+          <div className="absolute inset-0 bg-[#04101E]/90 backdrop-blur-md" onClick={() => setLightboxItem(null)} />
+          <div
+            className="relative w-full max-w-2xl bg-[#0A2239] rounded-[28px] overflow-hidden shadow-2xl border border-white/15 animate-pop-in"
+            onTouchStart={(e) => { swipeStartXRef.current = e.touches?.[0]?.clientX ?? null; }}
+            onTouchEnd={(e) => {
+              const startX = swipeStartXRef.current;
+              const endX = e.changedTouches?.[0]?.clientX ?? null;
+              swipeStartXRef.current = null;
+              if (startX !== null && endX !== null) {
+                const diff = startX - endX;
+                if (diff > 45) stepLightbox(1);
+                else if (diff < -45) stepLightbox(-1);
+              }
+            }}
+          >
+            <div className="relative bg-black/40">
+              <img src={lightboxItem.image} alt={lightboxItem.title} className="w-full max-h-[60vh] object-cover" />
+              {lightboxIndex >= 0 && (
+                <span className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-black/65 text-white text-xs font-black backdrop-blur-md">
+                  {lightboxIndex + 1} / {GALLERY_ITEMS.length}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setLightboxItem(null)}
+                aria-label="Cerrar foto"
+                className="absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => stepLightbox(-1)}
+                aria-label="Foto anterior"
+                className="absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/65 hover:bg-[#E65127] text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+              <button
+                type="button"
+                onClick={() => stepLightbox(1)}
+                aria-label="Foto siguiente"
+                className="absolute right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/65 hover:bg-[#E65127] text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            </div>
+            <div className="p-4 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+              <div className="min-w-0">
+                <h4 className="font-black text-lg sm:text-xl leading-tight">{lightboxItem.title}</h4>
+                <p className="text-xs sm:text-sm text-white/75 mt-0.5">{lightboxItem.caption}</p>
               </div>
               {lightboxItem.dishId && (
                 <button
@@ -937,13 +1007,14 @@ export default function Shell({ children }) {
 
       {/* 5-STAR GOOGLE REVIEW MODAL */}
       {isReviewOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-[#06182B]/75 backdrop-blur-sm" onClick={() => setIsReviewOpen(false)} />
-          <div className="relative w-full max-w-xl animate-pop-in">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4">
+          <div className="absolute inset-0 bg-[#04101E]/80 backdrop-blur-sm" onClick={() => setIsReviewOpen(false)} />
+          <div className="relative w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-[28px] shadow-2xl animate-pop-in">
             <button
               type="button"
               onClick={() => setIsReviewOpen(false)}
-              className="absolute -top-3 -right-3 z-10 w-10 h-10 rounded-full bg-white text-[#0A2239] shadow-lg flex items-center justify-center cursor-pointer"
+              aria-label="Cerrar reseñas"
+              className="sticky top-3 float-right mr-3 z-20 w-9 h-9 rounded-full bg-white/95 hover:bg-white text-[#0A2239] shadow-lg flex items-center justify-center cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -954,7 +1025,7 @@ export default function Shell({ children }) {
 
       {/* CART DRAWER */}
       {isCartOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-[70] flex justify-end">
           <div className="absolute inset-0 bg-[#06182B]/65 backdrop-blur-sm" onClick={() => setIsCartOpen(false)} />
           <aside className="relative w-full max-w-md bg-[#FFFBF5] h-full flex flex-col shadow-2xl animate-pop-in">
             <div className="p-4 sm:p-5 bg-[#0A2239] text-white flex items-center justify-between">

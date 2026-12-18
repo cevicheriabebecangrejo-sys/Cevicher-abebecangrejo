@@ -163,7 +163,7 @@ export default function ClubClient() {
             <Award className="w-3.5 h-3.5" /> Club Bebé Cangrejo · Tarjeta Digital de Sellos
           </span>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight mb-3">
-            Junta 6 sellos y gira la <span className="text-[#FCD34D]">Ruleta VIP (Platos GRATIS, S/ 10 y hasta S/ 100)</span>
+            Junta 6 sellos y gira la <span className="text-[#FCD34D]">Ruleta VIP (Platos GRATIS, S/ 10 y hasta <span className="whitespace-nowrap">S/ 100</span>)</span>
           </h1>
           <p className="text-sm sm:text-base text-white/80 leading-relaxed">
             Activa tu tarjeta en 10 segundos solo con tu nombre y celular. Tus sellos se actualizan en tiempo real en la nube tras cada compra y ganas <strong>+2 sellos extra</strong> por cada amigo que invites.
@@ -290,7 +290,7 @@ export default function ClubClient() {
                     <p className="text-xs text-[#FCD34D] font-bold">Cel: {member.phone} · Código #{member.code}</p>
                     <p className="text-xs text-white/80 mt-1">
                       {member.stamps >= MAX_STAMPS
-                        ? '¡PREMIO LISTO! Reclama tu Dúo con Pota + Chicha o S/ 15 dscto.'
+                        ? '¡PREMIO LISTO! Gira tu Ruleta VIP y gana al instante'
                         : `Te faltan ${MAX_STAMPS - member.stamps} sello(s) para tu premio gratis`}
                     </p>
                   </div>
