@@ -3,6 +3,7 @@ export const IMAGES = {
   cevichePescado: '/images/ceviche-pescado.jpg',
   cevichePota: '/images/ceviche-pota.jpg',
   mascot: '/images/mascot-chef.jpg',
+  chef: '/images/chef-jheyson.jpg',
   ronda: '/images/ronda-marina.jpg',
   ronda2: '/images/ronda-marina-2.jpg',
   arroz: '/images/arroz-mariscos.jpg',

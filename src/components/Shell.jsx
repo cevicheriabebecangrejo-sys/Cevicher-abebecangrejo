@@ -341,7 +341,7 @@ export default function Shell({ children }) {
         { from: 'user', text: q },
         {
           from: 'bot',
-          text: 'Con el Club VIP de Sellos juntas 6 sellos (1 por pedido) y te llevas 1 Dúo con Pota + Chicha GRATIS o S/ 15 de descuento. Además ganas +2 sellos por cada amigo referido.',
+          text: 'Con el Club VIP arrancas con tu Sello 1 GRATIS al registrarte (+1 sello desde S/ 20, +2 desde S/ 50 o referido con compra). En el Sello 4 ganas Botella de Chicha + cancha y chifles GRATIS, y en el Sello 7 giras la Ruleta VIP con platos gratis y vales de hasta S/ 100.',
           action: { type: 'navigate', href: '/club/', label: 'Activar mi Tarjeta VIP' },
         },
       ]);

@@ -69,7 +69,7 @@ export default function StoriesBar() {
         label: 'Ruleta VIP',
         badge: '🎡 Club de Sellos',
         title: '¡Gira y gana hasta S/ 100!',
-        subtitle: 'Junta 6 sellos con tus compras y gira la Ruleta VIP: Ceviches, S/ 10, Dúos, Tríos y S/ 100.',
+        subtitle: 'Junta 7 sellos (1.° gratis) con tus compras y gira la Ruleta VIP: Ceviches, Leche de Tigre, S/ 15, S/ 30, S/ 50 y S/ 100.',
         image: IMAGES.mascot,
         href: '/club/',
       },

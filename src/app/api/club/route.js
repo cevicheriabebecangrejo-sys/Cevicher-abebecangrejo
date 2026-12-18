@@ -47,7 +47,7 @@ export async function POST(request) {
     const code = genCode(phone);
     const inserted = await sql`
       INSERT INTO club_members (phone, name, code, stamps, invited_by, invited_by_name)
-      VALUES (${phone}, ${name}, ${code}, 0, ${invitedBy}, ${invitedByName})
+      VALUES (${phone}, ${name}, ${code}, 1, ${invitedBy}, ${invitedByName})
       RETURNING *
     `;
     return NextResponse.json({ member: inserted[0], existing: false }, { status: 201 });

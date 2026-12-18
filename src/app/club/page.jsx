@@ -3,7 +3,7 @@ import ClubClient from '../../components/ClubClient';
 
 export const metadata = {
   title: 'Club de Sellos Digital y Premios Gratis',
-  description: 'Activa tu Tarjeta Digital de Sellos de Cevichería Bebé Cangrejo: junta 6 sellos y elige 1 Dúo con Pota + Chicha GRATIS o S/ 15 de descuento en cualquier plato o Ronda. Invita amigos y suma +2 sellos extra.',
+  description: 'Activa tu Tarjeta Digital del Club VIP de Cevichería Bebé Cangrejo: arrancas con Sello 1 GRATIS, en el Sello 4 ganas Botella de Chicha + cancha y chifles GRATIS y en el Sello 7 giras la Ruleta VIP con platos gratis y vales de hasta S/ 100.',
 };
 
 export default function ClubPage() {

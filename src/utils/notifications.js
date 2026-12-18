@@ -16,7 +16,7 @@ const PROMO_MESSAGES = [
   },
   {
     title: '🎡 Tus sellos VIP te esperan',
-    body: 'Junta 6 sellos y gira la Ruleta VIP: platos gratis, S/ 10 y hasta S/ 100.',
+    body: 'Junta 7 sellos (1.° gratis) y gira la Ruleta VIP: platos gratis, S/ 15, S/ 30, S/ 50 y hasta S/ 100.',
     url: '/club/',
   },
   {

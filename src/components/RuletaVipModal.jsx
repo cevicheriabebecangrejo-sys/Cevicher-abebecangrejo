@@ -2,23 +2,31 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Sparkles, Gift, MessageCircle, RotateCw, Download, Trophy } from 'lucide-react';
+import { X, Sparkles, Gift, MessageCircle, RotateCw, Download, Trophy, Share2 } from 'lucide-react';
 import { RESTAURANT, IMAGES, ALL_CATALOG } from '../data/restaurant';
 import { useApp } from '../context/AppContext';
 import { playTone } from '../utils/sounds';
 
 const SLICES = [
-  { id: 'ceviche', dishId: 'ceviche-pescado', fallbackImg: IMAGES.cevichePescado, label: 'Ceviche de Pescado', shortLabel: 'Ceviche', gradStart: '#FF6B3D', gradEnd: '#B92B0C', textColor: '#FFFFFF', kind: 'dish' },
-  { id: 's10', label: 'S/ 10 de descuento', shortLabel: 'S/ 10 Dscto', gradStart: '#059669', gradEnd: '#064E3B', textColor: '#D1FAE5', kind: 'bill10' },
-  { id: 'retry', label: '¡Casi! Gira otra vez', shortLabel: 'Otra vez', gradStart: '#475569', gradEnd: '#1E293B', textColor: '#F8FAFC', kind: 'retry' },
-  { id: 'duo', dishId: 'duo-pota', fallbackImg: IMAGES.duo, label: 'Dúo con Pota + Chicha', shortLabel: 'Dúo + Chicha', gradStart: '#16A34A', gradEnd: '#14532D', textColor: '#FFFFFF', kind: 'dish' },
-  { id: 'leche', dishId: 'leche-tigre', fallbackImg: IMAGES.lecheCausa, label: 'Leche de Tigre GRATIS', shortLabel: 'Leche Tigre', gradStart: '#0284C7', gradEnd: '#0C4A6E', textColor: '#FFFFFF', kind: 'dish' },
-  { id: 'trio', dishId: 'trio-pota', fallbackImg: IMAGES.trio, label: 'Trío con Pota + Chicha', shortLabel: 'Trío + Chicha', gradStart: '#9333EA', gradEnd: '#581C87', textColor: '#FFFFFF', kind: 'dish' },
-  { id: 'ronda', dishId: 'ronda-1', fallbackImg: IMAGES.ronda, label: 'Ronda Marina Familiar', shortLabel: 'Ronda Marina', gradStart: '#EA580C', gradEnd: '#7C2D12', textColor: '#FEF3C7', kind: 'dish' },
-  { id: 's100', label: 'S/ 100 en consumo', shortLabel: 'S/ 100', gradStart: '#1D4ED8', gradEnd: '#172554', textColor: '#FEF08A', kind: 'bill100' },
+  { id: 'ceviche-pota', dishId: 'ceviche-pota', fallbackImg: IMAGES.cevichePota, label: 'Ceviche de Pota GRATIS', shortLabel: 'Cev. Pota', wheelLines: ['Ceviche', 'de Pota'], gradStart: '#FF6B3D', gradEnd: '#B92B0C', textColor: '#FFFFFF', kind: 'dish' },
+  { id: 's15', amount: '15', label: 'S/ 15 de descuento', shortLabel: 'S/ 15 Dscto', wheelLines: ['S/ 15', 'Dscto'], gradStart: '#059669', gradEnd: '#064E3B', textColor: '#D1FAE5', kind: 'bill' },
+  { id: 'leche', dishId: 'leche-tigre', fallbackImg: IMAGES.lecheCausa, label: 'Leche de Tigre GRATIS', shortLabel: 'Leche Tigre', wheelLines: ['Leche', 'de Tigre'], gradStart: '#0284C7', gradEnd: '#0C4A6E', textColor: '#FFFFFF', kind: 'dish' },
+  { id: 's30', amount: '30', label: 'Cupón S/ 30 en consumo', shortLabel: 'Cupón S/ 30', wheelLines: ['Cupón', 'S/ 30'], gradStart: '#9333EA', gradEnd: '#581C87', textColor: '#F3E8FF', kind: 'bill' },
+  { id: 'ceviche-pescado', dishId: 'ceviche-pescado', fallbackImg: IMAGES.cevichePescado, label: 'Ceviche de Pescado GRATIS', shortLabel: 'Cev. Pescado', wheelLines: ['Ceviche', 'Pescado'], gradStart: '#EF4444', gradEnd: '#991B1B', textColor: '#FFFFFF', kind: 'dish' },
+  { id: 's50', amount: '50', label: 'S/ 50 en consumo', shortLabel: 'S/ 50', wheelLines: ['Vale', 'S/ 50'], gradStart: '#EA580C', gradEnd: '#7C2D12', textColor: '#FEF3C7', kind: 'bill' },
+  { id: 'retry', label: '¡Casi! Gira otra vez', shortLabel: 'Otra vez', wheelLines: ['Gira', 'Otra vez'], gradStart: '#475569', gradEnd: '#1E293B', textColor: '#F8FAFC', kind: 'retry' },
+  { id: 'duo', dishId: 'duo-pota', fallbackImg: IMAGES.duo, label: 'Dúo con Pota + Chicha', shortLabel: 'Dúo + Chicha', wheelLines: ['Dúo +', 'Chicha'], gradStart: '#16A34A', gradEnd: '#14532D', textColor: '#FFFFFF', kind: 'dish' },
+  { id: 's100', amount: '100', label: 'S/ 100 en consumo', shortLabel: 'S/ 100', wheelLines: ['Vale', 'S/ 100'], gradStart: '#1D4ED8', gradEnd: '#172554', textColor: '#FEF08A', kind: 'bill' },
 ];
 
-const SLICE_DEG = 360 / SLICES.length; // 45 deg
+const BILL_THEMES = {
+  '15': { c1: '#10B981', c2: '#047857', c3: '#064E3B', stroke: '#A7F3D0', band: 'rgba(167,243,208,0.45)', sub: 'DESCUENTO', accent: '#34D399' },
+  '30': { c1: '#A855F7', c2: '#7E22CE', c3: '#581C87', stroke: '#F3E8FF', band: 'rgba(243,232,255,0.45)', sub: 'CUPÓN VIP', accent: '#C084FC' },
+  '50': { c1: '#F97316', c2: '#C2410C', c3: '#7C2D12', stroke: '#FDE68A', band: 'rgba(253,230,138,0.5)', sub: 'CINCUENTA', accent: '#FDBA74' },
+  '100': { c1: '#3B82F6', c2: '#1D4ED8', c3: '#1E3A8A', stroke: '#FDE047', band: 'rgba(253,224,71,0.55)', sub: 'CIEN SOLES', accent: '#FDE047' },
+};
+
+const SLICE_DEG = 360 / SLICES.length;
 const LED_BULBS = Array.from({ length: 24 }, (_, i) => i * 15);
 const CONFETTI_PIECES = Array.from({ length: 28 }, (_, i) => ({
   id: i,
@@ -41,30 +49,75 @@ function describeSlice(cx, cy, r, startAngle, endAngle) {
   return `M ${cx} ${cy} L ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 0 ${end.x} ${end.y} Z`;
 }
 
+function loadCanvasImage(src) {
+  return new Promise((resolve) => {
+    if (!src) {
+      resolve(null);
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const timer = setTimeout(() => resolve(null), 3500);
+    img.onload = () => {
+      clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      resolve(null);
+    };
+    img.src = src;
+  });
+}
+
+function drawImageCover(ctx, img, x, y, w, h) {
+  if (!img || !img.naturalWidth || !img.naturalHeight) return;
+  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  const dx = x + (w - dw) / 2;
+  const dy = y + (h - dh) / 2;
+  ctx.drawImage(img, dx, dy, dw, dh);
+}
+
+function drawSparkleStar(ctx, cx, cy, outerR, innerR, color) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = (i * Math.PI) / 4;
+    const px = cx + Math.cos(angle) * r;
+    const py = cy + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function BanknoteBadge({ amount = '100', className = 'w-14 h-9' }) {
-  const is100 = amount === '100';
+  const th = BILL_THEMES[amount] || BILL_THEMES['100'];
   return (
     <svg viewBox="0 0 84 48" className={className} aria-label={`Billete S/ ${amount}`}>
       <defs>
         <linearGradient id={`bn-${amount}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={is100 ? '#3B82F6' : '#10B981'} />
-          <stop offset="50%" stopColor={is100 ? '#1D4ED8' : '#047857'} />
-          <stop offset="100%" stopColor={is100 ? '#1E3A8A' : '#064E3B'} />
+          <stop offset="0%" stopColor={th.c1} />
+          <stop offset="50%" stopColor={th.c2} />
+          <stop offset="100%" stopColor={th.c3} />
         </linearGradient>
       </defs>
-      <rect x="1.5" y="1.5" width="81" height="45" rx="6" fill={`url(#bn-${amount})`} stroke={is100 ? '#FDE047' : '#A7F3D0'} strokeWidth="2" />
+      <rect x="1.5" y="1.5" width="81" height="45" rx="6" fill={`url(#bn-${amount})`} stroke={th.stroke} strokeWidth="2" />
       <rect x="5" y="5" width="74" height="38" rx="3.5" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="1" strokeDasharray="2 1.5" />
-      {/* Security holographic band */}
-      <rect x="61" y="3" width="6" height="42" fill={is100 ? 'rgba(253,224,71,0.45)' : 'rgba(167,243,208,0.4)'} />
-      {/* Peruvian seal emblem */}
-      <circle cx="17" cy="24" r="9" fill="rgba(255,255,255,0.16)" stroke={is100 ? '#FDE047' : '#A7F3D0'} strokeWidth="1" />
-      <text x="17" y="27" textAnchor="middle" fill={is100 ? '#FEF08A' : '#ECFDF5'} fontSize="8.5" fontWeight="900">🇵🇪</text>
-      {/* Main Denomination */}
-      <text x="45" y="25" textAnchor="middle" fill="#FFFFFF" fontSize={is100 ? '15.5' : '16.5'} fontWeight="900" style={{ letterSpacing: '-0.5px' }}>
+      <rect x="61" y="3" width="6" height="42" fill={th.band} />
+      <circle cx="17" cy="24" r="9" fill="rgba(255,255,255,0.16)" stroke={th.stroke} strokeWidth="1" />
+      <text x="17" y="27" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="900">🇵🇪</text>
+      <text x="45" y="25" textAnchor="middle" fill="#FFFFFF" fontSize={amount === '100' ? '15.5' : '16.5'} fontWeight="900" style={{ letterSpacing: '-0.5px' }}>
         S/ {amount}
       </text>
-      <text x="45" y="36" textAnchor="middle" fill={is100 ? '#FEF08A' : '#A7F3D0'} fontSize="6.5" fontWeight="800" style={{ letterSpacing: '0.8px' }}>
-        {is100 ? 'CIEN SOLES' : 'DIEZ SOLES'}
+      <text x="45" y="36" textAnchor="middle" fill={th.stroke} fontSize="6.5" fontWeight="800" style={{ letterSpacing: '0.7px' }}>
+        {th.sub}
       </text>
     </svg>
   );
@@ -74,14 +127,15 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
   const { getDishImage } = useApp();
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const [sharingStory, setSharingStory] = useState(false);
   const [result, setResult] = useState(null);
   const [err, setErr] = useState('');
   const tickTimersRef = useRef([]);
 
-  const canSpin = Number(member?.stamps || 0) >= 6;
+  const canSpin = Number(member?.stamps || 0) >= 7;
 
   const getSliceImage = (sl) => {
-    if (!sl?.dishId) return sl?.fallbackImg || '';
+    if (!sl?.dishId) return sl?.fallbackImg || IMAGES.ronda;
     const dish = ALL_CATALOG.find((d) => d.id === sl.dishId);
     return dish ? getDishImage(dish) : sl.fallbackImg;
   };
@@ -164,13 +218,27 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
     window.open(`https://wa.me/${RESTAURANT.whatsappNumber}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
-  const downloadPrizeCard = () => {
-    if (!result?.prize || !member) return;
+  const downloadPrizeCard = async () => {
+    if (!result?.prize || !member || sharingStory) return;
+    setSharingStory(true);
     try {
+      const slice = result.slice || SLICES.find((s) => s.id === result.prize.id) || null;
+      const isDish = slice?.kind === 'dish';
+      const primarySrc = isDish ? getSliceImage(slice) : IMAGES.ronda;
+      const fallbackSrc = isDish ? (slice?.fallbackImg || IMAGES.cevichePescado) : IMAGES.cevichePescado;
+
+      const [mascotImg, loadedPrimary, fallbackImg] = await Promise.all([
+        loadCanvasImage(IMAGES.mascot),
+        loadCanvasImage(primarySrc),
+        primarySrc !== fallbackSrc ? loadCanvasImage(fallbackSrc) : Promise.resolve(null),
+      ]);
+      const heroImg = loadedPrimary || fallbackImg;
+
       const canvas = document.createElement('canvas');
       canvas.width = 1080;
       canvas.height = 1920;
       const ctx = canvas.getContext('2d');
+
       const drawRoundRect = (x, y, w, h, r) => {
         ctx.beginPath();
         ctx.moveTo(x + r, y);
@@ -185,137 +253,453 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
         ctx.closePath();
       };
 
+      // 1. Deep Ocean Base + Subtle Real Food Photo Backdrop
       const bg = ctx.createLinearGradient(0, 0, 0, 1920);
-      bg.addColorStop(0, '#041222');
-      bg.addColorStop(0.5, '#0D2F54');
-      bg.addColorStop(1, '#041222');
+      bg.addColorStop(0, '#030E1D');
+      bg.addColorStop(0.48, '#0B2A4D');
+      bg.addColorStop(1, '#040F1E');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 1080, 1920);
 
+      if (heroImg) {
+        ctx.save();
+        ctx.globalAlpha = 0.16;
+        drawImageCover(ctx, heroImg, 0, 0, 1080, 1920);
+        ctx.restore();
+
+        const vignette = ctx.createRadialGradient(540, 860, 180, 540, 960, 1080);
+        vignette.addColorStop(0, 'rgba(6, 24, 43, 0.35)');
+        vignette.addColorStop(0.6, 'rgba(4, 15, 30, 0.78)');
+        vignette.addColorStop(1, 'rgba(2, 9, 19, 0.96)');
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, 1080, 1920);
+      }
+
+      // 2. Golden Sunburst Rays + Warm Spotlight
       ctx.save();
-      ctx.translate(540, 920);
-      for (let i = 0; i < 16; i++) {
-        ctx.rotate((Math.PI * 2) / 16);
-        ctx.fillStyle = 'rgba(253, 224, 71, 0.045)';
+      ctx.translate(540, 840);
+      for (let i = 0; i < 18; i++) {
+        ctx.rotate((Math.PI * 2) / 18);
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(253, 224, 71, 0.055)' : 'rgba(230, 81, 39, 0.035)';
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(-45, -900);
-        ctx.lineTo(45, -900);
+        ctx.lineTo(-42, -1080);
+        ctx.lineTo(42, -1080);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
 
-      const glow = ctx.createRadialGradient(540, 920, 60, 540, 920, 580);
-      glow.addColorStop(0, 'rgba(245, 158, 11, 0.42)');
-      glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
-      ctx.fillStyle = glow;
+      const spotlight = ctx.createRadialGradient(540, 820, 40, 540, 820, 560);
+      spotlight.addColorStop(0, 'rgba(245, 158, 11, 0.45)');
+      spotlight.addColorStop(0.55, 'rgba(230, 81, 39, 0.18)');
+      spotlight.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = spotlight;
       ctx.fillRect(0, 0, 1080, 1920);
 
-      const colors = ['#FDE047', '#E65127', '#4ADE80', '#38BDF8', '#FFFFFF'];
-      for (let i = 0; i < 28; i++) {
-        ctx.fillStyle = colors[i % colors.length];
-        ctx.globalAlpha = 0.75;
-        const side = i % 2 === 0 ? 45 + ((i * 23) % 70) : 965 + ((i * 19) % 70);
-        const cy = 140 + ((i * 137) % 1640);
-        ctx.beginPath();
-        ctx.arc(side, cy, (i % 3) * 4 + 6, 0, Math.PI * 2);
-        ctx.fill();
+      // 3. Festive Confetti Ribbons & Sparkles (clean editorial placement)
+      const confettiColors = ['#FDE047', '#FB923C', '#E65127', '#4ADE80', '#38BDF8', '#F472B6', '#FFFFFF'];
+      for (let i = 0; i < 34; i++) {
+        ctx.save();
+        const isLeft = i % 2 === 0;
+        const cx = isLeft ? 48 + ((i * 37) % 140) : 892 + ((i * 29) % 140);
+        const cy = 90 + ((i * 119) % 1720);
+        ctx.translate(cx, cy);
+        ctx.rotate(((i * 47) % 360) * (Math.PI / 180));
+        ctx.fillStyle = confettiColors[i % confettiColors.length];
+        ctx.globalAlpha = 0.78;
+        if (i % 3 === 0) {
+          ctx.fillRect(-13, -5, 26, 10);
+        } else if (i % 3 === 1) {
+          drawSparkleStar(ctx, 0, 0, 12, 4, confettiColors[i % confettiColors.length]);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
-      ctx.globalAlpha = 1;
 
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
-      ctx.strokeStyle = '#FCD34D';
+      // 4. Top Brand Header with REAL Bebé Cangrejo Mascot Avatar
+      ctx.save();
+      ctx.fillStyle = 'rgba(6, 24, 43, 0.85)';
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
       ctx.lineWidth = 3;
-      drawRoundRect(150, 160, 780, 82, 41);
+      drawRoundRect(160, 118, 760, 96, 48);
       ctx.fill();
       ctx.stroke();
 
+      if (mascotImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(216, 166, 38, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        drawImageCover(ctx, mascotImg, 178, 128, 76, 76);
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(216, 166, 39, 0, Math.PI * 2);
+        ctx.strokeStyle = '#FDE047';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+
+      ctx.textAlign = 'left';
       ctx.fillStyle = '#FDE047';
-      ctx.font = 'bold 31px sans-serif';
+      ctx.font = '900 30px system-ui, -apple-system, sans-serif';
+      ctx.fillText('CEVICHERÍA BEBÉ CANGREJO', 274, 158);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.font = 'bold 23px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Jicamarca · 5.0 ★ en Google Maps', 274, 192);
+      ctx.restore();
+
+      // 5. Punchy Viral Headline
       ctx.textAlign = 'center';
-      ctx.fillText('🦀 CEVICHERÍA BEBÉ CANGREJO · JICAMARCA', 540, 212);
-
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 6;
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 72px sans-serif';
-      ctx.fillText('¡GANÉ EN LA', 540, 385);
-      ctx.fillStyle = '#FDE047';
-      ctx.font = '900 86px sans-serif';
-      ctx.fillText('RULETA VIP! 🎉', 540, 488);
+      ctx.font = '900 66px system-ui, -apple-system, sans-serif';
+      ctx.fillText('¡GANÉ EN LA', 540, 318);
 
-      ctx.fillStyle = 'rgba(6, 24, 43, 0.92)';
-      ctx.strokeStyle = '#F59E0B';
-      ctx.lineWidth = 7;
-      drawRoundRect(95, 585, 890, 690, 52);
+      const titleGrad = ctx.createLinearGradient(220, 340, 860, 440);
+      titleGrad.addColorStop(0, '#FEF08A');
+      titleGrad.addColorStop(0.5, '#F59E0B');
+      titleGrad.addColorStop(1, '#FB923C');
+      ctx.fillStyle = titleGrad;
+      ctx.font = '900 92px system-ui, -apple-system, sans-serif';
+      ctx.fillText('RULETA VIP! 🎉', 540, 418);
+      ctx.restore();
+
+      // 6. Luxury Hero Showcase Card
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = 45;
+      ctx.shadowOffsetY = 18;
+      const cardGrad = ctx.createLinearGradient(80, 470, 1000, 1440);
+      cardGrad.addColorStop(0, 'rgba(10, 34, 62, 0.94)');
+      cardGrad.addColorStop(1, 'rgba(4, 16, 32, 0.96)');
+      ctx.fillStyle = cardGrad;
+      drawRoundRect(76, 470, 928, 955, 56);
       ctx.fill();
+      ctx.restore();
+
+      const borderGrad = ctx.createLinearGradient(76, 470, 1004, 1425);
+      borderGrad.addColorStop(0, '#FEF08A');
+      borderGrad.addColorStop(0.5, '#F59E0B');
+      borderGrad.addColorStop(1, '#E65127');
+      ctx.strokeStyle = borderGrad;
+      ctx.lineWidth = 7;
+      drawRoundRect(76, 470, 928, 955, 56);
       ctx.stroke();
 
-      ctx.fillStyle = '#FCD34D';
-      ctx.font = 'bold 34px sans-serif';
-      ctx.fillText('🏆 MI PREMIO GANADO', 540, 690);
+      // Top ribbon pill inside card
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+      ctx.lineWidth = 2.5;
+      drawRoundRect(310, 506, 460, 56, 28);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FDE047';
+      ctx.font = '900 26px system-ui, -apple-system, sans-serif';
+      ctx.fillText('🏆 PREMIO OFICIAL CLUB VIP', 540, 543);
 
+      // 7. VISUAL CENTERPIECE: Real Dish Photo OR Luxury 3D Peruvian VIP Voucher Ticket
+      if (isDish && heroImg) {
+        // Spotlight glow behind dish photo
+        const dishGlow = ctx.createRadialGradient(540, 815, 60, 540, 815, 290);
+        dishGlow.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+        dishGlow.addColorStop(0.7, 'rgba(230, 81, 39, 0.2)');
+        dishGlow.addColorStop(1, 'rgba(230, 81, 39, 0)');
+        ctx.fillStyle = dishGlow;
+        ctx.beginPath();
+        ctx.arc(540, 815, 290, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Large rounded-square framed real dish photo (460x410)
+        const px = 270;
+        const py = 595;
+        const pw = 540;
+        const ph = 420;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+        ctx.shadowBlur = 32;
+        ctx.shadowOffsetY = 14;
+        drawRoundRect(px, py, pw, ph, 44);
+        ctx.fillStyle = '#06182B';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        drawRoundRect(px, py, pw, ph, 44);
+        ctx.clip();
+        drawImageCover(ctx, heroImg, px, py, pw, ph);
+        // Subtle glossy sheen across top-left of photo
+        const sheen = ctx.createLinearGradient(px, py, px + pw, py + ph);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+        sheen.addColorStop(0.35, 'rgba(255,255,255,0)');
+        sheen.addColorStop(1, 'rgba(0,0,0,0.22)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(px, py, pw, ph);
+        ctx.restore();
+
+        // Double gold frame
+        ctx.strokeStyle = '#FEF08A';
+        ctx.lineWidth = 8;
+        drawRoundRect(px, py, pw, ph, 44);
+        ctx.stroke();
+
+        // Angled "100% GRATIS" ribbon badge on top-right corner of photo
+        ctx.save();
+        ctx.translate(px + pw - 24, py + 24);
+        ctx.rotate(0.14);
+        const badgeGrad = ctx.createLinearGradient(-135, -34, 135, 34);
+        badgeGrad.addColorStop(0, '#E65127');
+        badgeGrad.addColorStop(1, '#F59E0B');
+        ctx.fillStyle = badgeGrad;
+        ctx.shadowColor = 'rgba(0,0,0,0.45)';
+        ctx.shadowBlur = 14;
+        drawRoundRect(-135, -34, 270, 68, 34);
+        ctx.fill();
+        ctx.strokeStyle = '#FEF08A';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 30px system-ui, -apple-system, sans-serif';
+        ctx.fillText('🔥 ¡GRATIS!', 0, 11);
+        ctx.restore();
+
+        // Sparkles around dish
+        drawSparkleStar(ctx, px - 22, py + 65, 22, 7, '#FEF08A');
+        drawSparkleStar(ctx, px + pw + 22, py + ph - 55, 24, 8, '#FDE047');
+        drawSparkleStar(ctx, px - 14, py + ph - 30, 15, 5, '#4ADE80');
+      } else {
+        // LUXURY 3D PERUVIAN VIP BANKNOTE / GOLDEN VOUCHER TICKET + REAL SEAFOOD MEDALLION
+        const amount = slice?.amount || (String(result.prize.label || '').match(/\d+/)?.[0]) || '15';
+        const th = BILL_THEMES[amount] || BILL_THEMES['15'];
+        const tx = 140;
+        const ty = 610;
+        const tw = 800;
+        const thH = 385;
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+        ctx.shadowBlur = 35;
+        ctx.shadowOffsetY = 16;
+        const billGrad = ctx.createLinearGradient(tx, ty, tx + tw, ty + thH);
+        billGrad.addColorStop(0, th.c1);
+        billGrad.addColorStop(0.55, th.c2);
+        billGrad.addColorStop(1, th.c3);
+        ctx.fillStyle = billGrad;
+        drawRoundRect(tx, ty, tw, thH, 38);
+        ctx.fill();
+        ctx.restore();
+
+        // Inner dashed security border
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([12, 8]);
+        drawRoundRect(tx + 20, ty + 20, tw - 40, thH - 40, 24);
+        ctx.stroke();
+        ctx.restore();
+
+        // Holographic vertical security strip
+        ctx.fillStyle = th.band;
+        ctx.fillRect(tx + tw - 250, ty + 14, 34, thH - 28);
+
+        // Ticket side notches
+        ctx.fillStyle = '#071B33';
+        ctx.beginPath();
+        ctx.arc(tx, ty + thH / 2, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(tx + tw, ty + thH / 2, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer metallic border
+        ctx.strokeStyle = th.stroke;
+        ctx.lineWidth = 6;
+        drawRoundRect(tx, ty, tw, thH, 38);
+        ctx.stroke();
+
+        // Left side voucher typography
+        ctx.textAlign = 'left';
+        ctx.fillStyle = th.stroke;
+        ctx.font = '900 24px system-ui, -apple-system, sans-serif';
+        ctx.fillText('🇵🇪 VALE OFICIAL · CLUB VIP', tx + 54, ty + 78);
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 5;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = amount.length >= 3 ? '900 132px system-ui, -apple-system, sans-serif' : '900 148px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`S/ ${amount}`, tx + 48, ty + 236);
+        ctx.restore();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.font = '900 28px system-ui, -apple-system, sans-serif';
+        ctx.fillText(amount === '15' ? 'DE DESCUENTO DIRECTO' : 'EN CONSUMO MARINO', tx + 54, ty + 305);
+
+        ctx.fillStyle = th.stroke;
+        ctx.font = 'bold 21px system-ui, -apple-system, sans-serif';
+        ctx.fillText('Válido en Cevichería Bebé Cangrejo', tx + 54, ty + 344);
+
+        // Real appetizing seafood medallion on the right side of the ticket!
+        if (heroImg) {
+          const mx = tx + tw - 148;
+          const my = ty + thH / 2;
+          const mr = 104;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+          ctx.shadowBlur = 20;
+          ctx.beginPath();
+          ctx.arc(mx, my, mr, 0, Math.PI * 2);
+          ctx.fillStyle = '#06182B';
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(mx, my, mr, 0, Math.PI * 2);
+          ctx.clip();
+          drawImageCover(ctx, heroImg, mx - mr, my - mr, mr * 2, mr * 2);
+          ctx.restore();
+
+          ctx.beginPath();
+          ctx.arc(mx, my, mr, 0, Math.PI * 2);
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 7;
+          ctx.stroke();
+        }
+
+        drawSparkleStar(ctx, tx - 14, ty + 48, 22, 7, '#FEF08A');
+        drawSparkleStar(ctx, tx + tw + 14, ty + thH - 42, 24, 8, '#FDE047');
+        ctx.textAlign = 'center';
+      }
+
+      // 8. Prize Title & Appetizing Subtitle below centerpiece
+      ctx.textAlign = 'center';
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 72px sans-serif';
+      ctx.font = '900 56px system-ui, -apple-system, sans-serif';
       const words = String(result.prize.label || '').split(' ');
       const lines = [];
       let line = '';
       for (const w of words) {
         const test = line ? `${line} ${w}` : w;
-        if (ctx.measureText(test).width > 760) {
-          lines.push(line);
+        if (ctx.measureText(test).width > 820) {
+          if (line) lines.push(line);
           line = w;
         } else {
           line = test;
         }
       }
       if (line) lines.push(line);
-      const startY = lines.length > 1 ? 810 : 865;
-      lines.slice(0, 3).forEach((ln, idx) => {
-        ctx.fillText(ln, 540, startY + idx * 88);
+      const titleBaseY = lines.length > 1 ? 1095 : 1120;
+      lines.slice(0, 2).forEach((ln, idx) => {
+        ctx.fillText(ln, 540, titleBaseY + idx * 66);
       });
 
+      ctx.fillStyle = '#FCD34D';
+      ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText(
+        isDish ? '🍋 Preparado al momento · Frescura garantizada' : '🦀 Canjéalo en tu próximo pedido por web o WhatsApp',
+        540,
+        lines.length > 1 ? 1218 : 1185
+      );
+
+      // 9. Verified Winner Badge Box inside Card
       ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-      drawRoundRect(160, 1055, 760, 145, 28);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 2;
+      drawRoundRect(136, 1255, 808, 130, 30);
       ctx.fill();
+      ctx.stroke();
 
-      ctx.fillStyle = '#E2E8F0';
-      ctx.font = 'bold 31px sans-serif';
-      ctx.fillText(`Ganador: ${member.name}`, 540, 1114);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 33px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`👤 Ganador(a): ${member.name}`, 540, 1308);
       ctx.fillStyle = '#4ADE80';
-      ctx.font = 'bold 30px sans-serif';
-      ctx.fillText(`Código VIP: ${member.code}  ·  5.0 ⭐ Google Maps`, 540, 1168);
+      ctx.font = 'bold 29px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`🔑 Código VIP: ${member.code}   ·   ✅ Verificado en Caja`, 540, 1358);
 
-      const ctaGrad = ctx.createLinearGradient(150, 1420, 930, 1530);
+      // 10. Viral Bottom CTA
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.font = 'bold 31px system-ui, -apple-system, sans-serif';
+      ctx.fillText('¿Quieres ganar tú también? 👇', 540, 1515);
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(230, 81, 39, 0.5)';
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetY = 10;
+      const ctaGrad = ctx.createLinearGradient(130, 1550, 950, 1665);
       ctaGrad.addColorStop(0, '#E65127');
       ctaGrad.addColorStop(1, '#F59E0B');
       ctx.fillStyle = ctaGrad;
-      drawRoundRect(145, 1415, 790, 114, 57);
+      drawRoundRect(126, 1548, 828, 114, 57);
       ctx.fill();
+      ctx.strokeStyle = '#FEF08A';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 36px sans-serif';
-      ctx.fillText('Pide y juega en bebecangrejo-web.vercel.app', 540, 1485);
+      ctx.font = '900 35px system-ui, -apple-system, sans-serif';
+      ctx.fillText('🦀 Pide y juega en bebecangrejo-web.vercel.app', 540, 1617);
 
-      ctx.fillStyle = 'rgba(255,255,255,0.8)';
-      ctx.font = 'bold 29px sans-serif';
-      ctx.fillText(`WhatsApp ${RESTAURANT.phoneDisplay} · Delivery en Jicamarca`, 540, 1610);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`📲 WhatsApp ${RESTAURANT.phoneDisplay} · Delivery en Jicamarca`, 540, 1732);
 
-      const url = canvas.toDataURL('image/png');
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
+      ctx.font = 'bold 25px system-ui, -apple-system, sans-serif';
+      ctx.fillText('@cevicheria.bebe.cangrejo', 540, 1780);
+
+      // Export PNG: Try native mobile Share Sheet first (Instagram/WhatsApp Stories), fallback to direct download
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (blob && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
+        const file = new File([blob], 'premio-bebe-cangrejo.png', { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: '¡Gané en la Ruleta VIP de Bebé Cangrejo!',
+              text: `🎉 ¡Me gané ${result.prize.label} en Cevichería Bebé Cangrejo! Pide y juega en https://bebecangrejo-web.vercel.app`,
+            });
+            playTone('pop', soundEnabled);
+            setSharingStory(false);
+            return;
+          } catch (shareErr) {
+            if (shareErr?.name === 'AbortError') {
+              setSharingStory(false);
+              return;
+            }
+          }
+        }
+      }
+
+      const url = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png');
       const a = document.createElement('a');
       a.href = url;
       a.download = 'premio-bebe-cangrejo.png';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      if (blob) setTimeout(() => URL.revokeObjectURL(url), 4000);
       playTone('pop', soundEnabled);
     } catch {
       // ignore canvas errors
+    } finally {
+      setSharingStory(false);
     }
   };
 
   const modalContent = (
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-[#020A14]/92 backdrop-blur-md" onClick={() => !spinning && onClose()} />
-      <div className="relative w-full max-w-[440px] bg-gradient-to-b from-[#06182C] via-[#0B2542] to-[#051426] text-white rounded-[32px] p-4 sm:p-6 shadow-[0_24px_80px_rgba(0,0,0,0.8)] border-2 border-[#F59E0B]/50 max-h-[93vh] overflow-y-auto overflow-x-hidden animate-pop-in">
+      <div className="relative w-full max-w-[464px] bg-gradient-to-b from-[#06182C] via-[#0B2542] to-[#051426] text-white rounded-[32px] p-4 sm:p-6 shadow-[0_24px_80px_rgba(0,0,0,0.8)] border-2 border-[#F59E0B]/50 max-h-[93vh] overflow-y-auto overflow-x-hidden animate-pop-in">
         <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-72 h-40 rounded-full bg-[#F59E0B]/25 blur-3xl" />
 
         {result && !result.retry && (
@@ -355,12 +739,12 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
             ¡Gira y gana al instante!
           </h3>
           <p className="text-xs text-white/75 mt-0.5">
-            Platos reales gratis, billetes de <strong className="text-[#4ADE80]">S/ 10</strong> y hasta <strong className="text-[#FDE047] whitespace-nowrap">S/ 100</strong>
+            Platos gratis, descuentos de <strong className="text-[#4ADE80]">S/ 15</strong>, <strong className="text-[#E9D5FF]">S/ 30</strong>, <strong className="text-[#FDBA74]">S/ 50</strong> y hasta <strong className="text-[#FDE047] whitespace-nowrap">S/ 100</strong>
           </p>
         </div>
 
         {/* Luxury Photorealistic Casino Wheel Stage */}
-        <div className="relative w-[312px] h-[312px] sm:w-[340px] sm:h-[340px] mx-auto my-3.5 select-none">
+        <div className="relative w-[336px] h-[336px] sm:w-[376px] sm:h-[376px] mx-auto my-3.5 select-none">
           <div className={`pointer-events-none absolute -inset-3 rounded-full blur-2xl transition-opacity duration-500 ${spinning ? 'bg-[#F59E0B]/50 opacity-100' : 'bg-[#F59E0B]/25 opacity-80'}`} />
 
           {/* 3D Metallic Pointer Ticker at Top */}
@@ -408,11 +792,11 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
                   transition: spinning ? 'transform 4.8s cubic-bezier(0.1, 0.88, 0.14, 1)' : 'none',
                 }}
               >
-                <svg viewBox="0 0 340 340" className="w-full h-full">
+                <svg viewBox="0 0 380 380" className="w-full h-full">
                   <defs>
                     {SLICES.map((sl, i) => {
                       const mid = i * SLICE_DEG + SLICE_DEG / 2;
-                      const imgPos = polarToCartesian(170, 170, 124, mid);
+                      const imgPos = polarToCartesian(190, 190, 142, mid);
                       return (
                         <React.Fragment key={`defs-${sl.id}`}>
                           <radialGradient id={`sg-${sl.id}`} cx="50%" cy="50%" r="58%">
@@ -421,7 +805,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
                           </radialGradient>
                           {sl.kind === 'dish' && (
                             <clipPath id={`clip-dish-${sl.id}`}>
-                              <circle cx={imgPos.x} cy={imgPos.y} r="25" />
+                              <circle cx={imgPos.x} cy={imgPos.y} r="24" />
                             </clipPath>
                           )}
                         </React.Fragment>
@@ -438,97 +822,59 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
                     const start = i * SLICE_DEG;
                     const end = start + SLICE_DEG;
                     const mid = start + SLICE_DEG / 2;
-                    const pinPos = polarToCartesian(170, 170, 161, start);
-                    const iconPos = polarToCartesian(170, 170, 124, mid);
-                    const labelPos = polarToCartesian(170, 170, 80, mid);
+                    const pinPos = polarToCartesian(190, 190, 180, start);
+                    const iconPos = polarToCartesian(190, 190, 142, mid);
+                    const labelPos = polarToCartesian(190, 190, 90, mid);
                     const imgHref = sl.kind === 'dish' ? getSliceImage(sl) : '';
 
                     return (
                       <g key={sl.id}>
                         <path
-                          d={describeSlice(170, 170, 170, start, end)}
+                          d={describeSlice(190, 190, 190, start, end)}
                           fill={`url(#sg-${sl.id})`}
                           stroke="#FDE047"
-                          strokeWidth="2"
+                          strokeWidth="2.2"
                         />
 
-                        {/* Visual Medallion: Real Dish Photo OR Realistic Peruvian Bill OR Retry Badge */}
                         {sl.kind === 'dish' && (
                           <g>
-                            <circle cx={iconPos.x} cy={iconPos.y} r="26.5" fill="#06182B" stroke="#FEF08A" strokeWidth="2.4" />
+                            <circle cx={iconPos.x} cy={iconPos.y} r="25.5" fill="#06182B" stroke="#FEF08A" strokeWidth="2.4" />
                             <image
                               href={imgHref}
-                              x={iconPos.x - 25}
-                              y={iconPos.y - 25}
-                              width="50"
-                              height="50"
+                              x={iconPos.x - 24}
+                              y={iconPos.y - 24}
+                              width="48"
+                              height="48"
                               preserveAspectRatio="xMidYMid slice"
                               clipPath={`url(#clip-dish-${sl.id})`}
                             />
                           </g>
                         )}
 
-                        {(sl.kind === 'bill100' || sl.kind === 'bill10') && (
-                          <g transform={`translate(${iconPos.x}, ${iconPos.y}) rotate(${mid})`}>
-                            <rect
-                              x="-28"
-                              y="-17"
-                              width="56"
-                              height="34"
-                              rx="5"
-                              fill={sl.kind === 'bill100' ? '#1E40AF' : '#047857'}
-                              stroke={sl.kind === 'bill100' ? '#FDE047' : '#A7F3D0'}
-                              strokeWidth="2"
-                            />
-                            <rect
-                              x="-24"
-                              y="-13"
-                              width="48"
-                              height="26"
-                              rx="2.5"
-                              fill="none"
-                              stroke="rgba(255,255,255,0.4)"
-                              strokeWidth="0.9"
-                              strokeDasharray="2 1.5"
-                            />
-                            <rect
-                              x="14"
-                              y="-16"
-                              width="4.5"
-                              height="32"
-                              fill={sl.kind === 'bill100' ? 'rgba(253,224,71,0.55)' : 'rgba(167,243,208,0.45)'}
-                            />
-                            <text
-                              x="-2"
-                              y="2"
-                              textAnchor="middle"
-                              fill="#FFFFFF"
-                              fontSize={sl.kind === 'bill100' ? '12.5' : '13.5'}
-                              fontWeight="900"
-                            >
-                              {sl.kind === 'bill100' ? 'S/100' : 'S/10'}
-                            </text>
-                            <text
-                              x="-2"
-                              y="11"
-                              textAnchor="middle"
-                              fill={sl.kind === 'bill100' ? '#FEF08A' : '#A7F3D0'}
-                              fontSize="5.2"
-                              fontWeight="900"
-                            >
-                              {sl.kind === 'bill100' ? 'CIEN SOLES' : 'DIEZ SOLES'}
-                            </text>
-                          </g>
-                        )}
+                        {sl.kind === 'bill' && (() => {
+                          const th = BILL_THEMES[sl.amount] || BILL_THEMES['100'];
+                          return (
+                            <g transform={`translate(${iconPos.x}, ${iconPos.y}) rotate(${mid})`}>
+                              <rect x="-27" y="-16" width="54" height="32" rx="5.5" fill={th.c2} stroke={th.stroke} strokeWidth="2" />
+                              <rect x="-23" y="-12" width="46" height="24" rx="3" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="0.9" strokeDasharray="2 1.5" />
+                              <rect x="13" y="-15" width="4.5" height="30" fill={th.band} />
+                              <text x="-2" y="2" textAnchor="middle" fill="#FFFFFF" fontSize={sl.amount === '100' ? '12.5' : '13.5'} fontWeight="900">
+                                S/{sl.amount}
+                              </text>
+                              <text x="-2" y="10.5" textAnchor="middle" fill={th.stroke} fontSize="5" fontWeight="900">
+                                {th.sub}
+                              </text>
+                            </g>
+                          );
+                        })()}
 
                         {sl.kind === 'retry' && (
                           <g transform={`translate(${iconPos.x}, ${iconPos.y}) rotate(${mid})`}>
-                            <circle cx="0" cy="0" r="22" fill="#0F172A" stroke="#CBD5E1" strokeWidth="2" />
-                            <text x="0" y="2" textAnchor="middle" dominantBaseline="middle" fontSize="20">🔄</text>
+                            <circle cx="0" cy="0" r="24" fill="#0F172A" stroke="#CBD5E1" strokeWidth="2.2" />
+                            <text x="0" y="2" textAnchor="middle" dominantBaseline="middle" fontSize="22">🔄</text>
                           </g>
                         )}
 
-                        {/* Short crisp label */}
                         <text
                           x={labelPos.x}
                           y={labelPos.y}
@@ -539,16 +885,16 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
                           dominantBaseline="middle"
                           transform={`rotate(${mid}, ${labelPos.x}, ${labelPos.y})`}
                         >
-                          {sl.shortLabel}
+                          <tspan x={labelPos.x} dy="-5.5">{sl.wheelLines[0]}</tspan>
+                          <tspan x={labelPos.x} dy="11.5">{sl.wheelLines[1]}</tspan>
                         </text>
 
-                        {/* Metallic rim pin */}
-                        <circle cx={pinPos.x} cy={pinPos.y} r="3.6" fill="#FEF08A" stroke="#78350F" strokeWidth="1.2" />
+                        <circle cx={pinPos.x} cy={pinPos.y} r="3.8" fill="#FEF08A" stroke="#78350F" strokeWidth="1.2" />
                       </g>
                     );
                   })}
 
-                  <circle cx="170" cy="170" r="169" fill="url(#wheelDome)" pointerEvents="none" />
+                  <circle cx="190" cy="190" r="189" fill="url(#wheelDome)" pointerEvents="none" />
                 </svg>
               </div>
 
@@ -579,7 +925,7 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
                 {s.kind === 'dish' ? (
                   <img src={getSliceImage(s)} alt={s.shortLabel} className="w-7 h-7 rounded-lg object-cover ring-1 ring-[#FDE047]/60" />
                 ) : (
-                  <BanknoteBadge amount={s.kind === 'bill100' ? '100' : '10'} className="w-10 h-6" />
+                  <BanknoteBadge amount={s.amount || '15'} className="w-10 h-6" />
                 )}
                 <span className="text-[11px] font-extrabold text-white/95 whitespace-nowrap">{s.shortLabel}</span>
               </div>
@@ -589,31 +935,77 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
 
         {err && <p className="text-xs font-bold text-[#FCA5A5] text-center mb-2">{err}</p>}
 
-        {/* Result Box with Real Photo or Banknote */}
+        {/* Upgraded Hero Result Card with Real Dish Photo or Luxury VIP Voucher Ticket */}
         {result && (
-          <div className={`relative z-20 p-4 rounded-2xl border-2 text-center space-y-2.5 my-2.5 shadow-xl ${result.retry ? 'bg-white/10 border-white/25' : 'bg-gradient-to-b from-[#F59E0B]/25 to-[#0A2239]/90 border-[#FDE047]'}`}>
+          <div className={`relative z-20 p-4 rounded-3xl border-2 text-center space-y-3 my-2.5 shadow-2xl ${result.retry ? 'bg-white/10 border-white/25' : 'bg-gradient-to-b from-[#F59E0B]/25 via-[#0B2542]/95 to-[#06182B] border-[#FDE047]'}`}>
             <p className="text-xs font-black uppercase tracking-wider text-[#FDE047] flex items-center justify-center gap-1.5">
               {result.retry ? '😮 ¡Qué suspenso!' : <><Trophy className="w-4 h-4" /> ¡FELICIDADES, GANASTE!</>}
             </p>
+
             {!result.retry && result.slice && (
-              <div className="flex justify-center py-1">
-                {result.slice.kind === 'dish' ? (
+              result.slice.kind === 'dish' ? (
+                <div className="relative w-full h-44 sm:h-48 rounded-2xl overflow-hidden border-2 border-[#FEF08A] shadow-[0_14px_34px_rgba(245,158,11,0.35)]">
                   <img
                     src={getSliceImage(result.slice)}
                     alt={result.prize.label}
-                    className="w-24 h-24 rounded-2xl object-cover ring-2 ring-[#FDE047] shadow-xl"
+                    className="w-full h-full object-cover"
                   />
-                ) : (
-                  <BanknoteBadge amount={result.slice.kind === 'bill100' ? '100' : '10'} className="w-32 h-20 drop-shadow-xl" />
-                )}
-              </div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#041222]/85 via-transparent to-black/15" />
+                  <span className="absolute top-2.5 left-2.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#E65127] to-[#F59E0B] text-white text-[11px] font-black uppercase tracking-wide shadow-lg border border-[#FEF08A]/70">
+                    🔥 ¡100% GRATIS!
+                  </span>
+                  <img
+                    src={IMAGES.mascot}
+                    alt="Bebé Cangrejo"
+                    className="absolute bottom-2.5 right-2.5 w-11 h-11 rounded-full object-cover border-2 border-[#FEF08A] shadow-lg"
+                  />
+                  <div className="absolute bottom-2.5 left-3 right-16 text-left">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#FDE047]">Premio Club VIP</p>
+                    <p className="text-lg font-black text-white leading-tight drop-shadow">{result.prize.label}</p>
+                  </div>
+                </div>
+              ) : (() => {
+                const amt = result.slice.amount || '15';
+                const th = BILL_THEMES[amt] || BILL_THEMES['15'];
+                return (
+                  <div
+                    className="relative w-full rounded-2xl p-3.5 text-left overflow-hidden border-2 shadow-[0_14px_34px_rgba(0,0,0,0.5)]"
+                    style={{
+                      background: `linear-gradient(135deg, ${th.c1}, ${th.c2} 55%, ${th.c3})`,
+                      borderColor: th.stroke,
+                    }}
+                  >
+                    <div className="pointer-events-none absolute inset-1.5 rounded-xl border border-dashed border-white/35" />
+                    <div className="relative flex items-center justify-between gap-2 px-1">
+                      <div>
+                        <p className="text-[10px] font-black uppercase tracking-wider" style={{ color: th.stroke }}>
+                          🇵🇪 Vale Oficial Club VIP
+                        </p>
+                        <p className="text-4xl font-black text-white leading-none mt-1 drop-shadow">
+                          S/ {amt}
+                        </p>
+                        <p className="text-[11px] font-extrabold text-white/95 mt-1">
+                          {amt === '15' ? 'De descuento directo' : 'En consumo marino'}
+                        </p>
+                      </div>
+                      <img
+                        src={IMAGES.ronda}
+                        alt="Cevichería Bebé Cangrejo"
+                        className="w-20 h-20 rounded-full object-cover border-2 border-[#FEF08A] shadow-xl shrink-0"
+                      />
+                    </div>
+                  </div>
+                );
+              })()
             )}
+
             <p className="text-xl sm:text-2xl font-black text-white leading-tight">{result.prize.label}</p>
+
             {result.retry ? (
-              <p className="text-xs text-white/85">¡No pierdes tus 6 sellos! Toca el botón dorado para girar otra vez gratis.</p>
+              <p className="text-xs text-white/85">¡No pierdes tus 7 sellos! Toca el botón dorado para girar otra vez gratis.</p>
             ) : (
-              <div className="space-y-2 pt-1">
-                <p className="text-[11px] text-white/80">Tu premio ya quedó registrado en caja. Reclámalo ahora:</p>
+              <div className="space-y-2 pt-0.5">
+                <p className="text-[11px] text-white/80">Tu premio ya quedó registrado en caja. Reclámalo o súbelo a tu Story:</p>
                 <button
                   type="button"
                   onClick={claimWhatsApp}
@@ -623,10 +1015,19 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
                 </button>
                 <button
                   type="button"
+                  disabled={sharingStory}
                   onClick={downloadPrizeCard}
-                  className="w-full py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#E65127]/90 to-[#F59E0B]/90 hover:opacity-95 disabled:opacity-60 border border-[#FEF08A]/60 text-white font-black text-xs flex items-center justify-center gap-2 shadow-lg cursor-pointer"
                 >
-                  <Download className="w-4 h-4 text-[#FDE047]" /> 📸 Descargar premio para Story
+                  {sharingStory ? (
+                    <>Generando tu Story VIP...</>
+                  ) : (
+                    <>
+                      <Share2 className="w-4 h-4 text-[#FEF08A]" />
+                      <Download className="w-3.5 h-3.5 text-[#FEF08A]" />
+                      📸 Compartir / Descargar para Story
+                    </>
+                  )}
                 </button>
               </div>
             )}
@@ -648,9 +1049,9 @@ export default function RuletaVipModal({ member, onClose, onMemberUpdated, sound
           ) : (
             <div className="p-3.5 rounded-2xl bg-white/10 border border-white/15 text-center space-y-1">
               <p className="text-xs font-black text-[#FDE047] flex items-center justify-center gap-1.5">
-                <Gift className="w-4 h-4" /> Te faltan {Math.max(0, 6 - Number(member?.stamps || 0))} sello(s) para girar
+                <Gift className="w-4 h-4" /> Te faltan {Math.max(0, 7 - Number(member?.stamps || 0))} sello(s) para girar
               </p>
-              <p className="text-[11px] text-white/75">Junta 6 sellos con tus compras o invitando amigos (+2 sellos).</p>
+              <p className="text-[11px] text-white/75">Junta 7 sellos (+1 sello desde S/ 20, +2 desde S/ 50 o invitando amigos).</p>
             </div>
           )}
         </div>

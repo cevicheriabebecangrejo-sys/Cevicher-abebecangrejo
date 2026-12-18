@@ -14,7 +14,7 @@ export default function NosotrosPage() {
     <main className="anim-page max-w-6xl mx-auto px-4 py-8 md:py-12 space-y-12">
       <div className="bg-white rounded-[28px] p-6 md:p-10 border border-[#0A2239]/10 shadow-sm grid lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-5 rounded-3xl overflow-hidden shadow-xl border-4 border-[#FAF6F0]">
-          <img src={IMAGES.ronda} alt="Ronda Marina Cevichería Bebé Cangrejo" className="w-full aspect-[4/3] object-cover" />
+          <img src={IMAGES.chef} alt="Chef Jheyson P. L. con ceviche fresco en Cevichería Bebé Cangrejo" className="w-full aspect-[4/5] object-cover object-top" />
           <div className="bg-[#0A2239] text-white p-4 flex items-center gap-3">
             <img src={IMAGES.mascot} alt="Chef Jheyson P. L." className="w-12 h-12 rounded-2xl object-cover border-2 border-amber-300" />
             <div><div className="text-[11px] font-bold uppercase text-amber-300">Chef de la casa</div><div className="font-black text-lg">{RESTAURANT.chefName}</div></div>

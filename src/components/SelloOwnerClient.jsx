@@ -12,7 +12,7 @@ import QrBadge from './QrBadge';
 import { playTone } from '../utils/sounds';
 import { announceNewOrder, announceOrderReady, speakText, isVoiceSupported, stopVoice } from '../utils/voice';
 
-const MAX_STAMPS = 6;
+const MAX_STAMPS = 7;
 
 const STATUS_META = {
   recibido: { label: 'Recibido', color: 'bg-[#FEF3C7] text-[#B45309]' },
@@ -868,7 +868,7 @@ export default function SelloOwnerClient() {
                     <div key={m.phone} className="bg-white rounded-2xl p-3 flex items-center justify-between gap-2 border border-[#F59E0B]/30">
                       <div className="min-w-0">
                         <p className="font-black text-sm text-[#0A2239] truncate">{m.name}</p>
-                        <p className="text-xs text-[#B45309] font-bold">{m.stamps}/6 sellos · Falta {missing}</p>
+                        <p className="text-xs text-[#B45309] font-bold">{m.stamps}/7 sellos · Falta {missing}</p>
                       </div>
                       <a
                         href={`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`}
@@ -991,7 +991,7 @@ export default function SelloOwnerClient() {
                     </div>
                     <QrBadge value={`BC-${activeCard.phone}`} size={58} />
                   </div>
-                  <div className="grid grid-cols-6 gap-2">
+                  <div className="grid grid-cols-7 gap-1.5">
                     {[...Array(MAX_STAMPS)].map((_, idx) => {
                       const filled = idx < Number(activeCard.stamps || 0);
                       return (

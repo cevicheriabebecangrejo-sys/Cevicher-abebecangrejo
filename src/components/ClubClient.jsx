@@ -10,8 +10,8 @@ import { playTone } from '../utils/sounds';
 import QrBadge from './QrBadge';
 import RuletaVipModal from './RuletaVipModal';
 
-const MAX_STAMPS = 6;
-const REWARD_TEXT = '1 giro en la Ruleta VIP (Platos gratis, S/ 10 de descuento y hasta S/ 100 en consumo)';
+const MAX_STAMPS = 7;
+const REWARD_TEXT = '1 giro en la Ruleta VIP (Platos gratis, S/ 15 de descuento, S/ 30, S/ 50 y hasta S/ 100 en consumo)';
 
 export default function ClubClient() {
   const { soundEnabled, showToast } = useApp();
@@ -124,7 +124,7 @@ export default function ClubClient() {
     playTone('pop', soundEnabled);
     const baseUrl = typeof window !== 'undefined' ? `${window.location.origin}/club/` : 'https://www.cevicheriabebecangrejo.com/club/';
     const inviteLink = `${baseUrl}?ref=${member.code}&de=${encodeURIComponent(member.name)}`;
-    const msg = `🦀 ¡Hola! Te invito a pedir en *${RESTAURANT.name}*.\n\nActiva tu Tarjeta de Sellos con mi código *${member.code}* aquí:\n${inviteLink}\n\n¡Al completar 6 sellos te llevas *${REWARD_TEXT}*! 🍋🎁`;
+    const msg = `🦀 ¡Hola! Te invito a pedir en *${RESTAURANT.name}*.\n\nActiva tu Tarjeta de Sellos con mi código *${member.code}* aquí:\n${inviteLink}\n\n¡Arrancas con tu Sello 1 GRATIS, en el Sello 4 ganas Chicha + cancha y chifles GRATIS, y en el Sello 7 giras la Ruleta VIP (platos gratis y hasta S/ 100)! 🍋🎁`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
@@ -163,7 +163,7 @@ export default function ClubClient() {
             <Award className="w-3.5 h-3.5" /> Club Bebé Cangrejo · Tarjeta Digital de Sellos
           </span>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight mb-3">
-            Junta 6 sellos y gira la <span className="text-[#FCD34D]">Ruleta VIP (Platos GRATIS, S/ 10 y hasta <span className="whitespace-nowrap">S/ 100</span>)</span>
+            Junta 7 sellos (¡el 1.° va gratis!) y gira la <span className="text-[#FCD34D]">Ruleta VIP (Platos GRATIS, S/ 15, S/ 30, S/ 50 y hasta <span className="whitespace-nowrap">S/ 100</span>)</span>
           </h1>
           <p className="text-sm sm:text-base text-white/80 leading-relaxed">
             Activa tu tarjeta en 10 segundos solo con tu nombre y celular. Tus sellos se actualizan en tiempo real en la nube tras cada compra y ganas <strong>+2 sellos extra</strong> por cada amigo que invites.
@@ -221,8 +221,8 @@ export default function ClubClient() {
             <h3 className="text-xl font-black text-[#0A2239]">¿Cómo funciona paso a paso?</h3>
             {[
               { step: '01', title: 'Activa tu tarjeta en 10 segundos', desc: 'Solo pones tu nombre y celular. Se genera tu QR personal y tu código de 4 dígitos.' },
-              { step: '02', title: 'Suma 1 sello por cada compra', desc: 'Nuestro equipo marca tu sello desde caja y al instante aparece dorado en tu teléfono.' },
-              { step: '03', title: 'Al 6to sello: ¡Giras la Ruleta VIP y ganas al instante!', desc: 'Además, cada amigo que pida usando tu código te regala +2 sellos extra.' },
+              { step: '02', title: 'Suma +1 sello desde S/ 20 (+2 desde S/ 50)', desc: 'Nuestro equipo marca tu sello desde caja y al instante aparece dorado en tu teléfono.' },
+              { step: '03', title: 'Al 4.° y 7.° sello: ¡Giras la Ruleta VIP y ganas al instante!', desc: 'Además, cada amigo que pida usando tu código te regala +2 sellos extra.' },
             ].map((s) => (
               <div key={s.step} className="bg-white rounded-3xl p-5 border border-[#0A2239]/10 shadow-sm flex gap-4 items-start">
                 <span className="w-11 h-11 rounded-2xl bg-[#0A2239] text-[#FCD34D] font-black text-sm flex items-center justify-center shrink-0">{s.step}</span>
@@ -260,27 +260,50 @@ export default function ClubClient() {
                 </div>
               </div>
 
-              {/* 6 Live Gold Stamps from Neon */}
-              <div className="grid grid-cols-6 gap-2.5 sm:gap-3.5 mb-6">
+              {/* 7 Live Gold Stamps from Neon (Sello 1 bienvenida · Sello 4 Chicha+cancha+chifle · Sello 7 Ruleta VIP) */}
+              <div className="grid grid-cols-7 gap-1.5 sm:gap-2.5 mb-4">
                 {Array.from({ length: MAX_STAMPS }).map((_, idx) => {
                   const filled = idx < member.stamps;
+                  const isFourth = idx === 3;
                   const isLast = idx === MAX_STAMPS - 1;
                   return (
                     <div
                       key={idx}
-                      className={`aspect-square rounded-2xl border-2 flex items-center justify-center transition-all ${
+                      title={isFourth ? 'Sello 4: Botella de Chicha + cancha y chifles GRATIS' : isLast ? 'Sello 7: ¡Gira la Ruleta VIP!' : `Sello ${idx + 1}`}
+                      className={`relative aspect-square rounded-2xl border-2 flex flex-col items-center justify-center transition-all ${
                         filled
-                          ? 'bg-gradient-to-br from-[#FBBF24] to-[#F59E0B] border-[#FEF08A] text-[#06182B] shadow-[0_0_18px_rgba(251,191,36,0.45)] scale-105'
+                          ? 'bg-gradient-to-br from-[#FBBF24] to-[#F59E0B] border-[#FEF08A] text-[#06182B] shadow-[0_0_16px_rgba(251,191,36,0.45)] scale-105'
                           : isLast
-                            ? 'bg-white/10 border-dashed border-[#FCD34D]/60 text-[#FCD34D]'
-                            : 'bg-white/5 border-dashed border-white/25 text-white/35'
+                            ? 'bg-[#F59E0B]/15 border-dashed border-[#FCD34D]/80 text-[#FCD34D]'
+                            : isFourth
+                              ? 'bg-[#16A34A]/20 border-dashed border-[#4ADE80]/80 text-[#86EFAC]'
+                              : 'bg-white/5 border-dashed border-white/25 text-white/40'
                       }`}
                     >
-                      {filled ? <Star className="w-6 h-6 sm:w-7 sm:h-7 fill-current" /> : isLast ? <Gift className="w-5 h-5 sm:w-6 sm:h-6" /> : <span className="text-xs font-black">{idx + 1}</span>}
+                      {filled ? (
+                        <Star className="w-5 h-5 sm:w-6 sm:h-6 fill-current" />
+                      ) : isLast ? (
+                        <span className="text-base sm:text-lg leading-none">🎡</span>
+                      ) : isFourth ? (
+                        <span className="text-base sm:text-lg leading-none">🥤</span>
+                      ) : (
+                        <span className="text-xs font-black">{idx + 1}</span>
+                      )}
+                      {isFourth && !filled && <span className="text-[8px] font-black leading-none mt-0.5">4</span>}
+                      {isLast && !filled && <span className="text-[8px] font-black leading-none mt-0.5">VIP</span>}
                     </div>
                   );
                 })}
               </div>
+
+              {member.stamps >= 4 && member.stamps < MAX_STAMPS && (
+                <div className="mb-5 p-3 rounded-2xl bg-[#16A34A]/20 border border-[#4ADE80]/45 text-xs text-[#DCFCE7] font-bold flex items-center gap-2">
+                  <span className="text-lg shrink-0">🥤</span>
+                  <span>
+                    <strong className="text-[#86EFAC]">¡Sello 4 desbloqueado!</strong> Llevas <strong>Botella de Chicha + cancha y chifles GRATIS</strong> en tu próximo pedido (y solo te faltan {MAX_STAMPS - member.stamps} para girar la Ruleta VIP).
+                  </span>
+                </div>
+              )}
 
               <div className="flex flex-col sm:flex-row items-center justify-between gap-5 pt-5 border-t border-white/15">
                 <div className="flex items-center gap-4">
@@ -306,11 +329,22 @@ export default function ClubClient() {
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl p-5 border border-[#0A2239]/10 shadow-sm flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#FEF3C7] text-[#D97706] flex items-center justify-center shrink-0"><Gift className="w-6 h-6" /></div>
-              <div>
-                <p className="text-xs font-extrabold uppercase text-[#E65127]">Premio oficial al 6to sello</p>
-                <p className="font-black text-base text-[#0A2239]">{REWARD_TEXT}</p>
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <div className="bg-white rounded-3xl p-5 border border-[#16A34A]/25 shadow-sm flex items-start gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-[#16A34A]/15 text-[#16A34A] flex items-center justify-center shrink-0 text-xl">🥤</div>
+                <div>
+                  <p className="text-[11px] font-extrabold uppercase text-[#16A34A]">Premio al 4.° sello</p>
+                  <p className="font-black text-sm text-[#0A2239] mt-0.5">Botella de Chicha + cancha y chifles GRATIS</p>
+                  <p className="text-[11px] text-[#64748B] mt-0.5">Se entrega en tu siguiente pedido sin reiniciar tu tarjeta.</p>
+                </div>
+              </div>
+              <div className="bg-white rounded-3xl p-5 border border-[#F59E0B]/30 shadow-sm flex items-start gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-[#FEF3C7] text-[#D97706] flex items-center justify-center shrink-0"><Gift className="w-5 h-5" /></div>
+                <div>
+                  <p className="text-[11px] font-extrabold uppercase text-[#E65127]">Premio mayor al 7.° sello</p>
+                  <p className="font-black text-sm text-[#0A2239] mt-0.5">{REWARD_TEXT}</p>
+                  <p className="text-[11px] text-[#64748B] mt-0.5">+1 sello desde S/ 20 · +2 sellos desde S/ 50 o referido con compra.</p>
+                </div>
               </div>
             </div>
           </div>

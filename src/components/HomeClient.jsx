@@ -162,7 +162,7 @@ export default function HomeClient() {
             { title: 'Pesca Fresca del Día', sub: 'Preparado al instante', accent: 'from-[#0A2239] to-[#12385E]' },
             { title: 'Delivery Rápido', sub: 'S/ 2 a S/ 4 · Con GPS', accent: 'from-[#E65127] to-[#C23310]' },
             { title: '5.0 en Google Maps', sub: '10 reseñas verificadas', accent: 'from-[#D97706] to-[#B45309]' },
-            { title: 'Club VIP de Sellos', sub: '6 sellos = Premio Gratis', accent: 'from-[#16A34A] to-[#15803D]' },
+            { title: 'Club VIP de Sellos', sub: 'Sello 4 Chicha · 7 Ruleta', accent: 'from-[#16A34A] to-[#15803D]' },
           ].map((c) => (
             <div key={c.title} className="bg-white/95 backdrop-blur-xl rounded-2xl p-3.5 sm:p-4 border border-[#0A2239]/10 shadow-[0_12px_30px_rgba(10,34,57,0.08)] flex items-center gap-2.5 sm:gap-3">
               <span className={`w-2 sm:w-2.5 h-9 sm:h-10 rounded-full bg-gradient-to-b ${c.accent} shrink-0`} />
@@ -325,7 +325,7 @@ export default function HomeClient() {
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B]/20 text-[#FCD34D] text-xs font-black">
               <Gift3D className="w-4 h-4 shrink-0" /> NUEVO · TARJETA DIGITAL DE SELLOS
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black leading-tight">Junta 6 sellos y gira la Ruleta VIP: Platos GRATIS, S/ 10 y hasta S/ 100</h2>
+            <h2 className="text-2xl sm:text-3xl font-black leading-tight">Junta 7 sellos (1.° gratis) y gira la Ruleta VIP: Platos GRATIS, S/ 15, S/ 30, S/ 50 y hasta S/ 100</h2>
             <p className="text-sm text-white/80">
               Activa tu tarjeta digital con QR en 10 segundos y gana <strong>+2 sellos extra</strong> por cada amigo que invites con tu código.
             </p>
