@@ -23,7 +23,7 @@ export default function DishCard({ item }) {
   const stockLeft = getStockLeft(item.id);
 
   return (
-    <article className={`group bg-white rounded-[24px] overflow-hidden border border-[#0A2239]/12 shadow-[0_10px_30px_rgba(10,34,57,0.06)] transition-all duration-300 flex flex-col ${soldOut ? 'opacity-80' : 'hover:shadow-[0_22px_48px_rgba(10,34,57,0.14)] hover:-translate-y-1'}`}>
+    <article className={`group bg-white rounded-[24px] overflow-hidden border border-[#0284C7]/15 shadow-[0_10px_30px_rgba(10,34,57,0.06)] transition-all duration-300 flex flex-col ${soldOut ? 'opacity-80' : 'hover:shadow-[0_22px_48px_rgba(10,34,57,0.14)] hover:-translate-y-1'}`}>
       <div className="relative aspect-[4/3] overflow-hidden bg-[#0A2239]/5">
         <img
           src={getDishImage(item)}
@@ -64,7 +64,7 @@ export default function DishCard({ item }) {
           type="button"
           onClick={() => toggleFavorite(item.id)}
           aria-label="Guardar en favoritos"
-          className={`absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md transition-all cursor-pointer shadow ${isFav ? 'bg-[#E65127] text-white scale-105' : 'bg-white/90 text-[#0A2239]/70 hover:text-[#E65127]'}`}
+          className={`absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md transition-all cursor-pointer shadow ${isFav ? 'bg-[#E65127] text-white scale-105' : 'bg-white/90 text-[#0A2239]/70 hover:text-[#0284C7]'}`}
         >
           <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
         </button>
@@ -79,7 +79,7 @@ export default function DishCard({ item }) {
             <button
               type="button"
               onClick={() => { playTone('click', soundEnabled); setQuickViewItem(item); }}
-              className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0A2239]/85 hover:bg-[#E65127] text-white backdrop-blur-md flex items-center gap-1 transition-colors cursor-pointer"
+              className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0A2239]/85 hover:bg-[#0284C7] text-white backdrop-blur-md flex items-center gap-1 transition-colors cursor-pointer"
             >
               <SlidersHorizontal className="w-3 h-3" /> Personalizar
             </button>
@@ -91,11 +91,11 @@ export default function DishCard({ item }) {
         <div className="flex items-start justify-between gap-2 mb-1.5">
           <h3
             onClick={() => { if (!soldOut) { playTone('click', soundEnabled); setQuickViewItem(item); } }}
-            className="font-extrabold text-[17px] sm:text-[18px] leading-snug text-[#0A2239] group-hover:text-[#E65127] transition-colors cursor-pointer"
+            className="font-extrabold text-[17px] sm:text-[18px] leading-snug text-[#0A2239] group-hover:text-[#0284C7] transition-colors cursor-pointer"
           >
             {item.name}
           </h3>
-          <span className="font-black text-[18px] sm:text-[19px] text-[#E65127] tabular-nums shrink-0">{formatPEN(price)}</span>
+          <span className="font-black text-[18px] sm:text-[19px] text-[#0284C7] tabular-nums shrink-0">{formatPEN(price)}</span>
         </div>
 
         <p className="text-[13px] sm:text-[14px] text-[#475569] leading-relaxed mb-4 flex-1">{item.description}</p>
@@ -141,7 +141,7 @@ export default function DishCard({ item }) {
             <button
               type="button"
               onClick={() => addToCart(item, vId)}
-              className="flex-1 min-h-[46px] rounded-full bg-gradient-to-r from-[#E65127] to-[#D9431A] hover:from-[#D9431A] hover:to-[#BF3712] active:scale-[0.98] text-white font-extrabold text-[14px] flex items-center justify-center gap-2 shadow-md shadow-[#E65127]/20 transition-all cursor-pointer"
+              className="flex-1 min-h-[46px] rounded-full btn-ocean-motion active:scale-[0.98] text-white font-extrabold text-[14px] flex items-center justify-center gap-2 shadow-md shadow-[#0284C7]/25 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Agregar al pedido
             </button>
@@ -158,7 +158,7 @@ export default function DishCard({ item }) {
               <button
                 type="button"
                 onClick={() => addToCart(item, vId)}
-                className="w-10 h-9 rounded-xl bg-[#E65127] hover:bg-[#cf451f] flex items-center justify-center cursor-pointer"
+                className="w-10 h-9 rounded-xl bg-[#06B6D4] hover:bg-[#0891B2] flex items-center justify-center cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>

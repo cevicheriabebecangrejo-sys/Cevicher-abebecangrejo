@@ -260,7 +260,7 @@ export default function StoriesBar() {
                 addToCart(current.dish, current.dish.variants?.[0]?.id ?? null);
                 setActiveIdx(null);
               }}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#E65127] to-[#F59E0B] hover:opacity-95 disabled:opacity-50 text-white font-black text-sm shadow-xl flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0284C7] to-[#06B6D4] hover:opacity-95 disabled:opacity-50 text-white font-black text-sm shadow-xl flex items-center justify-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               {currentSoldOut ? 'Agotado por hoy' : `Agregar al pedido · ${formatPEN(currentPrice)}`}
@@ -297,10 +297,10 @@ export default function StoriesBar() {
                   className={`p-[2.5px] rounded-full transition-transform group-hover:scale-105 ${
                     isSeen
                       ? 'bg-[#CBD5E1]'
-                      : 'bg-gradient-to-tr from-[#F59E0B] via-[#E65127] to-[#EC4899] shadow-md'
+                      : 'bg-gradient-to-tr from-[#06B6D4] via-[#0284C7] to-[#38BDF8] shadow-md'
                   }`}
                 >
-                  <div className="p-[2px] bg-[#FFFBF5] rounded-full">
+                  <div className="p-[2px] bg-[#F5FBFF] rounded-full">
                     <img
                       src={st.thumb || st.image}
                       alt={st.label}

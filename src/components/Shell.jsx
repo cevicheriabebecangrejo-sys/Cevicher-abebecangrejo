@@ -422,7 +422,7 @@ export default function Shell({ children }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFBF5] text-[#0A2239] pb-24 lg:pb-0 overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-[#F5FBFF] text-[#0A2239] pb-24 lg:pb-0 overflow-x-hidden">
       {/* Top Announcement Bar */}
       <div className="bg-[#06182B] text-white text-[11px] sm:text-xs font-bold py-2 px-3 sm:px-4 border-b border-white/10">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
@@ -444,7 +444,7 @@ export default function Shell({ children }) {
                     router.push('/carta/');
                   }
                 }}
-                className="px-2.5 py-0.5 rounded-full bg-[#E65127] hover:bg-[#cf451f] text-white text-[10px] sm:text-[11px] font-black whitespace-nowrap cursor-pointer shrink-0"
+                className="px-2.5 py-0.5 rounded-full bg-[#0284C7] hover:bg-[#0369A1] text-white text-[10px] sm:text-[11px] font-black whitespace-nowrap cursor-pointer shrink-0"
               >
                 📅 Reservar finde
               </button>
@@ -508,17 +508,17 @@ export default function Shell({ children }) {
       )}
 
       {/* Sticky Glass Header — Zero Text Wrapping */}
-      <header className="sticky top-0 z-40 bg-[#FFFBF5]/90 backdrop-blur-2xl border-b border-[#0A2239]/10 shadow-sm">
+      <header className="sticky top-0 z-40 bg-[#F5FBFF]/90 backdrop-blur-2xl border-b border-[#0284C7]/15 shadow-sm">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 h-[68px] sm:h-[74px] flex items-center justify-between gap-2 sm:gap-3">
           <Link href="/" onClick={() => playTone('click', soundEnabled)} className="flex items-center gap-2.5 sm:gap-3 shrink-0 group min-w-0">
             <div className="relative shrink-0">
-              <img src={IMAGES.mascot} alt={RESTAURANT.name} className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl object-cover ring-2 ring-[#E65127]/35 group-hover:ring-[#E65127] shadow-sm transition-all" />
+              <img src={IMAGES.mascot} alt={RESTAURANT.name} className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl object-cover ring-2 ring-[#0284C7]/35 group-hover:ring-[#0284C7] shadow-sm transition-all" />
               <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#16A34A] border-2 border-[#FFFBF5]" />
             </div>
             <div className="min-w-0">
               <span className="block font-black text-[15px] sm:text-[17px] leading-tight text-[#0A2239] truncate">{RESTAURANT.shortName}</span>
               <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#64748B] whitespace-nowrap">
-                <MapPin className="w-3 h-3 text-[#E65127] shrink-0" /> Jicamarca · 5.0 ⭐
+                <MapPin className="w-3 h-3 text-[#0284C7] shrink-0" /> Jicamarca · 5.0 ⭐
               </span>
             </div>
           </Link>
@@ -543,7 +543,7 @@ export default function Shell({ children }) {
                 onClick={() => (notifEnabled ? disablePromoNotifications() : enablePromoNotifications())}
                 title={notifEnabled ? 'Silenciar alertas de promos (9 a. m. – 4 p. m.)' : 'Activar alertas de promos (9 a. m. – 4 p. m.)'}
                 aria-label={notifEnabled ? 'Silenciar alertas' : 'Activar alertas'}
-                className={`hidden sm:flex w-10 h-10 rounded-xl border items-center justify-center transition-colors cursor-pointer shrink-0 ${notifEnabled ? 'bg-[#FFF3E8] border-[#E65127] text-[#E65127]' : 'bg-white border-[#0A2239]/15 text-[#0A2239] hover:border-[#E65127]'}`}
+                className={`hidden sm:flex w-10 h-10 rounded-xl border items-center justify-center transition-colors cursor-pointer shrink-0 ${notifEnabled ? 'bg-[#FFF3E8] border-[#0284C7] text-[#0284C7]' : 'bg-white border-[#0A2239]/15 text-[#0A2239] hover:border-[#0284C7]'}`}
               >
                 {notifEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4 text-[#94A3B8]" />}
               </button>
@@ -553,7 +553,7 @@ export default function Shell({ children }) {
               onClick={() => { toggleDarkMode(); playTone('click', soundEnabled); }}
               title={darkMode ? 'Cambiar a modo claro' : 'Activar modo noche marino'}
               aria-label={darkMode ? 'Modo claro' : 'Modo noche marino'}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-[#0A2239]/15 flex items-center justify-center hover:border-[#E65127] transition-colors cursor-pointer shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-[#0A2239]/15 flex items-center justify-center hover:border-[#0284C7] transition-colors cursor-pointer shrink-0"
             >
               {darkMode ? <Sun className="w-4 h-4 text-[#F59E0B]" /> : <Moon className="w-4 h-4 text-[#0A2239]" />}
             </button>
@@ -561,7 +561,7 @@ export default function Shell({ children }) {
               type="button"
               onClick={() => { const next = !soundEnabled; setSoundEnabled(next); if (next) playTone('pop', true); }}
               title={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-[#0A2239]/15 flex items-center justify-center hover:border-[#E65127] transition-colors cursor-pointer shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-[#0A2239]/15 flex items-center justify-center hover:border-[#0284C7] transition-colors cursor-pointer shrink-0"
             >
               {soundEnabled ? <Volume2 className="w-4 h-4 text-[#0A2239]" /> : <VolumeX className="w-4 h-4 text-[#94A3B8]" />}
             </button>
@@ -569,15 +569,15 @@ export default function Shell({ children }) {
               type="button"
               onClick={() => { playTone('click', soundEnabled); triggerInstallApp(); }}
               title="Instalar App en tu celular"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-white border border-[#0A2239]/15 text-xs font-extrabold hover:border-[#E65127] cursor-pointer whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-white border border-[#0A2239]/15 text-xs font-extrabold hover:border-[#0284C7] cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Download className="w-3.5 h-3.5 text-[#E65127] shrink-0" />
+              <Download className="w-3.5 h-3.5 text-[#0284C7] shrink-0" />
               <span className="hidden sm:inline">Instalar App</span>
             </button>
             <button
               type="button"
               onClick={() => { playTone('click', soundEnabled); setIsCartOpen(true); }}
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 h-9 sm:h-11 rounded-2xl bg-gradient-to-r from-[#E65127] to-[#D9431A] hover:from-[#cf451f] hover:to-[#b83714] text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-[#E65127]/25 transition-all cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 h-9 sm:h-11 rounded-2xl bg-gradient-to-r from-[#0284C7] to-[#0891B2] hover:from-[#0369A1] hover:to-[#b83714] text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-[#0284C7]/25 transition-all cursor-pointer whitespace-nowrap shrink-0"
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
               <span className="hidden md:inline">Pedido</span>
@@ -622,10 +622,10 @@ export default function Shell({ children }) {
       )}
 
       {notifSupported && !notifEnabled && !hideNotifBanner && !pathname.startsWith('/caja-bc-2026') && (
-        <div className="bg-[#FFF3E6] border-b border-[#E65127]/20 px-3.5 py-2">
+        <div className="bg-[#FFF3E6] border-b border-[#0284C7]/20 px-3.5 py-2">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">
-              <Bell className="w-4 h-4 text-[#E65127] shrink-0" />
+              <Bell className="w-4 h-4 text-[#0284C7] shrink-0" />
               <p className="text-[11px] sm:text-xs font-bold text-[#0A2239] truncate">
                 ¿Avisos de promos frescas con sonido? <span className="hidden sm:inline font-semibold opacity-75">(Solo 9 a. m. – 4 p. m., sin spam)</span>
               </p>
@@ -634,7 +634,7 @@ export default function Shell({ children }) {
               <button
                 type="button"
                 onClick={enablePromoNotifications}
-                className="px-3 py-1 rounded-lg bg-[#E65127] hover:bg-[#cf451f] text-white font-black text-[11px] cursor-pointer whitespace-nowrap"
+                className="px-3 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white font-black text-[11px] cursor-pointer whitespace-nowrap"
               >
                 Activar 🔔
               </button>
@@ -665,7 +665,7 @@ export default function Shell({ children }) {
           <div className="max-w-7xl mx-auto px-4 py-10 sm:py-12 grid md:grid-cols-4 gap-8">
             <div className="md:col-span-2">
               <div className="flex items-center gap-3 mb-4">
-                <img src={IMAGES.mascot} alt={RESTAURANT.name} className="w-14 h-14 rounded-2xl object-cover ring-2 ring-[#E65127]/60" />
+                <img src={IMAGES.mascot} alt={RESTAURANT.name} className="w-14 h-14 rounded-2xl object-cover ring-2 ring-[#0284C7]/60" />
                 <div>
                   <h3 className="font-black text-xl">{RESTAURANT.name}</h3>
                   <p className="text-xs text-[#FCD34D] font-bold">5.0 ⭐ en Google Maps · Sabor marino en Jicamarca</p>
@@ -741,8 +741,8 @@ export default function Shell({ children }) {
 
             <div>
               <h4 className="font-extrabold text-xs uppercase tracking-wider text-white/50 mb-3">Horario y Ubicación</h4>
-              <p className="text-sm text-white/85 flex items-start gap-2 mb-2"><Clock className="w-4 h-4 text-[#E65127] shrink-0 mt-0.5" /> <span>{RESTAURANT.schedule.weekdays}<br />{RESTAURANT.schedule.weekends}</span></p>
-              <p className="text-sm text-white/85 flex items-start gap-2 mb-3"><MapPin className="w-4 h-4 text-[#E65127] shrink-0 mt-0.5" /> {RESTAURANT.address}</p>
+              <p className="text-sm text-white/85 flex items-start gap-2 mb-2"><Clock className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" /> <span>{RESTAURANT.schedule.weekdays}<br />{RESTAURANT.schedule.weekends}</span></p>
+              <p className="text-sm text-white/85 flex items-start gap-2 mb-3"><MapPin className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" /> {RESTAURANT.address}</p>
               <p className="text-xs font-bold text-[#4ADE80]">Delivery: {RESTAURANT.deliveryRange}</p>
             </div>
           </div>
@@ -758,7 +758,7 @@ export default function Shell({ children }) {
           type="button"
           onClick={() => { playTone('pop', soundEnabled); setIsAssistantOpen(true); }}
           aria-label="Abrir asistente Cangrejito Chef"
-          className="fixed bottom-20 lg:bottom-5 right-3 sm:right-4 z-30 group flex items-center gap-2 p-1 lg:pl-1.5 lg:pr-3.5 lg:py-1.5 rounded-full bg-[#0A2239]/95 hover:bg-[#E65127] text-white shadow-xl border-2 border-white/25 transition-all cursor-pointer"
+          className="fixed bottom-24 lg:bottom-5 right-3 sm:right-4 z-30 group flex items-center gap-2 p-1 lg:pl-1.5 lg:pr-3.5 lg:py-1.5 rounded-full bg-[#06203A]/95 hover:bg-[#0284C7] text-white shadow-xl border-2 border-[#38BDF8]/40 transition-all cursor-pointer"
         >
           <img src={IMAGES.mascot} alt="Cangrejito Chef" className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover ring-2 ring-[#FCD34D]" />
           <div className="hidden lg:block text-left">
@@ -768,8 +768,8 @@ export default function Shell({ children }) {
         </button>
       )}
 
-      {/* Native Mobile 5-Tab Bottom Bar */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#0A2239]/10 px-2 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 shadow-[0_-8px_24px_rgba(10,34,57,0.08)]">
+      {/* Floating iOS Glass Dock (Mobile 5-Tab Navigation) */}
+      <nav className="lg:hidden fixed bottom-3 left-3 right-3 z-40 rounded-[26px] bg-white/90 backdrop-blur-2xl border border-[#0284C7]/20 p-1.5 grid grid-cols-5 gap-1 shadow-[0_14px_38px_rgba(6,32,58,0.18)]">
         {[
           { href: '/', label: 'Inicio', icon: Home },
           { href: '/carta/', label: 'Carta', icon: UtensilsCrossed },
@@ -779,14 +779,31 @@ export default function Shell({ children }) {
           const Icon = t.icon;
           const act = isActive(t.href);
           return (
-            <Link key={t.href} href={t.href} onClick={() => playTone('click', soundEnabled)} className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold ${act ? 'text-[#E65127] bg-[#E65127]/10' : 'text-[#64748B]'}`}>
-              <Icon className="w-5 h-5 mb-0.5" />{t.label}
+            <Link
+              key={t.href}
+              href={t.href}
+              onClick={() => playTone('click', soundEnabled)}
+              className={`tap-bounce flex flex-col items-center justify-center py-2 rounded-[20px] text-[10.5px] font-extrabold transition-all ${
+                act
+                  ? 'text-[#0284C7] bg-[#E0F2FE] shadow-inner'
+                  : 'text-[#475569] hover:text-[#06203A]'
+              }`}
+            >
+              <Icon className="w-[19px] h-[19px] mb-0.5" />{t.label}
             </Link>
           );
         })}
-        <button type="button" onClick={() => { playTone('click', soundEnabled); setIsCartOpen(true); }} className="relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-extrabold text-[#0A2239] bg-[#FFF3E8] cursor-pointer">
-          <ShoppingBag className="w-5 h-5 mb-0.5 text-[#E65127]" />Pedido
-          {totalItems > 0 && <span className="absolute top-1 right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E65127] text-white text-[10px] font-black flex items-center justify-center">{totalItems}</span>}
+        <button
+          type="button"
+          onClick={() => { playTone('click', soundEnabled); setIsCartOpen(true); }}
+          className="btn-ocean-motion tap-bounce relative flex flex-col items-center justify-center py-2 rounded-[20px] text-[10.5px] font-black text-white shadow-md cursor-pointer"
+        >
+          <ShoppingBag className="w-[19px] h-[19px] mb-0.5 text-white" />Pedido
+          {totalItems > 0 && (
+            <span className="absolute -top-1 right-1.5 min-w-[20px] h-[20px] px-1 rounded-full bg-[#06203A] text-[#38BDF8] ring-2 ring-white text-[10px] font-black flex items-center justify-center animate-bounce">
+              {totalItems}
+            </span>
+          )}
         </button>
       </nav>
 
@@ -827,7 +844,7 @@ export default function Shell({ children }) {
               <aside className="bg-[#FFF9F2] border-b sm:border-b-0 sm:border-r border-[#0A2239]/10 flex flex-col shrink-0 sm:min-h-0">
                 <div className="px-3.5 sm:px-3 py-2 sm:py-3 border-b border-[#0A2239]/10 bg-[#FFF3E6] flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-[#E65127] flex items-center gap-1.5">
+                    <p className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-[#0284C7] flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 shrink-0" /> Elige tu consulta
                     </p>
                     <p className="hidden sm:block text-[11px] text-[#64748B] mt-0.5">Respuesta instantánea en 1 toque</p>
@@ -852,7 +869,7 @@ export default function Shell({ children }) {
                         className={`${isOddLast ? 'col-span-2 sm:col-span-1' : ''} w-full text-left px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl sm:rounded-2xl border text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
                           active
                             ? 'bg-[#0A2239] text-white border-[#0A2239] shadow-md'
-                            : 'bg-white text-[#0A2239] border-[#0A2239]/12 hover:border-[#E65127] hover:bg-[#FFF5EE]'
+                            : 'bg-white text-[#0A2239] border-[#0A2239]/12 hover:border-[#0284C7] hover:bg-[#FFF5EE]'
                         }`}
                       >
                         <span className="flex items-center gap-1.5 leading-tight min-w-0">
@@ -872,7 +889,7 @@ export default function Shell({ children }) {
                     <div key={i} className={`flex ${m.from === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in`}>
                       <div className={`max-w-[94%] sm:max-w-[85%] rounded-2xl px-3.5 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm leading-relaxed shadow-sm ${
                         m.from === 'user'
-                          ? 'bg-[#E65127] text-white font-bold rounded-br-sm'
+                          ? 'bg-[#0284C7] text-white font-bold rounded-br-sm'
                           : 'bg-white text-[#0A2239] border border-[#0A2239]/10 rounded-bl-sm'
                       }`}>
                         <p>{m.text}</p>
@@ -882,7 +899,7 @@ export default function Shell({ children }) {
                               <button
                                 type="button"
                                 onClick={() => handleAssistantAction(m.action)}
-                                className="px-3 py-2 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white text-xs font-extrabold transition-colors cursor-pointer"
+                                className="px-3 py-2 rounded-xl bg-[#0A2239] hover:bg-[#0284C7] text-white text-xs font-extrabold transition-colors cursor-pointer"
                               >
                                 {m.action.label}
                               </button>
@@ -891,7 +908,7 @@ export default function Shell({ children }) {
                               <button
                                 type="button"
                                 onClick={() => handleAssistantAction(m.secondaryAction)}
-                                className="px-3 py-2 rounded-xl bg-[#FFF3E8] hover:bg-[#FFE4CE] text-[#E65127] text-xs font-extrabold transition-colors cursor-pointer"
+                                className="px-3 py-2 rounded-xl bg-[#FFF3E8] hover:bg-[#FFE4CE] text-[#0284C7] text-xs font-extrabold transition-colors cursor-pointer"
                               >
                                 {m.secondaryAction.label}
                               </button>
@@ -919,11 +936,11 @@ export default function Shell({ children }) {
                       }
                     }}
                     placeholder="Pregunta por Leche de Tigre, Dúos..."
-                    className="flex-1 min-w-0 h-11 px-3.5 sm:px-4 rounded-xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm focus:outline-none focus:border-[#E65127]"
+                    className="flex-1 min-w-0 h-11 px-3.5 sm:px-4 rounded-xl border border-[#0A2239]/15 bg-[#F5FBFF] text-sm focus:outline-none focus:border-[#0284C7]"
                   />
                   <button
                     type="submit"
-                    className="px-3.5 sm:px-4 h-11 rounded-xl bg-[#E65127] hover:bg-[#cf451f] text-white font-bold flex items-center gap-1.5 cursor-pointer shadow shrink-0"
+                    className="px-3.5 sm:px-4 h-11 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold flex items-center gap-1.5 cursor-pointer shadow shrink-0"
                   >
                     <Send className="w-4 h-4" /> <span className="hidden sm:inline text-sm">Enviar</span>
                   </button>
@@ -954,7 +971,7 @@ export default function Shell({ children }) {
               <button
                 type="button"
                 onClick={() => toggleFavorite(quickViewItem.id)}
-                className={`absolute top-3 left-3 px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow ${favorites.includes(quickViewItem.id) ? 'bg-[#E65127] text-white' : 'bg-white/95 text-[#0A2239]'}`}
+                className={`absolute top-3 left-3 px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow ${favorites.includes(quickViewItem.id) ? 'bg-[#0284C7] text-white' : 'bg-white/95 text-[#0A2239]'}`}
               >
                 <Heart className={`w-3.5 h-3.5 ${favorites.includes(quickViewItem.id) ? 'fill-current' : ''}`} />
                 {favorites.includes(quickViewItem.id) ? 'En favoritos' : 'Guardar'}
@@ -964,7 +981,7 @@ export default function Shell({ children }) {
             <div className="p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3 mb-2">
                 <h3 className="font-black text-xl sm:text-2xl text-[#0A2239]">{quickViewItem.name}</h3>
-                <span className="font-black text-xl sm:text-2xl text-[#E65127] tabular-nums shrink-0">
+                <span className="font-black text-xl sm:text-2xl text-[#0284C7] tabular-nums shrink-0">
                   {formatPEN(getItemDetails(quickViewItem, qvVariant).price)}
                 </span>
               </div>
@@ -979,7 +996,7 @@ export default function Shell({ children }) {
                         key={v.id}
                         type="button"
                         onClick={() => { setQvVariant(v.id); playTone('click', soundEnabled); }}
-                        className={`p-3 rounded-2xl border text-xs font-extrabold cursor-pointer transition-all ${qvVariant === v.id ? 'bg-[#0A2239] text-white border-[#0A2239]' : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15'}`}
+                        className={`p-3 rounded-2xl border text-xs font-extrabold cursor-pointer transition-all ${qvVariant === v.id ? 'bg-[#0A2239] text-white border-[#0A2239]' : 'bg-[#F5FBFF] text-[#0A2239] border-[#0A2239]/15'}`}
                       >
                         {v.label}
                       </button>
@@ -997,7 +1014,7 @@ export default function Shell({ children }) {
                         key={sp.id}
                         type="button"
                         onClick={() => { setQvSpice(sp.label); playTone('click', soundEnabled); }}
-                        className={`p-2.5 rounded-2xl border text-xs font-extrabold cursor-pointer transition-all ${qvSpice === sp.label ? 'bg-[#E65127] text-white border-[#E65127] shadow' : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15'}`}
+                        className={`p-2.5 rounded-2xl border text-xs font-extrabold cursor-pointer transition-all ${qvSpice === sp.label ? 'bg-[#0284C7] text-white border-[#0284C7] shadow' : 'bg-[#F5FBFF] text-[#0A2239] border-[#0A2239]/15'}`}
                       >
                         {sp.emoji} {sp.label}
                       </button>
@@ -1012,7 +1029,7 @@ export default function Shell({ children }) {
                   value={qvNote}
                   onChange={(e) => setQvNote(e.target.value)}
                   placeholder="Ej: Sin cebolla, extra cancha, ají aparte..."
-                  className="w-full h-11 px-4 rounded-2xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm"
+                  className="w-full h-11 px-4 rounded-2xl border border-[#0A2239]/15 bg-[#F5FBFF] text-sm"
                 />
               </div>
 
@@ -1022,7 +1039,7 @@ export default function Shell({ children }) {
                   addToCart(quickViewItem, qvVariant, quickViewItem.customizableSpice ? qvSpice : '', qvNote.trim());
                   setQuickViewItem(null);
                 }}
-                className="w-full min-h-[52px] rounded-2xl bg-gradient-to-r from-[#E65127] to-[#D9431A] hover:from-[#cf451f] hover:to-[#b83714] text-white font-black text-base flex items-center justify-center gap-2 shadow-xl shadow-[#E65127]/25 cursor-pointer"
+                className="w-full min-h-[52px] rounded-2xl bg-gradient-to-r from-[#0284C7] to-[#0891B2] hover:from-[#0369A1] hover:to-[#b83714] text-white font-black text-base flex items-center justify-center gap-2 shadow-xl shadow-[#0284C7]/25 cursor-pointer"
               >
                 <Plus className="w-5 h-5" /> Agregar al pedido · {formatPEN(getItemDetails(quickViewItem, qvVariant).price)}
               </button>
@@ -1068,7 +1085,7 @@ export default function Shell({ children }) {
                 type="button"
                 onClick={() => stepLightbox(-1)}
                 aria-label="Foto anterior"
-                className="absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/65 hover:bg-[#E65127] text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+                className="absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/65 hover:bg-[#0284C7] text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-6 h-6" />
               </button>
@@ -1076,7 +1093,7 @@ export default function Shell({ children }) {
                 type="button"
                 onClick={() => stepLightbox(1)}
                 aria-label="Foto siguiente"
-                className="absolute right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/65 hover:bg-[#E65127] text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+                className="absolute right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/65 hover:bg-[#0284C7] text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-6 h-6" />
               </button>
@@ -1094,7 +1111,7 @@ export default function Shell({ children }) {
                     if (d) addToCart(d);
                     setLightboxItem(null);
                   }}
-                  className="shrink-0 px-5 py-3 rounded-2xl bg-[#E65127] hover:bg-[#cf451f] text-white font-extrabold text-sm cursor-pointer"
+                  className="shrink-0 px-5 py-3 rounded-2xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-extrabold text-sm cursor-pointer"
                 >
                   + Pedir este plato
                 </button>
@@ -1126,7 +1143,7 @@ export default function Shell({ children }) {
       {isCartOpen && (
         <div className="fixed inset-0 z-[70] flex justify-end">
           <div className="absolute inset-0 bg-[#06182B]/65 backdrop-blur-sm" onClick={() => setIsCartOpen(false)} />
-          <aside className="relative w-full max-w-md bg-[#FFFBF5] h-full flex flex-col shadow-2xl animate-pop-in">
+          <aside className="relative w-full max-w-md bg-[#F5FBFF] h-full flex flex-col shadow-2xl animate-pop-in">
             <div className="p-4 sm:p-5 bg-[#0A2239] text-white flex items-center justify-between">
               <div>
                 <h2 className="font-black text-lg">Tu Pedido ({totalItems})</h2>
@@ -1145,7 +1162,7 @@ export default function Shell({ children }) {
                     <Link
                       href="/carta/"
                       onClick={() => { setIsCartOpen(false); playTone('click', soundEnabled); }}
-                      className="px-4 py-2.5 rounded-xl bg-[#E65127] hover:bg-[#cf451f] text-white text-xs font-black shadow"
+                      className="px-4 py-2.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-black shadow"
                     >
                       🍽️ Ver la Carta
                     </Link>
@@ -1161,9 +1178,9 @@ export default function Shell({ children }) {
                     <div className="text-left bg-white p-4 rounded-2xl border border-[#0A2239]/10">
                       <p className="text-xs font-extrabold uppercase text-[#64748B] mb-2">Repetir último pedido</p>
                       {orderHistory.map((h) => (
-                        <button key={h.id} type="button" onClick={() => { setCart(h.items); playTone('pop', soundEnabled); }} className="w-full text-left p-2.5 rounded-xl hover:bg-[#FFFBF5] border border-[#0A2239]/10 mb-2 flex justify-between items-center text-xs cursor-pointer">
+                        <button key={h.id} type="button" onClick={() => { setCart(h.items); playTone('pop', soundEnabled); }} className="w-full text-left p-2.5 rounded-xl hover:bg-[#F5FBFF] border border-[#0A2239]/10 mb-2 flex justify-between items-center text-xs cursor-pointer">
                           <span>{h.date} · {h.items.length} ítems</span>
-                          <span className="font-black text-[#E65127]">{formatPEN(h.subtotal)}</span>
+                          <span className="font-black text-[#0284C7]">{formatPEN(h.subtotal)}</span>
                         </button>
                       ))}
                     </div>
@@ -1181,12 +1198,12 @@ export default function Shell({ children }) {
                             {[c.variantLabel, c.spiceLabel, c.customNote].filter(Boolean).join(' · ')}
                           </p>
                         )}
-                        <p className="font-black text-sm text-[#E65127] tabular-nums mt-0.5">{formatPEN(c.price * c.qty)}</p>
+                        <p className="font-black text-sm text-[#0284C7] tabular-nums mt-0.5">{formatPEN(c.price * c.qty)}</p>
                       </div>
-                      <div className="flex items-center gap-1 bg-[#FFFBF5] border border-[#0A2239]/10 rounded-xl p-1 shrink-0">
+                      <div className="flex items-center gap-1 bg-[#F5FBFF] border border-[#0A2239]/10 rounded-xl p-1 shrink-0">
                         <button type="button" onClick={() => updateQty(c.key, -1)} className="w-7 h-7 rounded-lg hover:bg-white flex items-center justify-center cursor-pointer"><Minus className="w-3.5 h-3.5" /></button>
                         <span className="w-6 text-center text-xs font-black tabular-nums">{c.qty}</span>
-                        <button type="button" onClick={() => updateQty(c.key, 1)} className="w-7 h-7 rounded-lg bg-[#E65127] text-white flex items-center justify-center cursor-pointer"><Plus className="w-3.5 h-3.5" /></button>
+                        <button type="button" onClick={() => updateQty(c.key, 1)} className="w-7 h-7 rounded-lg bg-[#0284C7] text-white flex items-center justify-center cursor-pointer"><Plus className="w-3.5 h-3.5" /></button>
                       </div>
                     </div>
                   ))}
@@ -1200,7 +1217,7 @@ export default function Shell({ children }) {
                   {/* Neon Live Coupon Box */}
                   <div className="bg-white p-3.5 rounded-2xl border border-[#0A2239]/10 space-y-2">
                     <p className="text-xs font-black text-[#0A2239] flex items-center gap-1.5">
-                      <Tag className="w-3.5 h-3.5 text-[#E65127]" /> ¿Tienes un cupón de descuento?
+                      <Tag className="w-3.5 h-3.5 text-[#0284C7]" /> ¿Tienes un cupón de descuento?
                     </p>
                     {appliedCoupon ? (
                       <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F0FDF4] border border-[#86EFAC] text-xs font-extrabold text-[#166534]">
@@ -1213,13 +1230,13 @@ export default function Shell({ children }) {
                           value={couponInput}
                           onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                           placeholder="Ej: JICAMARCA5"
-                          className="flex-1 h-10 px-3 rounded-xl border border-[#0A2239]/15 bg-[#FFFBF5] text-xs font-bold uppercase"
+                          className="flex-1 h-10 px-3 rounded-xl border border-[#0A2239]/15 bg-[#F5FBFF] text-xs font-bold uppercase"
                         />
                         <button
                           type="button"
                           onClick={handleApplyCoupon}
                           disabled={couponBusy}
-                          className="px-3.5 h-10 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white text-xs font-extrabold cursor-pointer shrink-0"
+                          className="px-3.5 h-10 rounded-xl bg-[#0A2239] hover:bg-[#0284C7] text-white text-xs font-extrabold cursor-pointer shrink-0"
                         >
                           {couponBusy ? '...' : 'Aplicar'}
                         </button>
@@ -1299,14 +1316,14 @@ export default function Shell({ children }) {
                   <div className="bg-white p-4 rounded-2xl border border-[#0A2239]/10 space-y-3.5 shadow-sm">
                     <p className="font-black text-sm text-[#0A2239]">¿Cómo recibes tu pedido?</p>
                     <div className={`grid ${customer.tableNumber ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
-                      <button type="button" onClick={() => setCustomer((p) => ({ ...p, deliveryType: 'delivery' }))} className={`py-2.5 px-2 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center justify-center gap-1 ${customer.deliveryType === 'delivery' ? 'bg-[#0A2239] text-white border-[#0A2239] shadow' : 'bg-[#FFFBF5] border-[#0A2239]/15'}`}>
+                      <button type="button" onClick={() => setCustomer((p) => ({ ...p, deliveryType: 'delivery' }))} className={`py-2.5 px-2 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center justify-center gap-1 ${customer.deliveryType === 'delivery' ? 'bg-[#0A2239] text-white border-[#0A2239] shadow' : 'bg-[#F5FBFF] border-[#0A2239]/15'}`}>
                         <Scooter3D className="w-4 h-4" /> Delivery
                       </button>
-                      <button type="button" onClick={() => setCustomer((p) => ({ ...p, deliveryType: 'pickup' }))} className={`py-2.5 px-2 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center justify-center gap-1 ${customer.deliveryType === 'pickup' ? 'bg-[#0A2239] text-white border-[#0A2239] shadow' : 'bg-[#FFFBF5] border-[#0A2239]/15'}`}>
+                      <button type="button" onClick={() => setCustomer((p) => ({ ...p, deliveryType: 'pickup' }))} className={`py-2.5 px-2 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center justify-center gap-1 ${customer.deliveryType === 'pickup' ? 'bg-[#0A2239] text-white border-[#0A2239] shadow' : 'bg-[#F5FBFF] border-[#0A2239]/15'}`}>
                         <Store3D className="w-4 h-4" /> Recojo
                       </button>
                       {customer.tableNumber && (
-                        <button type="button" onClick={() => setCustomer((p) => ({ ...p, deliveryType: 'mesa' }))} className={`py-2.5 px-2 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center justify-center gap-1 ${customer.deliveryType === 'mesa' ? 'bg-[#16A34A] text-white border-[#16A34A] shadow' : 'bg-[#FFFBF5] border-[#0A2239]/15'}`}>
+                        <button type="button" onClick={() => setCustomer((p) => ({ ...p, deliveryType: 'mesa' }))} className={`py-2.5 px-2 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center justify-center gap-1 ${customer.deliveryType === 'mesa' ? 'bg-[#16A34A] text-white border-[#16A34A] shadow' : 'bg-[#F5FBFF] border-[#0A2239]/15'}`}>
                           <Utensils className="w-3.5 h-3.5" /> Mesa {customer.tableNumber}
                         </button>
                       )}
@@ -1320,7 +1337,7 @@ export default function Shell({ children }) {
                           value={customer.name}
                           onChange={(e) => { setCustomer((p) => ({ ...p, name: e.target.value })); if (formErr?.field === 'name') setFormErr(null); }}
                           placeholder="Ej: Carlos Mendoza"
-                          className={`w-full h-11 px-3.5 rounded-xl border bg-[#FFFBF5] text-sm ${formErr?.field === 'name' ? 'border-[#DC2626] ring-2 ring-[#DC2626]/20' : 'border-[#0A2239]/15'}`}
+                          className={`w-full h-11 px-3.5 rounded-xl border bg-[#F5FBFF] text-sm ${formErr?.field === 'name' ? 'border-[#DC2626] ring-2 ring-[#DC2626]/20' : 'border-[#0A2239]/15'}`}
                         />
                         {formErr?.field === 'name' && <p className="text-xs font-bold text-[#DC2626] mt-1">{formErr.message}</p>}
                       </div>
@@ -1332,7 +1349,7 @@ export default function Shell({ children }) {
                           value={customer.phone}
                           onChange={(e) => setCustomer((p) => ({ ...p, phone: e.target.value }))}
                           placeholder="Ej: 987654321"
-                          className="w-full h-11 px-3.5 rounded-xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm"
+                          className="w-full h-11 px-3.5 rounded-xl border border-[#0A2239]/15 bg-[#F5FBFF] text-sm"
                         />
                       </div>
                     </div>
@@ -1350,7 +1367,7 @@ export default function Shell({ children }) {
                             value={customer.address}
                             onChange={(e) => { setCustomer((p) => ({ ...p, address: e.target.value })); if (formErr?.field === 'address') setFormErr(null); }}
                             placeholder="Mz., Lt., Calle o Sector (Anexo 8)"
-                            className={`w-full h-11 px-3.5 rounded-xl border bg-[#FFFBF5] text-sm ${formErr?.field === 'address' ? 'border-[#DC2626] ring-2 ring-[#DC2626]/20' : 'border-[#0A2239]/15'}`}
+                            className={`w-full h-11 px-3.5 rounded-xl border bg-[#F5FBFF] text-sm ${formErr?.field === 'address' ? 'border-[#DC2626] ring-2 ring-[#DC2626]/20' : 'border-[#0A2239]/15'}`}
                           />
                           {formErr?.field === 'address' && <p className="text-xs font-bold text-[#DC2626] mt-1">{formErr.message}</p>}
                           <button
@@ -1363,13 +1380,13 @@ export default function Shell({ children }) {
                                 : 'bg-[#0A2239]/5 hover:bg-[#0A2239]/10 border-[#0A2239]/15 text-[#0A2239]'
                             }`}
                           >
-                            <MapPin className="w-4 h-4 text-[#E65127]" />
+                            <MapPin className="w-4 h-4 text-[#0284C7]" />
                             {gpsLoading ? 'Obteniendo GPS...' : customer.gpsUrl ? 'Ubicación GPS adjunta ✓ (Actualizar)' : 'Adjuntar mi ubicación GPS (para llegar exacto)'}
                           </button>
                         </div>
                         <div>
                           <label className="block text-[11px] font-extrabold uppercase text-[#64748B] mb-1">Referencia para llegar rápido (opcional)</label>
-                          <input value={customer.reference} onChange={(e) => setCustomer((p) => ({ ...p, reference: e.target.value }))} placeholder="Ej: Frente a la loza, casa portón azul..." className="w-full h-11 px-3.5 rounded-xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm" />
+                          <input value={customer.reference} onChange={(e) => setCustomer((p) => ({ ...p, reference: e.target.value }))} placeholder="Ej: Frente a la loza, casa portón azul..." className="w-full h-11 px-3.5 rounded-xl border border-[#0A2239]/15 bg-[#F5FBFF] text-sm" />
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {[
                               'Frente a la loza deportiva, portón azul',
@@ -1392,8 +1409,8 @@ export default function Shell({ children }) {
 
                     {hasCausa && (
                       <div>
-                        <label className="block text-xs font-bold text-[#E65127] mb-1">Fecha de entrega para Causa Acevichada *</label>
-                        <input ref={causaDateRef} type="date" value={customer.causaDate} onChange={(e) => setCustomer((p) => ({ ...p, causaDate: e.target.value }))} className="w-full h-11 px-3.5 rounded-xl border border-[#E65127]/40 text-sm" />
+                        <label className="block text-xs font-bold text-[#0284C7] mb-1">Fecha de entrega para Causa Acevichada *</label>
+                        <input ref={causaDateRef} type="date" value={customer.causaDate} onChange={(e) => setCustomer((p) => ({ ...p, causaDate: e.target.value }))} className="w-full h-11 px-3.5 rounded-xl border border-[#0284C7]/40 text-sm" />
                         {formErr?.field === 'causaDate' && <p className="text-xs font-bold text-[#DC2626] mt-1">{formErr.message}</p>}
                       </div>
                     )}
@@ -1430,7 +1447,7 @@ export default function Shell({ children }) {
                       return (
                         <div className="space-y-2">
                           <label className="block text-[11px] font-extrabold uppercase text-[#64748B]">
-                            📅 ¿Para cuándo lo quieres? {!openStatus.isOpen && <span className="text-[#E65127]">(Reserva Finde)</span>}
+                            📅 ¿Para cuándo lo quieres? {!openStatus.isOpen && <span className="text-[#0284C7]">(Reserva Finde)</span>}
                           </label>
                           <div className={`grid gap-1.5 ${openStatus.isOpen ? 'grid-cols-3' : 'grid-cols-2'}`}>
                             {openStatus.isOpen && (
@@ -1440,7 +1457,7 @@ export default function Shell({ children }) {
                                 className={`py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
                                   activeDay === 'Ahora'
                                     ? 'bg-[#0A2239] text-[#FCD34D] border-[#0A2239] shadow-sm'
-                                    : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15 hover:border-[#E65127]'
+                                    : 'bg-[#F5FBFF] text-[#0A2239] border-[#0A2239]/15 hover:border-[#0284C7]'
                                 }`}
                               >
                                 ⚡ Ahora mismo
@@ -1454,7 +1471,7 @@ export default function Shell({ children }) {
                                 className={`py-2 px-2 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
                                   activeDay === day
                                     ? 'bg-[#0A2239] text-[#FCD34D] border-[#0A2239] shadow-sm'
-                                    : 'bg-[#FFFBF5] text-[#0A2239] border-[#0A2239]/15 hover:border-[#E65127]'
+                                    : 'bg-[#F5FBFF] text-[#0A2239] border-[#0A2239]/15 hover:border-[#0284C7]'
                                 }`}
                               >
                                 📅 {day}
@@ -1466,7 +1483,7 @@ export default function Shell({ children }) {
                               value={HOURS.includes(activeHour) ? activeHour : '1:00 p. m.'}
                               onChange={(e) => pickHour(e.target.value)}
                               aria-label="Hora aproximada de entrega o recojo"
-                              className="w-full h-10 px-3 rounded-xl border border-[#0A2239]/20 bg-[#FFFBF5] text-xs font-extrabold text-[#0A2239]"
+                              className="w-full h-10 px-3 rounded-xl border border-[#0A2239]/20 bg-[#F5FBFF] text-xs font-extrabold text-[#0A2239]"
                             >
                               {HOURS.map((hr) => (
                                 <option key={hr} value={hr}>
@@ -1483,7 +1500,7 @@ export default function Shell({ children }) {
                       <label className="block text-[11px] font-extrabold uppercase text-[#64748B] mb-1">Método de pago</label>
                       <div className="grid grid-cols-4 gap-1.5">
                         {RESTAURANT.paymentMethods.map((pm) => (
-                          <button key={pm} type="button" onClick={() => setCustomer((p) => ({ ...p, payment: pm }))} className={`py-2 rounded-xl text-[11px] font-extrabold border cursor-pointer ${customer.payment === pm ? 'bg-[#E65127] text-white border-[#E65127]' : 'bg-[#FFFBF5] border-[#0A2239]/15'}`}>{pm}</button>
+                          <button key={pm} type="button" onClick={() => setCustomer((p) => ({ ...p, payment: pm }))} className={`py-2 rounded-xl text-[11px] font-extrabold border cursor-pointer ${customer.payment === pm ? 'bg-[#0284C7] text-white border-[#0284C7]' : 'bg-[#F5FBFF] border-[#0A2239]/15'}`}>{pm}</button>
                         ))}
                       </div>
                       {(customer.payment === 'Yape' || customer.payment === 'Plin') && (() => {
@@ -1536,7 +1553,7 @@ export default function Shell({ children }) {
 
                     <div>
                       <label className="block text-[11px] font-extrabold uppercase text-[#64748B] mb-1">Nota para cocina o entrega (opcional)</label>
-                      <textarea rows={2} value={customer.notes} onChange={(e) => setCustomer((p) => ({ ...p, notes: e.target.value }))} placeholder="Ej: Ají aparte, sin cebolla, traer sencillo..." className="w-full p-3 rounded-xl border border-[#0A2239]/15 bg-[#FFFBF5] text-sm resize-none" />
+                      <textarea rows={2} value={customer.notes} onChange={(e) => setCustomer((p) => ({ ...p, notes: e.target.value }))} placeholder="Ej: Ají aparte, sin cebolla, traer sencillo..." className="w-full p-3 rounded-xl border border-[#0A2239]/15 bg-[#F5FBFF] text-sm resize-none" />
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {[
                           'Ají aparte y extra canchita por favor',
@@ -1632,7 +1649,7 @@ export default function Shell({ children }) {
           <div className="relative w-full max-w-md bg-white rounded-[28px] p-6 shadow-2xl animate-pop-in">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
-                <img src={IMAGES.mascot} alt={RESTAURANT.name} className="w-11 h-11 rounded-2xl object-cover ring-2 ring-[#E65127]/40" />
+                <img src={IMAGES.mascot} alt={RESTAURANT.name} className="w-11 h-11 rounded-2xl object-cover ring-2 ring-[#0284C7]/40" />
                 <div>
                   <h3 className="font-black text-lg leading-tight">Instala nuestra App</h3>
                   <p className="text-xs text-[#64748B]">Acceso directo en tu pantalla</p>
@@ -1642,11 +1659,11 @@ export default function Shell({ children }) {
             </div>
             <p className="text-sm text-[#475569] mb-4">Agrega <strong>{RESTAURANT.name}</strong> a tu celular y entra en 1 toque sin ocupar memoria:</p>
             <div className="space-y-2.5 text-sm mb-5">
-              <div className="p-3.5 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10">
+              <div className="p-3.5 rounded-2xl bg-[#F5FBFF] border border-[#0A2239]/10">
                 <strong className="block text-[#0A2239] mb-0.5">Android (Chrome):</strong>
                 Toca los <strong>3 puntos (⋮)</strong> arriba a la derecha → <em>Agregar a la pantalla principal / Instalar app</em>.
               </div>
-              <div className="p-3.5 rounded-2xl bg-[#FFFBF5] border border-[#0A2239]/10">
+              <div className="p-3.5 rounded-2xl bg-[#F5FBFF] border border-[#0A2239]/10">
                 <strong className="block text-[#0A2239] mb-0.5">iPhone (Safari):</strong>
                 Toca el botón <strong>Compartir (↑)</strong> abajo → <em>Agregar a inicio</em> → <em>Agregar</em>.
               </div>

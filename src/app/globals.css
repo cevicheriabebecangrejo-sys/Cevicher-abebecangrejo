@@ -9,7 +9,7 @@ html {
 }
 
 body {
-  background-color: #FAF7F2;
+  background-color: #F5FBFF;
   color: #0A2239;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
@@ -262,4 +262,148 @@ html[data-theme="night"] button.bg-\[\#0A2239\]:hover {
     background: #FFFFFF !important;
     color: #000000 !important;
   }
+}
+
+
+/* ===== OCEAN MOTION DESIGN & GRAPHICS ENGINE (v38) ===== */
+.font-display {
+  font-family: var(--font-display), 'Plus Jakarta Sans', sans-serif;
+}
+
+@keyframes oceanAuroraShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.bg-ocean-aurora {
+  background: linear-gradient(125deg, #F0FAFF 0%, #CFFAFE 28%, #E0F2FE 56%, #CCFBF1 82%, #F0FAFF 100%);
+  background-size: 320% 320%;
+  animation: oceanAuroraShift 14s ease-in-out infinite;
+}
+
+@keyframes oceanTextFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.text-ocean-flow {
+  background: linear-gradient(95deg, #06203A 0%, #0284C7 28%, #06B6D4 52%, #0EA5E9 76%, #06203A 100%);
+  background-size: 260% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: oceanTextFlow 6.5s ease-in-out infinite;
+}
+
+.btn-ocean-motion {
+  background: linear-gradient(110deg, #0284C7 0%, #06B6D4 45%, #0369A1 100%);
+  background-size: 220% auto;
+  animation: oceanTextFlow 5s ease-in-out infinite;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+.btn-ocean-motion:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px rgba(2, 132, 199, 0.35);
+}
+
+@keyframes orbDriftA {
+  0%, 100% { transform: translate(0px, 0px) scale(1); }
+  50% { transform: translate(34px, 24px) scale(1.12); }
+}
+
+@keyframes orbDriftB {
+  0%, 100% { transform: translate(0px, 0px) scale(1); }
+  50% { transform: translate(-36px, -22px) scale(1.14); }
+}
+
+.ocean-orb-1 {
+  position: absolute;
+  top: -80px;
+  right: -60px;
+  width: 360px;
+  height: 360px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.32) 0%, rgba(56, 189, 248, 0) 70%);
+  filter: blur(28px);
+  animation: orbDriftA 11s ease-in-out infinite;
+}
+
+.ocean-orb-2 {
+  position: absolute;
+  bottom: 40px;
+  left: -80px;
+  width: 320px;
+  height: 320px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.28) 0%, rgba(6, 182, 212, 0) 70%);
+  filter: blur(28px);
+  animation: orbDriftB 13s ease-in-out infinite;
+}
+
+@keyframes floatCardA {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes floatCardB {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(6px); }
+}
+
+.float-card-a {
+  animation: floatCardA 5.8s ease-in-out infinite;
+}
+
+.float-card-b {
+  animation: floatCardB 6.6s ease-in-out infinite;
+}
+
+@keyframes waveDrift {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.wave-drift-1 {
+  animation: waveDrift 16s linear infinite;
+}
+
+.wave-drift-2 {
+  animation: waveDrift 11s linear infinite reverse;
+}
+
+@keyframes marqueeReverse {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0%); }
+}
+
+.animate-marquee-reverse {
+  display: flex;
+  width: max-content;
+  animation: marqueeReverse 30s linear infinite;
+}
+
+.animate-marquee-reverse:hover {
+  animation-play-state: paused;
+}
+
+.reveal-up {
+  opacity: 0;
+  transform: translateY(26px) scale(0.985);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-up.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+html[data-theme="night"] .bg-\[\#F5FBFF\],
+html[data-theme="night"] .bg-\[\#F0F9FF\],
+html[data-theme="night"] .bg-ocean-aurora {
+  background: #0B1F36 !important;
+}
+html[data-theme="night"] .text-\[\#06203A\] {
+  color: #F8FAFC !important;
 }

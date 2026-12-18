@@ -134,7 +134,7 @@ export default function PedidoTrackerClient() {
           <button
             type="submit"
             disabled={loading}
-            className="px-5 h-12 rounded-2xl bg-[#E65127] hover:bg-[#cf451f] text-white font-black text-sm flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="px-5 h-12 rounded-2xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-black text-sm flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <Search className="w-4 h-4" /> Buscar
           </button>
@@ -168,8 +168,8 @@ export default function PedidoTrackerClient() {
                 onClick={toggleVoice}
                 className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition-all ${
                   voiceOn
-                    ? 'bg-[#E65127] text-white shadow-md'
-                    : 'bg-[#FFF3E8] hover:bg-[#FFE4CE] text-[#E65127]'
+                    ? 'bg-[#0284C7] text-white shadow-md'
+                    : 'bg-[#FFF3E8] hover:bg-[#FFE4CE] text-[#0284C7]'
                 }`}
               >
                 {voiceOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
@@ -195,7 +195,7 @@ export default function PedidoTrackerClient() {
             <button
               type="button"
               onClick={() => announceCustomerStatus(order)}
-              className="px-3 py-1.5 rounded-xl bg-[#0A2239] hover:bg-[#E65127] text-white text-[11px] font-black flex items-center gap-1 shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-[#0A2239] hover:bg-[#0284C7] text-white text-[11px] font-black flex items-center gap-1 shrink-0 cursor-pointer"
             >
               <Play className="w-3 h-3 fill-current" /> Escuchar
             </button>
@@ -321,7 +321,7 @@ export default function PedidoTrackerClient() {
               <button
                 type="button"
                 onClick={() => shareOrDownloadOrderReceipt(order)}
-                className="px-2.5 py-1 rounded-lg bg-[#0A2239] hover:bg-[#E65127] text-white text-[11px] font-black cursor-pointer transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-[#0A2239] hover:bg-[#0284C7] text-white text-[11px] font-black cursor-pointer transition-colors"
               >
                 🧾 Guardar Nota (Imagen)
               </button>
@@ -331,7 +331,7 @@ export default function PedidoTrackerClient() {
                 <span className="font-bold text-[#0A2239]">
                   {it.qty}x {it.name} {it.variantLabel ? `(${it.variantLabel})` : ''}
                 </span>
-                <span className="font-black text-[#E65127] tabular-nums whitespace-nowrap shrink-0">{formatPEN(it.price * it.qty)}</span>
+                <span className="font-black text-[#0284C7] tabular-nums whitespace-nowrap shrink-0">{formatPEN(it.price * it.qty)}</span>
               </div>
             ))}
             {order.discount > 0 && (
