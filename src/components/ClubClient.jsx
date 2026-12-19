@@ -293,7 +293,7 @@ export default function ClubClient() {
 
               {showTermsBox && (
                 <div className="p-3 rounded-xl bg-white border border-[#0284C7]/15 text-[11px] text-[#334155] space-y-1.5 leading-relaxed">
-                  <p><strong>• Tope de sellos:</strong> Máximo <strong>2 sellos por compra al día</strong> por celular (+1 desde S/ 20, +2 desde S/ 50), solo en compras confirmadas y pagadas.</p>
+                  <p><strong>• Tope y cálculo de sellos:</strong> +1 sello desde S/ 20 y +2 sellos desde S/ 50, calculados sobre el <strong>total final pagado en platos</strong> (después de descuentos y sin delivery). Máximo <strong>2 sellos por compra al día</strong> por celular.</p>
                   <p><strong>• Cupos de ahorro:</strong> Válidos por <strong>pedido único</strong> según stock de cupos; no acumulables con otros pedidos ni cupones.</p>
                   <p><strong>• Premios Ruleta VIP:</strong> Solo para consumo en carta/delivery (sin vuelto en efectivo), vigentes por <strong>30 días</strong>, canjeables en el siguiente pedido y sujetos a stock.</p>
                   <p><strong>• Uso correcto:</strong> Sellos personales e intransferibles. Bebé Cangrejo puede anular sellos de pedidos cancelados o cuentas duplicadas.</p>

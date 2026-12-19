@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bebe-cangrejo-v64';
+const CACHE_NAME = 'bebe-cangrejo-v65';
 const PRECACHE = [
   '/manifest.webmanifest',
   '/icon-192.png',

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { ALL_CATALOG, RESTAURANT, formatPEN } from '../data/restaurant';
 import { ORDER_DISCOUNT_TIERS, getAutoTierDiscount } from '../lib/tierDiscounts';
 import { playTone, getTomorrowLimaISO } from '../utils/sounds';
@@ -56,6 +56,8 @@ export function AppProvider({ children }) {
   // Live Neon Pro states
   const [storeSettings, setStoreSettings] = useState(DEFAULT_STORE);
 
+  const lastLiveSyncRef = useRef(0);
+
   const refreshAutoTiers = useCallback(() => {
     fetch('/api/coupons/?auto=1', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
@@ -63,9 +65,37 @@ export function AppProvider({ children }) {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
+  const refreshLiveStore = useCallback((force = false) => {
+    const now = Date.now();
+    if (!force && now - lastLiveSyncRef.current < 10000) return;
+    lastLiveSyncRef.current = now;
+    fetch('/api/store/', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.settings) setStoreSettings(d.settings);
+        if (Array.isArray(d?.topDishIds)) setTopDishIds(d.topDishIds);
+      })
+      .catch(() => {});
     refreshAutoTiers();
   }, [refreshAutoTiers]);
+
+  useEffect(() => {
+    refreshLiveStore(true);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshLiveStore(false);
+    };
+    const onFocus = () => refreshLiveStore(false);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [refreshLiveStore]);
+
+  useEffect(() => {
+    if (isCartOpen) refreshLiveStore(false);
+  }, [isCartOpen, refreshLiveStore]);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [autoTiers, setAutoTiers] = useState(ORDER_DISCOUNT_TIERS);
   const [autoTierClaimed, setAutoTierClaimed] = useState(false);
@@ -117,14 +147,7 @@ export function AppProvider({ children }) {
     } catch {}
     setHydrated(true);
 
-    // Fetch live store settings (sold out dishes, manual closed, flash promo) from Neon
-    fetch('/api/store/', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.settings) setStoreSettings(d.settings);
-        if (Array.isArray(d?.topDishIds)) setTopDishIds(d.topDishIds);
-      })
-      .catch(() => {});
+    // Live store settings & cupos are synced via refreshLiveStore() on mount, tab return, and cart open
 
     if (typeof window !== 'undefined') {
       const standalone =

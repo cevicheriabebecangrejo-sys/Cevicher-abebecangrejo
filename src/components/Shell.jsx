@@ -1804,7 +1804,7 @@ export default function Shell({ children }) {
                   {showOrderTerms && (
                     <div className="p-2.5 rounded-lg bg-white border border-[#0284C7]/15 text-[10.5px] text-[#334155] space-y-1 leading-relaxed">
                       <p>• <strong>Cupos:</strong> 1 cupo por pedido único, sujeto a disponibilidad, no acumulable con otros pedidos ni cupones.</p>
-                      <p>• <strong>Sellos VIP:</strong> Máximo 2 sellos por compra al día por celular (solo compras confirmadas).</p>
+                      <p>• <strong>Sellos VIP:</strong> +1 desde S/ 20 y +2 desde S/ 50 sobre el <strong>total final pagado en platos</strong> (después de descuentos, sin delivery). Máx. 2 sellos por compra al día.</p>
                       <p>• <strong>Premios Ruleta:</strong> Solo consumo en carta/delivery, vigencia 30 días, sin vuelto en efectivo.</p>
                       <Link href="/privacidad/#terminos" onClick={() => setIsCartOpen(false)} className="inline-block text-[#0284C7] font-extrabold underline">
                         Leer términos completos →
